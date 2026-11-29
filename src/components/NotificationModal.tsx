@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/lib/use-current-user';
+import { requestNotificationPermission, triggerSystemNotification } from '@/lib/fcm-client';
 
 export interface NotificationItem {
   id: string;
@@ -87,21 +88,13 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
     }
 
     try {
-      const perm = await Notification.requestPermission();
+      const perm = await requestNotificationPermission();
       setPushStatus(perm);
       if (perm === 'granted') {
         toast.success('Push notifications enabled!');
-        // Register service worker if available
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.register('/sw.js').catch(() => {});
-        }
-        // Send a test confirmation notification
-        try {
-          new Notification('Typhoon Solar Notifications Active', {
-            body: 'You will receive instant alerts for customer inquiries, milestones, and task handovers.',
-            icon: '/icons/icon-192x192.png',
-          });
-        } catch (e) {}
+        await triggerSystemNotification('Typhoon Solar Notifications Active', {
+          body: 'You will receive instant alerts for customer inquiries, milestones, and task handovers.',
+        });
       } else {
         toast.error('Notifications were not granted.');
       }
