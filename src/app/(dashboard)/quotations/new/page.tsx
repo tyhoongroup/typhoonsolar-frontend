@@ -47,6 +47,11 @@ export default function NewQuotationPage() {
   const [inverterKw, setInverterKw] = useState(6.0);
   const [meterPhase, setMeterPhase] = useState<'Single Phase' | 'Three Phase'>('Single Phase');
   const [totalProjectCostQ, setTotalProjectCostQ] = useState(300000); // Column Q
+  const [isCostManual, setIsCostManual] = useState(false);
+
+  const inverterOptions = [
+    1, 1.5, 2, 2.2, 2.5, 3, 3.3, 3.6, 4, 4.2, 5, 5.5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100,
+  ];
 
   // Remarks / Description
   const [description, setDescription] = useState('Quotation prepared with standard 580W Topcon modules and Aykka standard BOM.');
@@ -83,6 +88,14 @@ export default function NewQuotationPage() {
     { srNo: 28, name: 'Nails / Fasteners', qty: 50, uom: 'No', rate: 8, remarks: 'Expansion anchor bolts' },
     { srNo: 29, name: 'Grouting (Foundation) Ready Mix', qty: 4, uom: 'No', rate: 350, remarks: 'Non-shrink grout bag' },
   ]);
+
+  // Auto-calculate Total Project Cost from live kW unless user manually overrides it
+  useEffect(() => {
+    if (!isCostManual) {
+      const liveKw = (wattage * numPanels) / 1000;
+      setTotalProjectCostQ(Math.round(liveKw * 50000));
+    }
+  }, [wattage, numPanels, isCostManual]);
 
   // Update BOM item when panel quantity changes
   useEffect(() => {
@@ -441,13 +454,11 @@ export default function NewQuotationPage() {
                     onChange={(e) => setInverterKw(Number(e.target.value))}
                     className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
                   >
-                    <option value={2.2}>2.2 kW</option>
-                    <option value={3.3}>3.3 kW</option>
-                    <option value={4.2}>4.2 kW</option>
-                    <option value={5.0}>5.0 kW</option>
-                    <option value={6.0}>6.0 kW</option>
-                    <option value={10.0}>10.0 kW</option>
-                    <option value={15.0}>15.0 kW</option>
+                    {inverterOptions.map((kw) => (
+                      <option key={kw} value={kw}>
+                        {kw} kW
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -469,13 +480,27 @@ export default function NewQuotationPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-[#0B1E36] block mb-1">
-                    Total Project Cost (Q) ₹
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-bold text-[#0B1E36]">
+                      Total Project Cost (Q) ₹
+                    </label>
+                    {isCostManual && (
+                      <button
+                        type="button"
+                        onClick={() => setIsCostManual(false)}
+                        className="text-[10px] font-bold text-amber-700 hover:underline cursor-pointer"
+                      >
+                        Reset Auto
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="number"
                     value={totalProjectCostQ}
-                    onChange={(e) => setTotalProjectCostQ(Number(e.target.value))}
+                    onChange={(e) => {
+                      setIsCostManual(true);
+                      setTotalProjectCostQ(Number(e.target.value));
+                    }}
                     className="w-full p-3 rounded-xl border border-slate-200 bg-white font-bold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
                     placeholder="300000"
                   />
