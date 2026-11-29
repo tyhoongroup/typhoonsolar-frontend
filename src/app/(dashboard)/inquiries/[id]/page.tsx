@@ -35,6 +35,7 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
   const router = useRouter();
   const inquiryId = params.id;
   const { user, theme } = useCurrentUser();
+  const canAssign = user?.role === 'OPS_MANAGER' || user?.role === 'ADMIN';
 
   const [inquiry, setInquiry] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -407,8 +408,8 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
             </div>
           )}
 
-          {/* If unassigned public inquiry, show prominent salesperson assignment section */}
-          {!inquiry?.assignedSalespersonId && (
+          {/* If unassigned public inquiry, show prominent salesperson assignment section (Ops Manager & Admin only) */}
+          {!inquiry?.assignedSalespersonId && canAssign && (
             <div className="bg-amber-50 rounded-2xl p-4 border border-amber-200 shadow-soft flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold text-amber-900 font-sans truncate">Public Inquiry - Unassigned</p>
@@ -470,12 +471,14 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
                 <span className="font-bold text-typhoon-navy text-sm truncate">
                   {assignedSp} · {quoteDueDays} days
                 </span>
-                <button
-                  onClick={() => router.push(`/inquiries/${followupId}/assign`)}
-                  className="text-[11px] font-bold text-typhoon-gold-dark hover:underline cursor-pointer shrink-0"
-                >
-                  Change
-                </button>
+                {canAssign && (
+                  <button
+                    onClick={() => router.push(`/inquiries/${followupId}/assign`)}
+                    className="text-[11px] font-bold text-typhoon-gold-dark hover:underline cursor-pointer shrink-0"
+                  >
+                    Change
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -793,14 +796,16 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-typhoon-border/60">
-                <button
-                  onClick={() => router.push(`/inquiries/${followupId}/assign`)}
-                  className="w-full py-2.5 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-bold text-xs transition border border-typhoon-border text-center cursor-pointer"
-                >
-                  Reassign Salesperson
-                </button>
-              </div>
+              {canAssign && (
+                <div className="pt-3 border-t border-typhoon-border/60">
+                  <button
+                    onClick={() => router.push(`/inquiries/${followupId}/assign`)}
+                    className="w-full py-2.5 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-bold text-xs transition border border-typhoon-border text-center cursor-pointer"
+                  >
+                    Reassign Salesperson
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
