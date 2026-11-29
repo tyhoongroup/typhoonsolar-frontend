@@ -221,7 +221,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
     toast.success('Opening WhatsApp with quotation details...');
   };
 
-  // Standard 29-item Aykka check list
+  // Standard 29-item BOM checklist
   const defaultBomList: BomItem[] = [
     { srNo: 1, name: 'Solar Panel', qty: data.numPanels || 10, uom: 'No', rate: 12000, remarks: `${data.panelWattage}W ${data.panelBrand}` },
     { srNo: 2, name: 'Inverter', qty: 1, uom: 'No', rate: 35000, remarks: `${data.inverterKw} kW ${data.inverterBrand}` },
@@ -482,25 +482,6 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                   </div>
                 </div>
 
-                {/* 3. Payment Terms */}
-                <div>
-                  <div className="bg-[#0B1E36] text-white font-bold text-xs py-1.5 px-3 rounded-lg text-center tracking-wide mb-1.5">
-                    Payment Terms
-                  </div>
-                  <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 text-[11px] bg-white">
-                    <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-2.5">
-                      <span className="font-bold text-[#0B1E36] shrink-0">1st payment · 80%</span>
-                      <span className="text-slate-600">Upon dispatching materials to site</span>
-                      <span className="font-bold text-[#0B1E36] shrink-0 whitespace-nowrap">₹ {firstPayAmount.toLocaleString('en-IN')}.00</span>
-                    </div>
-                    <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-2.5">
-                      <span className="font-bold text-[#0B1E36] shrink-0">Final payment · 20%</span>
-                      <span className="text-slate-600">After installation when meter installed</span>
-                      <span className="font-bold text-[#0B1E36] shrink-0 whitespace-nowrap">₹ {finalPayAmount.toLocaleString('en-IN')}.00</span>
-                    </div>
-                  </div>
-                </div>
-
                 {/* Note & Signature */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[10px]">
@@ -568,7 +549,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
               </div>
 
               <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-500 font-medium">
-                <span className="italic text-amber-700">Aykka Standard Solar BOM Specification</span>
+                <span className="italic text-amber-700">Typhoon Solar Standard BOM Specification</span>
                 <span>Page 3 of {totalPages}</span>
               </div>
             </div>
@@ -691,7 +672,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                     <span className="font-bold text-[#0B1E36]">2. Site Clearance &amp; Civil Readiness:</span> Customer guarantees south-facing unshaded rooftop access, terrace water supply for cleaning, and proper civil structural stability.
                   </div>
                   <div>
-                    <span className="font-bold text-[#0B1E36]">3. Payment Schedule:</span> 80% milestone payment is due upon delivery of materials at site before unloading commences. 20% final payment is due upon installation.
+                    <span className="font-bold text-[#0B1E36]">3. Payment Schedule:</span> Payment milestones and financing terms will be finalized at deal closure.
                   </div>
                   <div>
                     <span className="font-bold text-[#0B1E36]">4. Product Warranties:</span>

@@ -54,7 +54,7 @@ export default function NewQuotationPage() {
   ];
 
   // Remarks / Description
-  const [description, setDescription] = useState('Quotation prepared with standard 580W Topcon modules and Aykka standard BOM.');
+  const [description, setDescription] = useState('Quotation prepared with standard 580W Topcon modules and Typhoon Solar standard BOM.');
 
   // Step 2: 29 Standard BOM Items
   const [bomList, setBomList] = useState<BomItem[]>([
@@ -598,7 +598,7 @@ export default function NewQuotationPage() {
           </div>
         )}
 
-        {/* STEP 2: STANDARD BOM PREPARE (AYKKA 29-ITEM LIST) */}
+        {/* STEP 2: STANDARD BOM PREPARE (29-ITEM CHECKLIST) */}
         {activeStep === 2 && (
           <div className="space-y-4">
             <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-soft space-y-4">
@@ -606,7 +606,7 @@ export default function NewQuotationPage() {
                 <div>
                   <h3 className="text-xs font-bold tracking-widest text-[#0B1E36] uppercase flex items-center gap-2">
                     <Package className="w-4 h-4 text-amber-600" />
-                    <span>2. STANDARD BOM PREPARATION (AYKKA CHECKLIST)</span>
+                    <span>2. STANDARD BOM PREPARATION (29-ITEM CHECKLIST)</span>
                   </h3>
                   <p className="text-[11px] text-slate-500 mt-0.5">Predefined bill of materials. You can edit quantities and rates.</p>
                 </div>
