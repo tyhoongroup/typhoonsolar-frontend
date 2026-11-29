@@ -50,6 +50,8 @@ export default function DashboardLayout({
       } else {
         setActiveTab('portal');
       }
+    } else if (pathname.includes('/stock')) {
+      setActiveTab('stock');
     } else if (pathname.includes('/material')) {
       if (typeof window !== 'undefined' && window.location.search.includes('tab=unloaded')) {
         setActiveTab('verify');
@@ -104,7 +106,9 @@ export default function DashboardLayout({
       } else if (role === 'PORTAL_USER') {
         allowedPrefixes.push('/portal');
       } else if (role === 'MATERIAL_MANAGER') {
-        allowedPrefixes.push('/material', '/installation', '/fabrication', '/wiring');
+        allowedPrefixes.push('/material', '/stock', '/installation', '/fabrication', '/wiring');
+      } else if (role === 'STOCK_MANAGER') {
+        allowedPrefixes.push('/stock', '/material');
       } else if (role === 'FABRICATION_TEAM') {
         allowedPrefixes.push('/fabrication', '/installation');
       } else if (role === 'WIRING_TEAM') {
@@ -256,6 +260,22 @@ export default function DashboardLayout({
       };
     }
 
+    if (role === 'STOCK_MANAGER') {
+      return {
+        mobile: [
+          { id: 'home', label: 'Home', iconName: 'home', href: '/dashboard' },
+          { id: 'stock', label: 'Stock', iconName: 'stock', href: '/stock' },
+          { id: 'material', label: 'Material', iconName: 'material', href: '/material' },
+          { id: 'more', label: 'More', iconName: 'more', href: '#more' },
+        ],
+        desktop: [
+          { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
+          { id: 'stock', label: 'Stock & Inventory', iconName: 'stock' },
+          { id: 'material', label: 'Material Planning', iconName: 'material' },
+        ],
+      };
+    }
+
     if (role === 'SERVICE_TECH') {
       return {
         mobile: [
@@ -308,6 +328,7 @@ export default function DashboardLayout({
     else if (id === 'meter' || id === 'subsidy') router.push('/portal?tab=meter');
     else if (id === 'portal' || id === 'sr') router.push('/portal');
     else if (id === 'verify' || id === 'unload') router.push('/material?tab=unloaded');
+    else if (id === 'stock') router.push('/stock');
     else if (id === 'material' || id === 'planning') router.push('/material');
     else if (id === 'fabrication') router.push('/fabrication');
     else if (id === 'wiring') router.push('/wiring');

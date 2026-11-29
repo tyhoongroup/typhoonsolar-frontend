@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import {
   ChevronLeft,
   Package,
@@ -35,14 +37,18 @@ import { FollowUpModal } from '@/components/FollowUpModal';
 
 interface BomItem {
   id: string;
-  category: 'panels' | 'inverters' | 'structure' | 'cables' | 'earthing' | 'distribution';
+  inventoryId?: string;
+  category: string;
   categoryLabel: string;
+  brand?: string | null;
+  subcategory?: string | null;
   name: string;
   spec: string;
   unitPrice: number;
   unitLabel: string;
+  stockQty: number | null;
   stockText: string;
-  stockStatus: 'in_stock' | 'low_stock';
+  stockStatus: 'in_stock' | 'low_stock' | 'out_of_stock';
   quantity: number;
 }
 
@@ -60,134 +66,45 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
   // Section Selector Tab (all, bom, delivery, unload, install)
   const [activeSection, setActiveSection] = useState<'all' | 'bom' | 'delivery' | 'unload' | 'install'>('all');
 
-  // BOM Search Filter
+  // BOM Search Filter & Stock Catalog
   const [bomSearch, setBomSearch] = useState('');
+  const [inventoryList, setInventoryList] = useState<any[]>([]);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const bomPdfRef = useRef<HTMLDivElement | null>(null);
 
-  // Interactive BOM Items (Matching Image 2 Shared by User)
-  const [bomItems, setBomItems] = useState<BomItem[]>([
-    {
-      id: 'panel-550',
-      category: 'panels',
-      categoryLabel: 'Solar panels',
-      name: '550 W DCR Mono-PERC',
-      spec: 'Tier-1 ALMM approved · Waaree',
-      unitPrice: 12650,
-      unitLabel: 'per pc',
-      stockText: 'In stock - 40 pc',
-      stockStatus: 'in_stock',
-      quantity: 12,
-    },
-    {
-      id: 'panel-580',
-      category: 'panels',
-      categoryLabel: 'Solar panels',
-      name: '580 W Topcon',
-      spec: 'Tier-1 ALMM approved · Waaree',
-      unitPrice: 13800,
-      unitLabel: 'per pc',
-      stockText: 'In stock - 24 pc',
-      stockStatus: 'in_stock',
-      quantity: 0,
-    },
-    {
-      id: 'inv-growatt',
-      category: 'inverters',
-      categoryLabel: 'Inverters',
-      name: 'Growatt 6.0 kW Dual MPPT',
-      spec: 'WiFi logger included',
-      unitPrice: 58000,
-      unitLabel: 'per pc',
-      stockText: 'In stock - 6 pc',
-      stockStatus: 'in_stock',
-      quantity: 1,
-    },
-    {
-      id: 'inv-solis',
-      category: 'inverters',
-      categoryLabel: 'Inverters',
-      name: 'Solis 6.0 kW Dual MPPT',
-      spec: 'WiFi logger included',
-      unitPrice: 64500,
-      unitLabel: 'per pc',
-      stockText: 'Low stock - 3 pc',
-      stockStatus: 'low_stock',
-      quantity: 0,
-    },
-    {
-      id: 'struct-hdg',
-      category: 'structure',
-      categoryLabel: 'Mounting structure',
-      name: 'Elevated HDG 4-leg',
-      spec: 'Hot-dip galvanized, 80 micron',
-      unitPrice: 1650,
-      unitLabel: 'per panel',
-      stockText: 'In stock - 50 panel',
-      stockStatus: 'in_stock',
-      quantity: 12,
-    },
-    {
-      id: 'cable-dc',
-      category: 'cables',
-      categoryLabel: 'Cables',
-      name: 'DC cable 4 sq.mm copper',
-      spec: 'Solar UV protected',
-      unitPrice: 62,
-      unitLabel: 'per m',
-      stockText: 'In stock - 800 m',
-      stockStatus: 'in_stock',
-      quantity: 35,
-    },
-    {
-      id: 'earth-rod',
-      category: 'earthing',
-      categoryLabel: 'Earthing and protection',
-      name: 'Chemical earthing rod',
-      spec: 'Copper coated',
-      unitPrice: 2200,
-      unitLabel: 'per pc',
-      stockText: 'In stock - 20 pc',
-      stockStatus: 'in_stock',
-      quantity: 3,
-    },
-    {
-      id: 'earth-arrester',
-      category: 'earthing',
-      categoryLabel: 'Earthing and protection',
-      name: 'Lightning arrester',
-      spec: 'Pure copper',
-      unitPrice: 3800,
-      unitLabel: 'per pc',
-      stockText: 'In stock - 8 pc',
-      stockStatus: 'in_stock',
-      quantity: 1,
-    },
-    {
-      id: 'dist-acdb',
-      category: 'distribution',
-      categoryLabel: 'Distribution',
-      name: 'ACDB',
-      spec: 'Waterproof enclosure',
-      unitPrice: 2900,
-      unitLabel: 'per pc',
-      stockText: 'In stock - 10 pc',
-      stockStatus: 'in_stock',
-      quantity: 1,
-    },
-    {
-      id: 'dist-dcdb',
-      category: 'distribution',
-      categoryLabel: 'Distribution',
-      name: 'DCDB',
-      spec: 'Waterproof enclosure',
-      unitPrice: 3100,
-      unitLabel: 'per pc',
-      stockText: 'In stock - 10 pc',
-      stockStatus: 'in_stock',
-      quantity: 1,
-    },
-  ]);
+  const [bomItems, setBomItems] = useState<BomItem[]>([]);
 
-  // Stepper helper
+  const inferCategory = (name: string, rawCat?: string): { key: string; label: string } => {
+    if (rawCat) {
+      return { key: rawCat.toLowerCase().replace(/\s+/g, '_'), label: rawCat };
+    }
+    const lower = (name || '').toLowerCase();
+    if (lower.includes('panel')) return { key: 'solar_panels', label: 'Solar Panels' };
+    if (lower.includes('inverter')) return { key: 'inverters', label: 'Inverters' };
+    if (lower.includes('pipe') && !lower.includes('pvc') && !lower.includes('flexible') || lower.includes('hook') || lower.includes('base plate') || lower.includes('grout') || lower.includes('fastener')) {
+      return { key: 'mounting_structure', label: 'Mounting Structure' };
+    }
+    if (lower.includes('cable') || lower.includes('mc4') || lower.includes('lug') || lower.includes('tie') || lower.includes('saddle')) {
+      return { key: 'cables_&_connectors', label: 'Cables & Connectors' };
+    }
+    if (lower.includes('earth') || lower.includes('la ') || lower.includes('lightning')) {
+      return { key: 'earthing_&_protection', label: 'Earthing & Protection' };
+    }
+    if (lower.includes('acdb') || lower.includes('dcdb')) {
+      return { key: 'distribution', label: 'Distribution' };
+    }
+    return { key: 'general', label: 'General Materials' };
+  };
+
+  const matchStockItem = (name: string, inv: any[]) => {
+    const lower = (name || '').trim().toLowerCase();
+    return (
+      inv.find((i) => (i.name || '').trim().toLowerCase() === lower) ||
+      inv.find((i) => lower.includes((i.name || '').trim().toLowerCase()) || (i.name || '').trim().toLowerCase().includes(lower))
+    );
+  };
+
+  // Stepper & Price helpers
   const handleUpdateQuantity = (id: string, delta: number) => {
     setBomItems((prev) =>
       prev.map((item) => {
@@ -197,6 +114,14 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
         }
         return item;
       })
+    );
+  };
+
+  const handleUpdatePrice = (id: string, nextPrice: number) => {
+    setBomItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, unitPrice: Math.max(0, Number.isFinite(nextPrice) ? nextPrice : 0) } : item
+      )
     );
   };
 
@@ -217,11 +142,24 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
   useEffect(() => {
     async function loadData() {
       try {
-        const res = await fetchWithAuth(`/api/v1/inquiries/${params.id}`);
-        if (res.ok) {
-          const data = await res.json();
+        const [inqRes, invRes] = await Promise.all([
+          fetchWithAuth(`/api/v1/inquiries/${params.id}`),
+          fetchWithAuth('/api/v1/inventory').catch(() => null),
+        ]);
+
+        let inv: any[] = [];
+        if (invRes && invRes.ok) {
+          const invRaw = await invRes.json();
+          inv = Array.isArray(invRaw) ? invRaw : invRaw?.data || [];
+          setInventoryList(inv);
+        }
+
+        if (inqRes.ok) {
+          const raw = await inqRes.json();
+          const data = raw?.data || raw;
           setInquiry(data);
-          if (data.materialDispatch) {
+
+          if (data?.materialDispatch) {
             if (data.materialDispatch.scheduledUnloadDate) {
               setDeliveryDate(data.materialDispatch.scheduledUnloadDate.split('T')[0]);
               setIsFollowupSaved(true);
@@ -233,6 +171,91 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
               setUploadedPhotos(data.materialDispatch.unloadPhotos);
             }
           }
+
+          // Hydrate Staged BOM: prefer saved materialDispatch.bomItems, else salesperson's quotation.bomItems
+          const savedDispatchBom = Array.isArray(data?.materialDispatch?.bomItems) && data.materialDispatch.bomItems.length > 0
+            ? data.materialDispatch.bomItems
+            : null;
+          const quoteBom = Array.isArray(data?.quotation?.bomItems) && data.quotation.bomItems.length > 0
+            ? data.quotation.bomItems
+            : null;
+
+          const sourceBom = savedDispatchBom || quoteBom || [];
+          const mappedBom: BomItem[] = sourceBom.map((src: any, idx: number) => {
+            const itemName = src.name || src.itemName || `Item ${idx + 1}`;
+            const matchedInv = matchStockItem(itemName, inv);
+            const cat = inferCategory(itemName, src.categoryLabel || matchedInv?.category);
+            const stockQty = matchedInv ? Number(matchedInv.stockQty) : null;
+            const minStock = matchedInv ? Number(matchedInv.minStock || 5) : 5;
+            const unitLabel = src.unitLabel || src.uom || matchedInv?.unit || 'No';
+            const qty = Number(src.quantity ?? src.qty ?? 0);
+            const price = Number(src.unitPrice ?? src.rate ?? matchedInv?.unitPrice ?? 0);
+
+            return {
+              id: src.id || `bom-${idx}-${itemName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+              inventoryId: src.inventoryId || matchedInv?.id,
+              category: cat.key,
+              categoryLabel: cat.label,
+              brand: src.brand || matchedInv?.brand || null,
+              subcategory: src.subcategory || matchedInv?.subcategory || null,
+              name: itemName,
+              spec: src.spec || src.remarks || matchedInv?.description || '',
+              unitPrice: price,
+              unitLabel,
+              stockQty,
+              stockText:
+                stockQty === null
+                  ? 'Stock not tracked'
+                  : stockQty === 0
+                  ? 'Out of stock (0)'
+                  : stockQty <= minStock
+                  ? `Low stock - ${stockQty} ${unitLabel}`
+                  : `In stock - ${stockQty} ${unitLabel}`,
+              stockStatus:
+                stockQty === null
+                  ? 'in_stock'
+                  : stockQty === 0
+                  ? 'out_of_stock'
+                  : stockQty <= minStock
+                  ? 'low_stock'
+                  : 'in_stock',
+              quantity: qty,
+            };
+          });
+
+          // Append extra inventory items not yet in mappedBom so store lead can add them with + Add to BOM
+          const existingNames = new Set(mappedBom.map((b) => b.name.toLowerCase()));
+          const extraInvItems: BomItem[] = inv
+            .filter((i) => !existingNames.has((i.name || '').toLowerCase()))
+            .map((i) => {
+              const cat = inferCategory(i.name, i.category);
+              const stockQty = Number(i.stockQty || 0);
+              const minStock = Number(i.minStock || 5);
+              return {
+                id: `inv-${i.id}`,
+                inventoryId: i.id,
+                category: cat.key,
+                categoryLabel: cat.label,
+                brand: i.brand,
+                subcategory: i.subcategory,
+                name: i.name,
+                spec: [i.brand, i.subcategory, i.description].filter(Boolean).join(' · '),
+                unitPrice: Number(i.unitPrice || 0),
+                unitLabel: i.unit || 'No',
+                stockQty,
+                stockText:
+                  stockQty === 0
+                    ? 'Out of stock (0)'
+                    : stockQty <= minStock
+                    ? `Low stock - ${stockQty} ${i.unit || 'No'}`
+                    : `In stock - ${stockQty} ${i.unit || 'No'}`,
+                stockStatus:
+                  stockQty === 0 ? 'out_of_stock' : stockQty <= minStock ? 'low_stock' : 'in_stock',
+                quantity: 0,
+              };
+            });
+
+          setBomItems([...mappedBom, ...extraInvItems]);
         }
       } catch (err) {
         // silent
@@ -371,21 +394,44 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
     }
   };
 
-  // Filtered Categories
-  const categories = [
-    { key: 'panels', label: 'Solar panels' },
-    { key: 'inverters', label: 'Inverters' },
-    { key: 'structure', label: 'Mounting structure' },
-    { key: 'cables', label: 'Cables' },
-    { key: 'earthing', label: 'Earthing and protection' },
-    { key: 'distribution', label: 'Distribution' },
-  ];
+  const handleDownloadStagedBomPdf = async () => {
+    if (activeCartItems.length === 0) {
+      toast.error('No items in Staged BOM to download.');
+      return;
+    }
+    if (!bomPdfRef.current) return;
+    try {
+      setDownloadingPdf(true);
+      const canvas = await html2canvas(bomPdfRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.save(`Staged-BOM-${projectId}.pdf`);
+      toast.success('Staged BOM PDF downloaded (without pricing)!');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to generate BOM PDF');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  // Filtered Categories (dynamic from bomItems)
+  const categories = Array.from(
+    new Map(bomItems.map((i) => [i.category, { key: i.category, label: i.categoryLabel }])).values()
+  );
 
   const activeCartItems = bomItems.filter((i) => i.quantity > 0);
   const totalCartAmount = activeCartItems.reduce((acc, curr) => acc + curr.unitPrice * curr.quantity, 0);
 
-  const customerName = inquiry?.customerName || 'Ramesh Patel';
-  const customerPhone = inquiry?.customerPhone || '+91 98250 12345';
+  const customerName = inquiry?.customerName || 'Customer';
+  const customerPhone = inquiry?.customerPhone || '';
+  const customerAddress = [inquiry?.address, inquiry?.city].filter(Boolean).join(', ') || 'Gujarat';
   const requestedKw = inquiry?.requestedKw || '6.0';
 
   return (
@@ -530,22 +576,30 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                           </div>
 
                           <div className="text-right shrink-0">
-                            <span className="text-xs font-medium text-typhoon-navy block whitespace-nowrap">
-                              Rs {item.unitPrice.toLocaleString('en-IN')}
-                            </span>
-                            <span className="text-[10px] text-typhoon-muted block">
-                              {item.unitLabel}
-                            </span>
+                            <label className="text-[9px] text-typhoon-muted block">Price ({item.unitLabel})</label>
+                            <div className="flex items-center justify-end gap-1 mt-0.5">
+                              <span className="text-[11px] text-typhoon-muted">₹</span>
+                              <input
+                                type="number"
+                                min="0"
+                                value={item.unitPrice}
+                                onChange={(e) => handleUpdatePrice(item.id, Number(e.target.value))}
+                                className="w-20 px-2 py-1 rounded-lg border border-typhoon-border bg-[#FAF7F2] text-right text-xs font-semibold text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
+                              />
+                            </div>
                           </div>
                         </div>
 
                         {/* Stock & Quantity Control Row */}
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-typhoon-border/50">
                           <span
-                            className={`text-[11px] font-normal ${item.stockStatus === 'in_stock'
-                              ? 'text-emerald-700'
-                              : 'text-amber-700'
-                              }`}
+                            className={`text-[11px] font-medium ${
+                              item.stockStatus === 'out_of_stock'
+                                ? 'text-rose-600'
+                                : item.stockStatus === 'low_stock'
+                                ? 'text-amber-700'
+                                : 'text-emerald-700'
+                            }`}
                           >
                             {item.stockText}
                           </span>
@@ -650,11 +704,12 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => toast.success('BOM Slip PDF generated and downloaded!')}
-                  className="px-3 py-2.5 bg-[#FAF7F2] hover:bg-typhoon-sand rounded-xl border border-typhoon-border text-xs text-typhoon-navy font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  onClick={handleDownloadStagedBomPdf}
+                  disabled={downloadingPdf}
+                  className="px-3 py-2.5 bg-[#FAF7F2] hover:bg-typhoon-sand rounded-xl border border-typhoon-border text-xs text-typhoon-navy font-medium flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
                 >
                   <Download className="w-3.5 h-3.5 text-typhoon-muted" />
-                  <span>Download BOM PDF</span>
+                  <span>{downloadingPdf ? 'Generating PDF...' : 'Download Staged BOM (No Price)'}</span>
                 </button>
 
                 <button
@@ -899,6 +954,109 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
           setIsFollowupOpen(false);
         }}
       />
+
+      {/* Off-screen A4 Staged BOM PDF Sheet (No Pricing, With Customer Address & Typhoon Logo) */}
+      <div className="fixed left-[-9999px] top-0 pointer-events-none">
+        <div
+          ref={bomPdfRef}
+          style={{ width: '794px', minHeight: '1123px', backgroundColor: '#ffffff', color: '#0B1E36' }}
+          className="p-8 font-sans space-y-6"
+        >
+          {/* Header with Typhoon Solar Logo */}
+          <div className="flex items-center justify-between border-b-2 border-[#0B1E36] pb-4">
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/typhoon-logo.png"
+                alt="Typhoon Solar System"
+                className="h-12 w-auto object-contain"
+              />
+              <div>
+                <h2 className="text-lg font-bold text-[#0B1E36]">TYPHOON SOLAR SYSTEM</h2>
+                <p className="text-[11px] text-slate-500">Solar Rooftop EPC &amp; Material Dispatch</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-sm font-bold text-[#0B1E36] uppercase tracking-wider">
+                Staged Bill of Materials (BOM)
+              </p>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Project: <span className="font-bold">{projectId}</span>
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Challan: {inquiry?.materialDispatch?.challanNo || `CH-${projectId}`}
+              </p>
+            </div>
+          </div>
+
+          {/* Customer & Project Details */}
+          <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold uppercase text-slate-400">Customer &amp; Site Address</p>
+              <p className="font-bold text-sm text-[#0B1E36]">{customerName}</p>
+              {customerPhone && <p className="text-slate-700">Phone: {customerPhone}</p>}
+              <p className="text-slate-700 leading-snug">
+                Address: <span className="font-medium">{customerAddress}</span>
+              </p>
+            </div>
+            <div className="space-y-1 text-right">
+              <p className="text-[10px] font-bold uppercase text-slate-400">System &amp; Dispatch Details</p>
+              <p className="text-slate-700">
+                Capacity: <span className="font-bold">{requestedKw} kW</span> ({inquiry?.meterPhase || 'Single Phase'})
+              </p>
+              {inquiry?.portalApplication?.srNumber && (
+                <p className="text-slate-700">
+                  DISCOM SR No: <span className="font-bold">{inquiry.portalApplication.srNumber}</span>
+                </p>
+              )}
+              <p className="text-slate-700">
+                Scheduled Delivery: <span className="font-bold">{deliveryDate}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* BOM Table (No Pricing) */}
+          <table className="w-full border-collapse text-xs">
+            <thead>
+              <tr className="bg-[#0B1E36] text-white text-left">
+                <th className="py-2.5 px-3 border border-[#0B1E36] w-12">Sr.</th>
+                <th className="py-2.5 px-3 border border-[#0B1E36]">Category / Brand</th>
+                <th className="py-2.5 px-3 border border-[#0B1E36]">Item Name &amp; Description</th>
+                <th className="py-2.5 px-3 border border-[#0B1E36] text-center w-20">Qty</th>
+                <th className="py-2.5 px-3 border border-[#0B1E36] text-center w-20">Unit</th>
+              </tr>
+            </thead>
+            <tbody>
+              {activeCartItems.map((item, idx) => (
+                <tr key={item.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
+                  <td className="py-2 px-3 border border-slate-200 font-medium">{idx + 1}</td>
+                  <td className="py-2 px-3 border border-slate-200">
+                    <span className="font-semibold text-[#0B1E36] block">{item.categoryLabel}</span>
+                    {item.brand && <span className="text-[10px] text-slate-500">{item.brand}</span>}
+                  </td>
+                  <td className="py-2 px-3 border border-slate-200">
+                    <span className="font-semibold text-[#0B1E36] block">{item.name}</span>
+                    {item.spec && <span className="text-[10px] text-slate-600">{item.spec}</span>}
+                  </td>
+                  <td className="py-2 px-3 border border-slate-200 text-center font-bold">{item.quantity}</td>
+                  <td className="py-2 px-3 border border-slate-200 text-center">{item.unitLabel}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {/* Footer */}
+          <div className="pt-8 flex justify-between text-[11px] text-slate-600 border-t border-slate-200">
+            <div>
+              <p className="font-bold text-[#0B1E36]">Prepared By (Store / Material Lead)</p>
+              <p className="mt-6">Signature: ________________________</p>
+            </div>
+            <div className="text-right">
+              <p className="font-bold text-[#0B1E36]">Received By (Site / Customer)</p>
+              <p className="mt-6">Signature: ________________________</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

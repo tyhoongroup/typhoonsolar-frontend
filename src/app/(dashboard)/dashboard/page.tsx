@@ -598,6 +598,139 @@ export default function DashboardPage() {
   // =========================================================================
   // 3. MATERIAL MANAGER (Sohail bhai - Matching Screen 3)
   // =========================================================================
+  if (user.role === 'STOCK_MANAGER') {
+    const desktopStockRows: DataRowItem[] = [
+      {
+        id: 'SK-1',
+        icon: <Package className="w-4 h-4 text-orange-600" />,
+        title: 'Add & Manage Warehouse Stock',
+        subtitle: 'Add items by Category, Brand, Subcategory, Name & Description',
+        badgeText: 'Open Stock',
+        badgeStyle: 'bg-orange-50 text-orange-700 border-orange-200',
+      },
+      {
+        id: 'SK-2',
+        icon: <Truck className="w-4 h-4 text-emerald-600" />,
+        title: 'Material Planning Queue',
+        subtitle: 'View live BOM allocations & stock consumption',
+        badgeText: 'View Queue',
+        badgeStyle: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      },
+    ];
+
+    return (
+      <div>
+        {/* DESKTOP */}
+        <div className="hidden lg:block space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-serif font-bold text-typhoon-navy tracking-tight">
+                Stock &amp; Inventory Control
+              </h1>
+              <p className="text-xs text-typhoon-muted mt-1">
+                Manage warehouse stock by Category, Brand, Subcategory &amp; Item Description
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push('/stock')}
+              className="px-4 py-2.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-bold shadow-soft cursor-pointer"
+            >
+              + Add Stock Item
+            </button>
+          </div>
+
+          <div className="grid grid-cols-12 gap-6 items-start">
+            <div className="col-span-8">
+              <DataTable
+                filterChips={[{ id: 'all', label: 'All Stock Tools (2)' }]}
+                activeChip="all"
+                onChipSelect={() => {}}
+                items={desktopStockRows}
+                onRowClick={(id) => router.push(id === 'SK-1' ? '/stock' : '/material')}
+              />
+            </div>
+            <div className="col-span-4">
+              <SidePanel
+                priorityTask={{
+                  title: 'Warehouse Stock Catalog',
+                  subtitle: 'Add categories, brands, subcategories & live stock quantities',
+                  badgeText: 'OPEN STOCK',
+                  onClick: () => router.push('/stock'),
+                }}
+                teamStatuses={[
+                  {
+                    id: '1',
+                    name: 'Real-Time Sync Active',
+                    role: 'Live',
+                    statusText: 'Synced with Material Planning BOM',
+                    isOverdue: false,
+                  },
+                ]}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* MOBILE */}
+        <div className="lg:hidden">
+          <Header
+            role="STOCK_MANAGER"
+            initials="SK"
+            roleTitle="Stock Manager"
+            subtitle="Category, brand & warehouse stock"
+          />
+          <SummaryTiles
+            role="STOCK_MANAGER"
+            tiles={[
+              { icon: <Package className="w-4 h-4" />, value: 'Live', label: 'Warehouse catalog' },
+              { icon: <Truck className="w-4 h-4" />, value: 'BOM', label: 'Synced with Material' },
+            ]}
+          />
+          <PriorityCard
+            role="STOCK_MANAGER"
+            icon={<Package className="w-4 h-4" />}
+            title="Manage Stock Catalog"
+            subtitle="Add Category, Brand, Subcategory & Stock Qty"
+            badgeText="Stock"
+            onClick={() => router.push('/stock')}
+          />
+          <UpNextList
+            role="STOCK_MANAGER"
+            items={[
+              {
+                id: '1',
+                icon: <Package className="w-4 h-4" />,
+                title: 'Add Stock by Category & Brand',
+                subtitle: 'Create categories, brands, subcategories & items',
+                badgeText: 'Open',
+                badgeType: 'today',
+                onClick: () => router.push('/stock'),
+              },
+              {
+                id: '2',
+                icon: <Truck className="w-4 h-4" />,
+                title: 'Material Planning Queue',
+                subtitle: 'Check BOM staging & real-time stock usage',
+                badgeText: 'View',
+                badgeType: 'docs',
+                onClick: () => router.push('/material'),
+              },
+            ]}
+          />
+          <MainButton
+            role="STOCK_MANAGER"
+            icon={<Package className="w-4 h-4" />}
+            onClick={() => router.push('/stock')}
+          >
+            Open Stock Inventory
+          </MainButton>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
   if (user.role === 'MATERIAL_MANAGER') {
     const mobileUpNext: UpNextItem[] = [
       {

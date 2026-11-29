@@ -436,6 +436,15 @@ export default function LoginPage() {
                       </span>
                       <span className="truncate">Zakir (Service)</span>
                     </button>
+                    <button
+                      onClick={() => handleQuickRoleSelect('9000000011', 'STOCK_MANAGER', 'Vikram (Stock Manager)')}
+                      className="p-2 rounded-xl bg-[#271A15] text-white text-left font-medium flex items-center gap-2 border border-[#F97316]/40 shadow-xs"
+                    >
+                      <span className="w-5 h-5 rounded-full bg-[#F97316] text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                        SK
+                      </span>
+                      <span className="truncate">Vikram (Stock)</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -729,12 +738,23 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => handleQuickRoleSelect('9000000009', 'SERVICE_TECH', 'Zakir (Service Tech)')}
-                    className="p-2.5 rounded-xl bg-[#0e3038] text-white font-medium text-left truncate transition border border-[#22d3ee]/40 shadow-xs flex items-center gap-2 col-span-2 sm:col-span-1"
+                    className="p-2.5 rounded-xl bg-[#0e3038] text-white font-medium text-left truncate transition border border-[#22d3ee]/40 shadow-xs flex items-center gap-2"
                   >
                     <span className="w-5 h-5 rounded-full bg-[#22d3ee] text-[#0e3038] font-bold text-[9px] flex items-center justify-center shrink-0">
                       ST
                     </span>
                     <span className="truncate">Zakir (Service)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleQuickRoleSelect('9000000011', 'STOCK_MANAGER', 'Vikram (Stock Manager)')}
+                    className="p-2.5 rounded-xl bg-[#271A15] text-white font-medium text-left truncate transition border border-[#F97316]/40 shadow-xs flex items-center gap-2"
+                  >
+                    <span className="w-5 h-5 rounded-full bg-[#F97316] text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                      SK
+                    </span>
+                    <span className="truncate">Vikram (Stock)</span>
                   </button>
                 </div>
               </div>

@@ -567,60 +567,98 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
 
               {/* 2. DISCOM Service Request (SR) Number Generation */}
               {(activeSection === 'all' || activeSection === 'sr') && (
-                <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
+                <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-3.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-5 h-5 rounded-full bg-typhoon-sand text-typhoon-navy text-[11px] font-medium flex items-center justify-center shrink-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="w-6 h-6 rounded-full bg-typhoon-sand text-typhoon-navy text-[11px] font-bold flex items-center justify-center shrink-0">
                         2
                       </span>
-                      <h3 className="text-sm font-medium text-typhoon-navy">
+                      <h3 className="text-sm font-semibold text-typhoon-navy leading-snug">
                         DISCOM Service Request (SR) Number
                       </h3>
                     </div>
                     {isSrIssued && (
-                      <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>SR Verified</span>
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-typhoon-muted font-normal">
+                  <p className="text-xs text-typhoon-muted font-normal leading-relaxed">
                     Enter the approved SR number issued by DISCOM after technical feasibility verification
                   </p>
 
-                  <form onSubmit={handleSaveSrNumber} className="space-y-3">
-                    <div className="flex flex-col sm:flex-row gap-3">
+                  <form onSubmit={handleSaveSrNumber} className="space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <input
                         type="text"
                         value={srNumber}
+                        disabled={loading || isSrIssued}
                         onChange={(e) => setSrNumber(e.target.value)}
                         placeholder="e.g. SR-GUJ-2026-98124"
-                        className="flex-1 px-4 py-3 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-sm sm:text-xs font-medium text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
+                        className="w-full px-3.5 py-2.5 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-xs font-medium text-typhoon-navy focus:border-typhoon-gold focus:outline-none disabled:opacity-70 disabled:cursor-not-allowed"
                       />
-                      <label className="px-4 py-3 bg-typhoon-sand/60 border border-typhoon-border rounded-xl text-xs font-medium text-typhoon-navy cursor-pointer hover:bg-typhoon-sand transition flex items-center gap-2 min-w-0 max-w-full sm:max-w-[220px]">
-                        <span className="truncate">{srReceiptFile ? srReceiptFile.name : 'Upload SR Receipt'}</span>
+                      <label
+                        className={`w-full px-3.5 py-2.5 bg-typhoon-sand/60 border border-typhoon-border rounded-xl text-xs font-medium text-typhoon-navy transition flex items-center justify-between gap-2 min-w-0 ${
+                          isSrIssued
+                            ? 'opacity-70 cursor-not-allowed'
+                            : 'cursor-pointer hover:bg-typhoon-sand'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {srReceiptFile
+                            ? srReceiptFile.name
+                            : inquiry?.portalApplication?.srReceiptPath
+                            ? 'SR Receipt Uploaded'
+                            : 'Upload SR Receipt'}
+                        </span>
                         <input
                           type="file"
                           accept="image/*,application/pdf"
+                          disabled={loading || isSrIssued}
                           className="hidden"
                           onChange={(e) => setSrReceiptFile(e.target.files?.[0] || null)}
                         />
                       </label>
                     </div>
+
+                    {inquiry?.portalApplication?.srReceiptPath && (
+                      <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-typhoon-sand/40 border border-typhoon-border/70 text-[11px]">
+                        <span className="text-typhoon-muted font-medium">Saved SR Receipt</span>
+                        <a
+                          href={inquiry.portalApplication.srReceiptPath}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-typhoon-navy font-semibold hover:underline inline-flex items-center gap-1"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View Receipt</span>
+                        </a>
+                      </div>
+                    )}
+
                     <button
                       type="submit"
-                      disabled={loading}
-                      className="bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy font-medium px-6 py-3 rounded-xl text-xs shadow-soft transition flex items-center justify-center gap-1.5 cursor-pointer"
+                      disabled={loading || isSrIssued}
+                      className={`w-full sm:w-auto font-semibold px-5 py-3 rounded-xl text-xs shadow-soft transition flex items-center justify-center gap-2 ${
+                        isSrIssued
+                          ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
+                          : 'bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy cursor-pointer'
+                      }`}
                     >
-                      <Send className="w-4 h-4" />
-                      <span>Save SR Number &amp; Receipt (Notify Material Team)</span>
+                      {isSrIssued ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <Send className="w-4 h-4 shrink-0" />}
+                      <span>
+                        {isSrIssued
+                          ? 'SR Number Saved & Material Team Notified'
+                          : 'Save SR Number & Receipt (Notify Material Team)'}
+                      </span>
                     </button>
                   </form>
 
                   {isSrIssued && (
-                    <p className="text-[11px] text-emerald-700 font-medium flex items-center gap-1.5 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>SR Number {srNumber || 'recorded'} verified. Sohail Bhai (Material Manager) is notified for BOM staging & dispatch.</span>
+                    <p className="text-[11px] text-emerald-700 font-medium flex items-start gap-2 bg-emerald-50 p-3 rounded-xl border border-emerald-200 leading-relaxed">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>SR Number {srNumber || 'recorded'} verified. Sohail Bhai (Material Manager) is notified for BOM staging &amp; dispatch.</span>
                     </p>
                   )}
                 </div>
