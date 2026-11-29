@@ -118,6 +118,11 @@ export default function PortalQueuePage() {
       });
   }, []);
 
+  const docsReadyCount = projects.filter((p) => p.stage === 'DOCS_UPLOADED').length;
+  const srPendingCount = projects.filter((p) => p.stage === 'SR_PENDING').length;
+  const meterFilesCount = projects.filter((p) => p.stage === 'METER_FILE_DUE').length;
+  const subsidyClaimsCount = projects.filter((p) => p.stage === 'SUBSIDY_CLAIM').length;
+
   const filtered = projects.filter((p) => {
     const matchesSearch =
       p.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -147,22 +152,22 @@ export default function PortalQueuePage() {
           tiles={[
             {
               icon: <FileText className="w-4 h-4 text-typhoon-gold" />,
-              value: '1',
+              value: String(docsReadyCount),
               label: 'Docs ready for portal',
             },
             {
               icon: <Clock className="w-4 h-4 text-amber-600" />,
-              value: '1',
+              value: String(srPendingCount),
               label: 'SR pending approval',
             },
             {
               icon: <Wrench className="w-4 h-4 text-sky-600" />,
-              value: '1',
+              value: String(meterFilesCount),
               label: 'Meter file required',
             },
             {
               icon: <CheckCircle2 className="w-4 h-4 text-emerald-600" />,
-              value: '1',
+              value: String(subsidyClaimsCount),
               label: 'Subsidy claim queue',
             },
           ]}
@@ -193,26 +198,22 @@ export default function PortalQueuePage() {
           </a>
         </div>
         {/* Filter Chips & Search Bar */}
-        <div className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5 text-xs">
+        <div className="bg-white rounded-2xl p-3 sm:p-4 border border-typhoon-border shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 text-xs overflow-x-auto no-scrollbar flex-nowrap pb-0.5">
             {[
-              { id: 'all', label: 'All Projects (4)' },
-              { id: 'docs', label: 'Docs Uploaded (1)' },
-              { id: 'sr', label: 'SR Pending (1)' },
-              { id: 'meter', label: 'Meter Files (1)' },
-              { id: 'subsidy', label: 'Subsidy Claims (1)' },
+              { id: 'all', label: `All (${projects.length})` },
+              { id: 'docs', label: `Docs (${docsReadyCount})` },
+              { id: 'sr', label: `SR (${srPendingCount})` },
+              { id: 'meter', label: `Meter (${meterFilesCount})` },
+              { id: 'subsidy', label: `Subsidy (${subsidyClaimsCount})` },
             ].map((tab) => (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id as any)}
-                style={
+                className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   activeTab === tab.id
-                    ? { backgroundColor: '#00bfa5', color: '#063a42' }
-                    : undefined
-                }
-                className={`px-3 py-1.5 rounded-xl font-bold transition ${
-                  activeTab === tab.id
-                    ? 'shadow-sm'
+                    ? 'bg-typhoon-navy text-white shadow-sm'
                     : 'bg-typhoon-sand/60 text-typhoon-navy hover:bg-typhoon-sand'
                 }`}
               >
@@ -228,62 +229,70 @@ export default function PortalQueuePage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by customer or project ID..."
-              className="w-full pl-9 pr-3 py-2 bg-typhoon-sand/40 rounded-xl text-sm sm:text-xs text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none"
+              className="w-full pl-9 pr-3 py-2 bg-typhoon-sand/40 rounded-xl text-xs text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none"
             />
           </div>
         </div>
 
         {/* Project Queue List */}
         <div className="space-y-3">
-          {filtered.map((proj) => (
-            <div
-              key={proj.id}
-              onClick={() => router.push(`/portal/projects/${proj.inquiryCode}`)}
-              className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft hover:border-typhoon-gold transition cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 group"
-            >
-              <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-typhoon-sand flex items-center justify-center text-typhoon-navy font-bold text-sm shrink-0">
-                  <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-typhoon-gold" />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-typhoon-navy group-hover:text-typhoon-gold transition-colors break-words">
-                      {proj.id} · {proj.customerName}
-                    </h3>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${proj.stageBadgeStyle}`}>
-                      {proj.stageLabel}
-                    </span>
-                    {proj.srNumber && (
-                      <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-md border border-emerald-200 shrink-0">
-                        SR: {proj.srNumber}
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="text-xs text-typhoon-muted mt-1 break-words">
-                    {proj.capacityKw} kW · {proj.city} · Consumer No: {proj.consumerNo} · Phone: {proj.phone}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-typhoon-navy/80">
-                    <span className="flex items-center gap-1 font-medium">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      KYC: {proj.docsCount}
-                    </span>
-                    <span>•</span>
-                    <span className="text-typhoon-muted">Click to open document verification & filing</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 self-end md:self-center">
-                <span className="text-xs font-bold text-typhoon-gold group-hover:translate-x-1 transition-transform flex items-center gap-1">
-                  <span>Open Filing</span>
-                  <ChevronRight className="w-4 h-4" />
-                </span>
-              </div>
+          {filtered.length === 0 ? (
+            <div className="bg-white rounded-3xl p-8 border border-typhoon-border shadow-soft text-center text-xs text-typhoon-muted">
+              No projects found matching this filter.
             </div>
-          ))}
+          ) : (
+            filtered.map((proj) => (
+              <div
+                key={proj.id}
+                onClick={() => router.push(`/portal/projects/${proj.inquiryCode}`)}
+                className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft hover:border-typhoon-gold transition cursor-pointer flex flex-col gap-3 group"
+              >
+                {/* Top row: Icon + Title + Badges */}
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-typhoon-sand flex items-center justify-center text-typhoon-navy shrink-0">
+                    <FileText className="w-5 h-5 text-typhoon-gold" />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="text-sm font-bold text-typhoon-navy group-hover:text-typhoon-gold transition-colors break-words">
+                        {proj.id} · {proj.customerName}
+                      </h3>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${proj.stageBadgeStyle}`}>
+                        {proj.stageLabel}
+                      </span>
+                      {proj.srNumber && (
+                        <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                          SR: {proj.srNumber}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Middle metadata */}
+                <p className="text-xs text-typhoon-muted leading-relaxed break-words">
+                  {proj.capacityKw} kW · {proj.city} · Consumer: {proj.consumerNo} · {proj.phone}
+                </p>
+
+                {/* Footer row: KYC + Open Filing */}
+                <div className="pt-2.5 border-t border-typhoon-border/60 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-typhoon-navy/80">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>KYC: {proj.docsCount}</span>
+                  </span>
+
+                  <span className="text-xs font-bold text-typhoon-gold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1 shrink-0">
+                    <span>Open Filing</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>
