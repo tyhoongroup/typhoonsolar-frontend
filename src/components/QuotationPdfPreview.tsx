@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Loader2,
   Send,
   Sun,
   Zap,
@@ -98,6 +99,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
   onFollowup,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
+  const [isExporting, setIsExporting] = useState(false);
   const totalPages = 5;
 
   const dateFormatted =
@@ -126,11 +128,88 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
   const firstPayAmount = data.firstPaymentAmount || Math.round(data.totalCost * 0.8);
   const finalPayAmount = data.finalPaymentAmount || (data.totalCost - firstPayAmount);
 
-  const handleDownload = () => {
-    toast.success('Preparing 5-page print PDF...');
-    setTimeout(() => {
+  const handleDownload = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    const toastId = toast.loading('Generating 5-page PDF...');
+
+    let clone: HTMLElement | null = null;
+    try {
+      const card = document.getElementById('quotation-sheet-card');
+      if (!card) throw new Error('Quotation card not found');
+
+      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+        import('jspdf'),
+        import('html2canvas'),
+      ]);
+
+      clone = card.cloneNode(true) as HTMLElement;
+      clone.id = 'quotation-sheet-export-clone';
+      clone.style.position = 'fixed';
+      clone.style.left = '-9999px';
+      clone.style.top = '0';
+      clone.style.width = '794px';
+      clone.style.maxWidth = '794px';
+      clone.style.backgroundColor = '#ffffff';
+      clone.style.zIndex = '-1';
+
+      const clonedPages = Array.from(clone.querySelectorAll('.quotation-page')) as HTMLElement[];
+      clonedPages.forEach((p) => {
+        p.classList.remove('hidden');
+        p.classList.add('flex');
+        p.style.display = 'flex';
+        p.style.width = '794px';
+        p.style.minHeight = '1020px';
+        p.style.padding = '32px';
+      });
+
+      const bomBox = clone.querySelector('.bom-scroll-box') as HTMLElement | null;
+      if (bomBox) {
+        bomBox.style.maxHeight = 'none';
+        bomBox.style.overflow = 'visible';
+      }
+
+      document.body.appendChild(clone);
+      await new Promise((r) => setTimeout(r, 200));
+
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+
+      for (let i = 0; i < clonedPages.length; i++) {
+        const canvas = await html2canvas(clonedPages[i], {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          windowWidth: 794,
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
+        const ratio = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
+        const imgW = canvas.width * ratio;
+        const imgH = canvas.height * ratio;
+        const x = (pageWidth - imgW) / 2;
+        const y = 0;
+
+        if (i > 0) pdf.addPage();
+        pdf.addImage(imgData, 'JPEG', x, y, imgW, imgH);
+      }
+
+      const safeNo = (data.quotationNo || 'Quotation').replace(/[^a-zA-Z0-9_-]/g, '-');
+      const safeName = (data.customerName || 'Customer').replace(/[^a-zA-Z0-9_-]/g, '_');
+      pdf.save(`${safeNo}_${safeName}.pdf`);
+      toast.success('5-page PDF downloaded!', { id: toastId });
+    } catch (err) {
+      console.error('PDF export error:', err);
+      toast.error('Direct PDF failed, opening print view...', { id: toastId });
       window.print();
-    }, 250);
+    } finally {
+      if (clone && clone.parentNode) {
+        clone.parentNode.removeChild(clone);
+      }
+      setIsExporting(false);
+    }
   };
 
   const handleShareWhatsApp = () => {
@@ -201,11 +280,12 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
             <button
               type="button"
               onClick={handleDownload}
+              disabled={isExporting}
               aria-label="Download PDF"
-              title="Download / Print PDF"
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/90 transition cursor-pointer"
+              title="Download 5-Page PDF"
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-50 flex items-center justify-center text-white/90 transition cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             </button>
             <button
               type="button"
@@ -224,12 +304,11 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
       {/* ========================================================================= */}
       <div className="max-w-md sm:max-w-xl mx-auto px-3 sm:px-4 mt-2">
         {/* White Document Card Container */}
-        <div className="quotation-sheet-card bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-slate-800 w-full">
+        <div id="quotation-sheet-card" className="quotation-sheet-card bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-slate-800 w-full">
           {/* ================================================================= */}
           {/* PAGE 1: COVER PAGE                                               */}
           {/* ================================================================= */}
-          {(currentPage === 1 || typeof window === 'undefined') && (
-            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px]">
+          <div className={`quotation-page ${currentPage === 1 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px]`}>
               {/* Header: Center Typhoon Solar Logo */}
               <div className="text-center pt-1 flex flex-col items-center">
                 <div className="bg-white px-4 py-1.5 rounded-full border border-slate-200 shadow-sm inline-flex items-center justify-center mb-2">
@@ -306,13 +385,11 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 <span className="shrink-0 whitespace-nowrap">Page 1 of {totalPages}</span>
               </div>
             </div>
-          )}
 
           {/* ================================================================= */}
           {/* PAGE 2: SYSTEM SUMMARY, COSTING (WITH GST) & PAYMENT TERMS        */}
           {/* ================================================================= */}
-          {(currentPage === 2 || typeof window === 'undefined') && (
-            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
+          <div className={`quotation-page ${currentPage === 2 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200`}>
               <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
                 <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
@@ -444,13 +521,11 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 <span>Page 2 of {totalPages}</span>
               </div>
             </div>
-          )}
 
           {/* ================================================================= */}
           {/* PAGE 3: STANDARD BOM & SPECIFICATIONS (29 Items Checklist)        */}
           {/* ================================================================= */}
-          {(currentPage === 3 || typeof window === 'undefined') && (
-            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
+          <div className={`quotation-page ${currentPage === 3 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200`}>
               <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
                 <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
@@ -466,7 +541,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                   Standard BOM &amp; Equipment Checklist
                 </div>
 
-                <div className="border border-slate-200 rounded-xl max-h-[380px] sm:max-h-[460px] overflow-x-auto overflow-y-auto">
+                <div className="bom-scroll-box border border-slate-200 rounded-xl max-h-[380px] sm:max-h-[460px] overflow-x-auto overflow-y-auto">
                   <table className="w-full min-w-[400px] text-[10px] text-left">
                     <thead className="bg-[#0B1E36] text-white sticky top-0 font-bold">
                       <tr>
@@ -497,13 +572,11 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 <span>Page 3 of {totalPages}</span>
               </div>
             </div>
-          )}
 
           {/* ================================================================= */}
           {/* PAGE 4: GENERATION, SUBSIDY, SAVINGS & ENVIRONMENT                */}
           {/* ================================================================= */}
-          {(currentPage === 4 || typeof window === 'undefined') && (
-            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
+          <div className={`quotation-page ${currentPage === 4 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200`}>
               <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
                 <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
@@ -590,13 +663,11 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 <span>Page 4 of {totalPages}</span>
               </div>
             </div>
-          )}
 
           {/* ================================================================= */}
           {/* PAGE 5: TERMS & CONDITIONS (T&C)                                  */}
           {/* ================================================================= */}
-          {(currentPage === 5 || typeof window === 'undefined') && (
-            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
+          <div className={`quotation-page ${currentPage === 5 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200`}>
               <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
                 <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
@@ -658,7 +729,6 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 <span>Page 5 of {totalPages}</span>
               </div>
             </div>
-          )}
         </div>
 
         {/* ========================================================================= */}
