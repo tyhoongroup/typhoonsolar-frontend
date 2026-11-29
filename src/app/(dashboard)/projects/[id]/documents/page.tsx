@@ -204,14 +204,14 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
         });
       }
 
-      const res = await fetchWithAuth(`/api/v1/inquiries/${projectId}/documents`, {
+      const res = await fetchWithAuth(`/api/v1/inquiries/${inquiry?.id || params.id}/documents`, {
         method: 'POST',
         body: JSON.stringify({ documents: uploadedDocs }),
       });
       if (!res.ok) throw new Error('Failed to save documents');
 
       toast.success('KYC Documents uploaded & saved! Portal User & Ops Manager notified.');
-      router.push(`/projects/${projectId}`);
+      router.push(`/projects/${params.id}`);
     } catch (err: any) {
       toast.error(err?.message || 'Error uploading documents');
     } finally {
