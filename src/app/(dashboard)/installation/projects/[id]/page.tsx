@@ -206,11 +206,10 @@ export default function InstallationExecutionPage({ params }: { params: { id: st
               key={sec.id}
               type="button"
               onClick={() => setActiveSection(sec.id as any)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer shrink-0 ${
-                activeSection === sec.id
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer shrink-0 ${activeSection === sec.id
                   ? 'bg-typhoon-navy text-white shadow-soft'
                   : 'bg-typhoon-sand/40 text-typhoon-navy/80 hover:bg-typhoon-sand border border-typhoon-border/60'
-              }`}
+                }`}
             >
               {sec.label}
             </button>
@@ -424,19 +423,18 @@ export default function InstallationExecutionPage({ params }: { params: { id: st
               <button
                 type="submit"
                 disabled={loading || isCompleted}
-                className={`flex-1 py-3.5 px-4 rounded-2xl font-medium text-sm shadow-soft flex items-center justify-center gap-2 transition cursor-pointer ${
-                  isCompleted
+                className={`flex-1 py-3.5 px-4 rounded-2xl font-medium text-sm shadow-soft flex items-center justify-center gap-2 transition cursor-pointer ${isCompleted
                     ? 'bg-emerald-600 text-white'
                     : 'bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy disabled:opacity-50'
-                }`}
+                  }`}
               >
                 <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
                 <span>
                   {loading
                     ? 'Finalizing Installation...'
                     : isCompleted
-                    ? 'Installation Complete'
-                    : 'Done (Notify Rahul Bhai for Meter File)'}
+                      ? 'Installation Complete'
+                      : 'Done (Notify Rahul Bhai for Meter File)'}
                 </span>
               </button>
 

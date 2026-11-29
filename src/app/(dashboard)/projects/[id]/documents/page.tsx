@@ -27,8 +27,10 @@ interface DocItem {
   name: string;
   description: string;
   file: File | null;
+  existingFilePath?: string | null;
   uploadedAt: string | null;
   status: 'Pending' | 'Uploaded';
+  isCustom?: boolean;
 }
 
 export default function KycDocumentLockerPage({ params }: { params: { id: string } }) {
@@ -57,6 +59,9 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
           const data = await res.json();
           const item = data?.data || data;
           setInquiry(item);
+          if (Array.isArray(item?.documents) && item.documents.length > 0) {
+            setDocs((prev) => mergeWithExisting(prev, item.documents));
+          }
         }
       } catch (err) {
         // silent fallback
@@ -64,6 +69,46 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
     }
     loadInquiry();
   }, [params.id]);
+
+  const mergeWithExisting = (baseList: DocItem[], existingDocs: any[] = []): DocItem[] => {
+    const matchedIds = new Set<string>();
+    const updatedBase = baseList.map((doc) => {
+      const match = existingDocs.find(
+        (ed: any) => (ed.docType || '').toLowerCase() === doc.id.toLowerCase()
+      );
+      if (match) {
+        matchedIds.add(match.id);
+        return {
+          ...doc,
+          name: match.title || doc.name,
+          description: match.description || doc.description,
+          existingFilePath: match.filePath || null,
+          uploadedAt: match.uploadedAt
+            ? new Date(match.uploadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : null,
+          status: 'Uploaded' as const,
+        };
+      }
+      return doc;
+    });
+
+    const extraDocs: DocItem[] = existingDocs
+      .filter((ed: any) => !matchedIds.has(ed.id))
+      .map((ed: any) => ({
+        id: (ed.docType || `custom_${ed.id}`).toLowerCase(),
+        name: ed.title || ed.docType || 'Custom Document',
+        description: ed.description || '',
+        file: null,
+        existingFilePath: ed.filePath || null,
+        uploadedAt: ed.uploadedAt
+          ? new Date(ed.uploadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : null,
+        status: 'Uploaded' as const,
+        isCustom: true,
+      }));
+
+    return [...updatedBase, ...extraDocs];
+  };
 
   // Conditional Documents: Cash vs Loan
   const getInitialDocs = (currentMode: 'cash' | 'loan'): DocItem[] => {
@@ -143,7 +188,37 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
   // Sync docs when mode changes
   const handleModeChange = (newMode: 'cash' | 'loan') => {
     setMode(newMode);
-    setDocs(getInitialDocs(newMode));
+    const fresh = getInitialDocs(newMode);
+    setDocs(
+      Array.isArray(inquiry?.documents) && inquiry.documents.length > 0
+        ? mergeWithExisting(fresh, inquiry.documents)
+        : fresh
+    );
+  };
+
+  const handleDocMetaChange = (id: string, field: 'name' | 'description', value: string) => {
+    setDocs((prev) => prev.map((doc) => (doc.id === id ? { ...doc, [field]: value } : doc)));
+  };
+
+  const handleAddCustomDoc = () => {
+    const newId = `custom_${Date.now()}`;
+    setDocs((prev) => [
+      ...prev,
+      {
+        id: newId,
+        name: '',
+        description: '',
+        file: null,
+        existingFilePath: null,
+        uploadedAt: null,
+        status: 'Pending',
+        isCustom: true,
+      },
+    ]);
+  };
+
+  const handleRemoveCustomDoc = (id: string) => {
+    setDocs((prev) => prev.filter((doc) => doc.id !== id));
   };
 
   const handleFileChange = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -191,15 +266,22 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
       return;
     }
 
+    const missingTitle = filesToUpload.find((d) => !d.name.trim());
+    if (missingTitle) {
+      toast.error('Please enter a Document Title for each uploaded document.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const uploadedDocs: { docType: string; title: string; filePath: string }[] = [];
+      const uploadedDocs: { docType: string; title: string; description: string; filePath: string }[] = [];
       for (const d of filesToUpload) {
         if (!d.file) continue;
         const filePath = await uploadFileToServer(d.file, 'documents');
         uploadedDocs.push({
           docType: d.id.toUpperCase(),
-          title: d.name,
+          title: d.name.trim(),
+          description: d.description.trim(),
           filePath,
         });
       }
@@ -384,27 +466,80 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
               key={doc.id}
               className="bg-white rounded-2xl p-4 border border-slate-200 shadow-soft space-y-2.5"
             >
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-6 h-6 rounded-lg bg-slate-100 text-[#0B1E36] font-bold text-xs flex items-center justify-center">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                  <span className="w-6 h-6 rounded-lg bg-slate-100 text-[#0B1E36] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
-                  <div>
-                    <h5 className="text-xs font-bold text-[#0B1E36]">{doc.name}</h5>
-                    <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{doc.description}</p>
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                        Document Title *
+                      </label>
+                      <input
+                        type="text"
+                        value={doc.name}
+                        onChange={(e) => handleDocMetaChange(doc.id, 'name', e.target.value)}
+                        placeholder="e.g. Electricity Bill (DISCOM)"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50/70 text-xs font-bold text-[#0B1E36] outline-none focus:border-amber-400 focus:bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                        Document Description
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={doc.description}
+                        onChange={(e) => handleDocMetaChange(doc.id, 'description', e.target.value)}
+                        placeholder="Brief description or notes about this document..."
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50/70 text-[11px] text-slate-600 outline-none focus:border-amber-400 focus:bg-white resize-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                    doc.status === 'Uploaded'
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
-                  }`}
-                >
-                  {doc.status}
-                </span>
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      doc.status === 'Uploaded'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}
+                  >
+                    {doc.status}
+                  </span>
+                  {doc.isCustom && !doc.existingFilePath && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveCustomDoc(doc.id)}
+                      className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
+                      title="Remove custom document"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {(doc.file || doc.existingFilePath) && (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-900">
+                  <span className="truncate font-medium">
+                    {doc.file ? `Selected: ${doc.file.name}` : `Saved file${doc.uploadedAt ? ` (${doc.uploadedAt})` : ''}`}
+                  </span>
+                  {doc.existingFilePath && !doc.file && (
+                    <a
+                      href={doc.existingFilePath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline shrink-0"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>View</span>
+                    </a>
+                  )}
+                </div>
+              )}
 
               {/* Upload Trigger Button */}
               <div className="pt-1">
@@ -421,6 +556,15 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
               </div>
             </div>
           ))}
+
+          <button
+            type="button"
+            onClick={handleAddCustomDoc}
+            className="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-slate-300 hover:border-amber-400 hover:bg-white text-slate-600 hover:text-[#0B1E36] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5 text-amber-600" />
+            <span>+ Add Another Document (with Title &amp; Description)</span>
+          </button>
         </div>
 
         {/* Save & Complete KYC Button */}

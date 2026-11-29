@@ -48,7 +48,15 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
   const [subsidyDisburseDate, setSubsidyDisburseDate] = useState(new Date().toISOString().split('T')[0]);
   const [subsidyReceiveDate, setSubsidyReceiveDate] = useState(new Date().toISOString().split('T')[0]);
   const [customDocTitle, setCustomDocTitle] = useState('Meter File');
+  const [customDocDesc, setCustomDocDesc] = useState('');
   const [customDocFile, setCustomDocFile] = useState<File | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{
+    title: string;
+    description?: string | null;
+    docType: string;
+    filePath: string;
+    uploadedAt?: string;
+  } | null>(null);
 
   // Document Query Modal State
   const [isQueryModalOpen, setIsQueryModalOpen] = useState(false);
@@ -66,42 +74,44 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
     bgGradient: string;
   } | null>(null);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const res = await fetchWithAuth(`/api/v1/inquiries/${params.id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setInquiry(data);
-          if (data.portalApplication) {
-            if (data.portalApplication.srNumber) {
-              setSrNumber(data.portalApplication.srNumber);
-              setIsSrSaved(true);
-            }
-            if (data.portalApplication.gebMeterInstallDate) {
-              setMeterInstallDate(data.portalApplication.gebMeterInstallDate.split('T')[0]);
-            }
-            if (data.portalApplication.meterStartDate) {
-              setCommissioningDate(data.portalApplication.meterStartDate.split('T')[0]);
-            }
-            if (data.portalApplication.meterFileSubmitDate) {
-              setIsMeterFileSubmitted(true);
-            }
-            if (data.portalApplication.subsidyStatus === 'CLAIMED' || data.portalApplication.subsidyStatus === 'RECEIVED') {
-              setIsSubsidyClaimed(true);
-            }
-            if (data.portalApplication.subsidyStatus === 'RECEIVED') {
-              setIsSubsidyReceived(true);
-            }
-            if (data.portalApplication.subsidyQueryDesc) {
-              setActiveQuery(data.portalApplication.subsidyQueryDesc);
-            }
+  const loadData = async () => {
+    try {
+      const res = await fetchWithAuth(`/api/v1/inquiries/${params.id}`);
+      if (res.ok) {
+        const raw = await res.json();
+        const data = raw?.data || raw;
+        setInquiry(data);
+        if (data?.portalApplication) {
+          if (data.portalApplication.srNumber) {
+            setSrNumber(data.portalApplication.srNumber);
+            setIsSrSaved(true);
+          }
+          if (data.portalApplication.gebMeterInstallDate) {
+            setMeterInstallDate(data.portalApplication.gebMeterInstallDate.split('T')[0]);
+          }
+          if (data.portalApplication.meterStartDate) {
+            setCommissioningDate(data.portalApplication.meterStartDate.split('T')[0]);
+          }
+          if (data.portalApplication.meterFileSubmitDate) {
+            setIsMeterFileSubmitted(true);
+          }
+          if (data.portalApplication.subsidyStatus === 'CLAIMED' || data.portalApplication.subsidyStatus === 'RECEIVED') {
+            setIsSubsidyClaimed(true);
+          }
+          if (data.portalApplication.subsidyStatus === 'RECEIVED') {
+            setIsSubsidyReceived(true);
+          }
+          if (data.portalApplication.subsidyQueryDesc) {
+            setActiveQuery(data.portalApplication.subsidyQueryDesc);
           }
         }
-      } catch (err) {
-        // silent
       }
+    } catch (err) {
+      // silent
     }
+  };
+
+  useEffect(() => {
     loadData();
   }, [params.id]);
 
@@ -109,32 +119,15 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
   const customerPhone = inquiry?.customerPhone || '';
   const requestedKw = inquiry?.requestedKw ? Number(inquiry.requestedKw) : 6.0;
 
-  const docs = [
-    {
-      id: 'bill',
-      name: 'DISCOM Electricity Bill',
-      file: inquiry?.documents?.find((d: any) => d.type === 'bill')?.fileName || `${customerName.replace(/\s+/g, '_')}_Electricity_Bill.pdf`,
-      status: 'Verified',
-    },
-    {
-      id: 'aadhaar',
-      name: 'Aadhaar Card (Front/Back)',
-      file: inquiry?.documents?.find((d: any) => d.type === 'aadhaar')?.fileName || `${customerName.replace(/\s+/g, '_')}_Aadhaar.pdf`,
-      status: 'Verified',
-    },
-    {
-      id: 'tax',
-      name: 'Property Tax Receipt (Index-2)',
-      file: inquiry?.documents?.find((d: any) => d.type === 'tax')?.fileName || `${customerName.replace(/\s+/g, '_')}_Property_Tax.pdf`,
-      status: 'Verified',
-    },
-    {
-      id: 'cheque',
-      name: 'Canceled Cheque (Bank Proof)',
-      file: inquiry?.documents?.find((d: any) => d.type === 'cheque')?.fileName || `${customerName.replace(/\s+/g, '_')}_Bank_Cheque.jpg`,
-      status: 'Verified',
-    },
-  ];
+  const realDocs: Array<{
+    id: string;
+    docType: string;
+    title: string;
+    description?: string | null;
+    filePath: string;
+    isVerified?: boolean;
+    uploadedAt?: string;
+  }> = Array.isArray(inquiry?.documents) ? inquiry.documents : [];
 
   const handleFlagQuery = (docName: string) => {
     setSelectedDocForQuery(docName);
@@ -412,49 +405,120 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="min-w-0">
                       <h3 className="text-sm font-medium text-typhoon-navy">
-                        Customer KYC Documents Inspection
+                        Customer KYC &amp; Portal Documents
                       </h3>
                       <p className="text-xs text-typhoon-muted font-normal">
-                        Inspect documents before submitting to Surya Gujarat portal
+                        All uploaded documents with title &amp; description before submitting to Surya Gujarat portal
                       </p>
                     </div>
-                    <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shrink-0 whitespace-nowrap">
-                      4 of 4 Uploaded
+                    <span
+                      className={`text-xs font-medium px-3 py-1 rounded-full border shrink-0 whitespace-nowrap ${
+                        realDocs.length > 0
+                          ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                          : 'text-amber-700 bg-amber-50 border-amber-200'
+                      }`}
+                    >
+                      {realDocs.length} {realDocs.length === 1 ? 'Document' : 'Documents'} Uploaded
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {docs.map((d) => (
-                      <div
-                        key={d.id}
-                        className="p-3 bg-typhoon-sand/40 border border-typhoon-border/80 rounded-xl flex items-center justify-between gap-2"
+                  {realDocs.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-typhoon-sand/30 border border-dashed border-typhoon-border text-center space-y-2">
+                      <FileText className="w-7 h-7 text-typhoon-muted mx-auto" />
+                      <p className="text-xs font-medium text-typhoon-navy">No documents uploaded yet</p>
+                      <p className="text-[11px] text-typhoon-muted">
+                        Documents uploaded from KYC Document Locker will appear here with their title, description, and file preview.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/projects/${params.id}/documents`)}
+                        className="mt-1 px-4 py-2 rounded-xl bg-typhoon-navy text-white text-xs font-medium cursor-pointer hover:bg-typhoon-navy-light transition"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <FileText className="w-4 h-4 text-typhoon-gold shrink-0" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-typhoon-navy truncate">{d.name}</p>
-                            <p className="text-[10px] text-typhoon-muted truncate">{d.file}</p>
-                          </div>
-                        </div>
+                        Go to KYC Document Upload
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {realDocs.map((d) => {
+                        const docTitle = d.title || d.docType || 'Uploaded Document';
+                        const docDesc =
+                          d.description || `Uploaded file (${d.docType || 'DOCUMENT'})`;
+                        const uploadedLabel = d.uploadedAt
+                          ? new Date(d.uploadedAt).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })
+                          : '';
+                        return (
+                          <div
+                            key={d.id}
+                            className="p-3.5 bg-typhoon-sand/40 border border-typhoon-border/80 rounded-xl flex flex-col justify-between gap-2.5"
+                          >
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <FileText className="w-4 h-4 text-typhoon-gold shrink-0 mt-0.5" />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="text-xs font-semibold text-typhoon-navy break-words">
+                                    {docTitle}
+                                  </p>
+                                  <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-white border border-typhoon-border text-typhoon-muted">
+                                    {d.docType}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-typhoon-muted mt-0.5 leading-snug break-words">
+                                  {docDesc}
+                                </p>
+                                {uploadedLabel && (
+                                  <p className="text-[10px] text-slate-400 mt-1">
+                                    Uploaded: {uploadedLabel}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            onClick={() => toast.info(`Viewing ${d.file}`)}
-                            className="p-1.5 rounded-lg bg-white hover:bg-typhoon-sand text-typhoon-navy border border-typhoon-border text-xs cursor-pointer"
-                            title="Inspect Document"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleFlagQuery(d.name)}
-                            className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-medium border border-rose-200 cursor-pointer"
-                          >
-                            Flag Query
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                            <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-typhoon-border/50">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewDoc({
+                                    title: docTitle,
+                                    description: d.description,
+                                    docType: d.docType,
+                                    filePath: d.filePath,
+                                    uploadedAt: d.uploadedAt,
+                                  })
+                                }
+                                className="px-2.5 py-1 rounded-lg bg-white hover:bg-typhoon-sand text-typhoon-navy border border-typhoon-border text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                                title="Preview Document"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>View</span>
+                              </button>
+                              <a
+                                href={d.filePath}
+                                download
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1 rounded-lg bg-white hover:bg-typhoon-sand text-typhoon-navy border border-typhoon-border text-[10px] font-medium inline-flex items-center gap-1"
+                                title="Download Document"
+                              >
+                                <Download className="w-3 h-3" />
+                                <span>Download</span>
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => handleFlagQuery(docTitle)}
+                                className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-medium border border-rose-200 cursor-pointer"
+                              >
+                                Flag Query
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {/* Application Submitted Button & Follow-up */}
                   <div className="pt-2 flex flex-col sm:flex-row gap-2">
@@ -462,7 +526,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                       onClick={async () => {
                         try {
                           setLoading(true);
-                          const res = await fetchWithAuth(`/api/v1/portal/${params.id}/docs-uploaded`, {
+                          const res = await fetchWithAuth(`/api/v1/portal/${inquiry?.id || params.id}/docs-uploaded`, {
                             method: 'PATCH',
                           });
                           if (!res.ok) throw new Error('Failed to update stage in database');
@@ -899,18 +963,27 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                         </div>
                       </div>
 
-                      {/* Custom Document Upload (with Document Title) */}
+                      {/* Custom Document Upload (with Document Title & Description) */}
                       <div className="p-3 rounded-xl bg-typhoon-sand/30 border border-typhoon-border space-y-2">
                         <p className="text-xs font-bold text-typhoon-navy">Upload Portal Document (Meter File / Receipt / Other)</p>
-                        <div className="flex flex-col sm:flex-row gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <input
                             type="text"
                             value={customDocTitle}
                             onChange={(e) => setCustomDocTitle(e.target.value)}
                             placeholder="Document Title (e.g. Meter File)"
-                            className="flex-1 px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white"
+                            className="px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white"
                           />
-                          <label className="px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white cursor-pointer truncate max-w-full sm:max-w-[200px] flex items-center">
+                          <input
+                            type="text"
+                            value={customDocDesc}
+                            onChange={(e) => setCustomDocDesc(e.target.value)}
+                            placeholder="Document Description (optional notes)"
+                            className="px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white"
+                          />
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <label className="flex-1 px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white cursor-pointer truncate flex items-center">
                             <span className="truncate">{customDocFile ? customDocFile.name : 'Choose File'}</span>
                             <input
                               type="file"
@@ -927,17 +1000,21 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                               try {
                                 setLoading(true);
                                 const filePath = await uploadFileToServer(customDocFile, 'portal');
-                                await fetchWithAuth(`/api/v1/inquiries/${params.id}/documents`, {
+                                const saveRes = await fetchWithAuth(`/api/v1/inquiries/${inquiry?.id || params.id}/documents`, {
                                   method: 'POST',
                                   body: JSON.stringify({
                                     documents: [{
                                       docType: customDocTitle.toUpperCase().replace(/\s+/g, '_') || 'METER_FILE',
-                                      title: customDocTitle || 'Portal Document',
+                                      title: customDocTitle.trim() || 'Portal Document',
+                                      description: customDocDesc.trim() || undefined,
                                       filePath,
                                     }],
                                   }),
                                 });
+                                if (!saveRes.ok) throw new Error('Failed to save document');
                                 setCustomDocFile(null);
+                                setCustomDocDesc('');
+                                await loadData();
                                 toast.success(`${customDocTitle} uploaded and saved!`);
                               } catch (err: any) {
                                 toast.error(err.message || 'Upload failed');
@@ -945,7 +1022,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                                 setLoading(false);
                               }
                             }}
-                            className="px-4 py-2 rounded-xl bg-typhoon-navy text-white text-xs font-semibold disabled:opacity-50"
+                            className="px-4 py-2 rounded-xl bg-typhoon-navy text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
                           >
                             Upload Doc
                           </button>
@@ -1065,6 +1142,83 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Document Preview Modal */}
+      {previewDoc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white w-full max-w-2xl rounded-3xl overflow-hidden shadow-floating border border-typhoon-border flex flex-col max-h-[90vh]">
+            <div className="flex justify-between items-start gap-3 px-6 py-4 border-b border-typhoon-border bg-typhoon-sand/30">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                    {previewDoc.docType}
+                  </span>
+                  <h3 className="text-sm font-semibold text-typhoon-navy break-words">
+                    {previewDoc.title}
+                  </h3>
+                </div>
+                {previewDoc.description && (
+                  <p className="text-xs text-typhoon-muted mt-1 break-words">
+                    {previewDoc.description}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                className="w-8 h-8 rounded-full bg-typhoon-sand hover:bg-typhoon-sand-dark flex items-center justify-center text-typhoon-muted hover:text-typhoon-navy transition cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-auto bg-slate-100 p-4 flex items-center justify-center min-h-[300px]">
+              {previewDoc.filePath.toLowerCase().endsWith('.pdf') ? (
+                <iframe
+                  src={previewDoc.filePath}
+                  title={previewDoc.title}
+                  className="w-full h-[60vh] rounded-xl border border-slate-200 bg-white"
+                />
+              ) : (
+                <img
+                  src={previewDoc.filePath}
+                  alt={previewDoc.title}
+                  className="max-w-full max-h-[65vh] rounded-xl object-contain shadow-sm"
+                />
+              )}
+            </div>
+
+            <div className="px-6 py-3.5 border-t border-typhoon-border bg-white flex items-center justify-between gap-2 flex-wrap">
+              <a
+                href={previewDoc.filePath}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-medium text-typhoon-navy hover:underline inline-flex items-center gap-1"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Open in New Tab</span>
+              </a>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewDoc.filePath}
+                  download
+                  className="px-4 py-2 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy text-xs font-medium inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="px-4 py-2 rounded-xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white text-xs font-medium cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
