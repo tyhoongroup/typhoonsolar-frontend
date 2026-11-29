@@ -11,6 +11,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { requestNotificationPermission, triggerSystemNotification } from '@/lib/fcm-client';
 
 interface MoreMenuModalProps {
   isOpen: boolean;
@@ -88,30 +89,34 @@ export function MoreMenuModal({
 
     if (!window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
       localStorage.setItem('typhoon_inapp_notifications', 'true');
-      toast.success(
-        'In-App Notifications Enabled! Live banner alerts are active for staging.',
+      toast.info(
+        'Outside-browser push requires HTTPS. Open https://staging.typhoongroup.co.in to allow browser notifications.',
         { duration: 8000 }
       );
       return;
     }
 
     if (Notification.permission === 'granted') {
-      toast.success('Push notifications are already active!');
+      await requestNotificationPermission();
+      toast.success('Push notifications are active!');
       return;
     }
 
     if (Notification.permission === 'denied') {
       toast.error(
-        'Notifications are blocked in Chrome. Tap lock/tune icon in address bar -> Permissions -> Notifications -> Allow.',
+        'Notifications are blocked in browser. Tap lock/tune icon in address bar -> Permissions -> Notifications -> Allow.',
         { duration: 8000 }
       );
       return;
     }
 
     try {
-      const permission = await Notification.requestPermission();
+      const permission = await requestNotificationPermission();
       if (permission === 'granted') {
         toast.success('Push notifications enabled successfully!');
+        await triggerSystemNotification('Typhoon Solar Notifications Active', {
+          body: 'You will receive instant alerts for inquiries, milestones, and handovers.',
+        });
       } else {
         toast.error('Notifications were not allowed.');
       }
@@ -629,20 +634,20 @@ export function MoreMenuModal({
           <div className="mt-8 pt-5 border-t border-[#E8E2D9] space-y-3">
             {/* Push Notifications Toggle */}
             <div className="bg-[#F3EFE6] border border-[#E4DEC9] rounded-2xl p-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <Bell className="w-4 h-4 text-[#C2410C] shrink-0" />
-                <div>
-                  <span className="text-xs font-medium text-[#18181B] block">
+                <div className="min-w-0">
+                  <span className="text-xs font-medium text-[#18181B] block truncate">
                     Push Notifications
                   </span>
-                  <span className="text-[11px] text-[#71717A]">
+                  <span className="text-[11px] text-[#71717A] block truncate">
                     Live project SLA alerts
                   </span>
                 </div>
               </div>
               <button
                 onClick={handleNotificationRequest}
-                className="px-3 py-1.5 rounded-xl bg-[#18181B] hover:bg-black text-white font-medium text-xs shadow-xs transition cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-[#18181B] hover:bg-black text-white font-medium text-xs shadow-sm transition cursor-pointer shrink-0 whitespace-nowrap"
               >
                 Enable
               </button>
