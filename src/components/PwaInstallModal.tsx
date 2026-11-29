@@ -37,8 +37,10 @@ export function PwaInstallModal() {
       const handleBeforeInstallPrompt = (e: Event) => {
         e.preventDefault();
         setDeferredPrompt(e as BeforeInstallPromptEvent);
-        // Show install modal automatically on screen refresh/load
-        setIsOpen(true);
+        const dismissedAt = localStorage.getItem('typhoon_pwa_dismissed_at');
+        if (!dismissedAt) {
+          setIsOpen(true);
+        }
       };
 
       window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -56,13 +58,13 @@ export function PwaInstallModal() {
       };
       window.addEventListener('open-pwa-install', handleOpenTrigger);
 
-      // 6. On page refresh / load: if not standalone and not installed, show modal after brief delay
+      // 6. On first visit only: if not standalone, not installed, and not previously dismissed, show once
       const timer = setTimeout(() => {
-        const dismissedRecently = sessionStorage.getItem('typhoon_pwa_dismissed');
-        if (!dismissedRecently) {
+        const dismissedAt = localStorage.getItem('typhoon_pwa_dismissed_at') || sessionStorage.getItem('typhoon_pwa_dismissed');
+        if (!dismissedAt) {
           setIsOpen(true);
         }
-      }, 1000);
+      }, 1500);
 
       return () => {
         window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -93,6 +95,7 @@ export function PwaInstallModal() {
 
   const handleDismiss = () => {
     setIsOpen(false);
+    localStorage.setItem('typhoon_pwa_dismissed_at', String(Date.now()));
     sessionStorage.setItem('typhoon_pwa_dismissed', 'true');
   };
 
@@ -101,8 +104,8 @@ export function PwaInstallModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-[28px] max-w-sm w-full p-6 shadow-2xl border border-typhoon-border relative overflow-hidden animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm">
+      <div className="bg-white rounded-[28px] max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-typhoon-border relative overflow-y-auto max-h-[90vh]">
         {/* Decorative Top Solar Glow */}
         <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-typhoon-gold via-orange-400 to-amber-500" />
 
