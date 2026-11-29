@@ -21,9 +21,10 @@ export default function QuotationPreviewStandalonePage() {
       try {
         const res = await fetchWithAuth(`/api/v1/inquiries/${inquiryId}`);
         if (res.ok) {
-          const inqData = await res.json();
+          const raw = await res.json();
+          const inqData = raw?.data || raw;
           setInquiry(inqData);
-          if (inqData.quotation) {
+          if (inqData?.quotation) {
             setQuotation(inqData.quotation);
           }
         }
@@ -47,38 +48,72 @@ export default function QuotationPreviewStandalonePage() {
     );
   }
 
-  const capacityKw = Number(quotation?.plantCapacityKw || inquiry?.requestedKw || 60.27);
-  const totalCost = Number(quotation?.grossCost || (inquiry?.dealAmount ? Number(inquiry.dealAmount) : 2141000));
-  const ratePerKw = Math.round(totalCost / (capacityKw || 1));
+  const capacityKw = Number(quotation?.plantCapacityKw || inquiry?.requestedKw || 0);
+  const totalCost = Number(quotation?.grossCost || inquiry?.dealAmount || Math.round(capacityKw * 50000));
+  const ratePerKw = capacityKw > 0 ? Math.round(totalCost / capacityKw) : 0;
   const gedaFee = capacityKw > 10 ? 15463 : 2500;
-  const meterCharge = inquiry?.meterPhase?.toLowerCase().includes('three') ? 86000 : 2950;
+  const meterCharge = quotation?.meterCharges
+    ? Number(quotation.meterCharges)
+    : inquiry?.meterPhase?.toLowerCase().includes('three')
+    ? 4950
+    : 2950;
   const systemCost = Math.max(0, totalCost - gedaFee - meterCharge);
 
+  const subsidyU = capacityKw <= 2 ? Math.round(capacityKw * 30000) : 60000;
+  const subsidyV = capacityKw < 2 ? 0 : capacityKw > 3 ? 18000 : Math.round((capacityKw - 2) * 18000);
+  const centralSubsidy = quotation?.centralSubsidy !== undefined
+    ? Number(quotation.centralSubsidy)
+    : Math.min(78000, subsidyU + subsidyV);
+  const netCustomerCost = quotation?.netCustomerCost !== undefined
+    ? Number(quotation.netCustomerCost)
+    : Math.max(0, totalCost - centralSubsidy);
+  const firstPaymentAmount = Math.round(totalCost * 0.8);
+  const finalPaymentAmount = totalCost - firstPaymentAmount;
+
+  const annualGenerationKwh = Number(quotation?.annualGenerationKwh || Math.round(capacityKw * 4.5 * 365));
+  const annualSavingsRs = Number(quotation?.annualSavingsRs || Math.round(annualGenerationKwh * 7.5));
+  const paybackYears = Number(
+    quotation?.paybackPeriodYears ||
+      (annualSavingsRs > 0 ? (netCustomerCost / annualSavingsRs).toFixed(2) : 0)
+  );
+  const co2ReductionTonnes = Number(quotation?.co2ReductionTonnes || Math.round((annualGenerationKwh * 0.85) / 1000));
+  const treesSavedAnnually = Number(quotation?.treesSavedAnnually || Math.round((co2ReductionTonnes * 1000) / 21.77));
+
+  const fullAddress = [inquiry?.address, inquiry?.city, inquiry?.state, inquiry?.pincode]
+    .filter(Boolean)
+    .join(', ');
+
   const previewData: QuotationData = {
-    quotationNo: quotation?.quotationNo || `TSS/2627/${(inquiry?.followupId || inquiryId).replace(/\D/g, '') || '362'}`,
-    createdByName: user?.fullName || 'FAHIM SAIYED',
-    customerName: inquiry?.customerName || 'MAJIDBHAI CHAUHAN',
-    contactNo: inquiry?.customerPhone ? `+91 ${inquiry.customerPhone}` : '+91 96248 28181',
-    address: inquiry?.address || inquiry?.city || 'URAD',
-    projectType: capacityKw > 10 ? 'Commercial Solar Project' : 'Residential Solar Project',
+    quotationNo: quotation?.quotationNo || `TSS/2627/${(inquiry?.followupId || inquiryId).replace(/\D/g, '') || '001'}`,
+    createdByName: inquiry?.assignedSalesperson?.fullName || user?.fullName || 'Typhoon Solar Team',
+    customerName: inquiry?.customerName || 'Customer',
+    contactNo: inquiry?.customerPhone ? `+91 ${inquiry.customerPhone}` : 'N/A',
+    address: fullAddress || 'Gujarat',
+    projectType: capacityKw > 10 ? 'Commercial Solar Project' : `${inquiry?.structureType || 'Residential'} Solar Project`,
     systemSizeKw: capacityKw,
-    panelWattage: quotation?.panelWattage || 615,
-    panelBrand: quotation?.panelBrand || 'WAAREE',
+    panelWattage: Number(quotation?.panelWattage || 580),
+    panelBrand: quotation?.panelBrand || 'Waaree',
     panelTech: quotation?.panelTech || 'Topcon',
-    numPanels: quotation?.panelQuantity || Math.round((capacityKw * 1000) / 615) || 98,
-    inverterKw: quotation?.inverterCapacityKw ? Number(quotation.inverterCapacityKw) : 60,
-    inverterBrand: quotation?.inverterBrand || 'Polycab',
-    meterPhase: inquiry?.meterPhase || 'Three phase',
+    numPanels: Number(quotation?.panelQuantity || (capacityKw > 0 ? Math.round((capacityKw * 1000) / Number(quotation?.panelWattage || 580)) : 0)),
+    inverterKw: Number(quotation?.inverterCapacityKw || capacityKw),
+    inverterBrand: quotation?.inverterBrand || 'Growatt',
+    meterPhase: inquiry?.meterPhase || 'Single Phase',
     ratePerKw,
     systemCost,
     gedaFee,
     meterCharges: meterCharge,
     totalCost,
-    annualGenerationKwh: Number(quotation?.annualGenerationKwh || Math.round(capacityKw * 1642.5)) || 98993,
-    annualSavingsRs: Number(quotation?.annualSavingsRs || Math.round(capacityKw * 12318)) || 742451,
-    paybackYears: Number(quotation?.paybackPeriodYears || (totalCost / (capacityKw * 12318)).toFixed(2)) || 2.88,
-    treesSavedAnnually: quotation?.treesSavedAnnually || Math.round(capacityKw * 64) || 3859,
-    co2ReductionTonnes: quotation?.co2ReductionTonnes || Math.round(capacityKw * 1.39) || 84,
+    subsidyAmount: centralSubsidy,
+    netCostAfterSubsidy: netCustomerCost,
+    firstPaymentAmount,
+    finalPaymentAmount,
+    annualGenerationKwh,
+    annualSavingsRs,
+    paybackYears,
+    treesSavedAnnually,
+    co2ReductionTonnes,
+    bomItems: Array.isArray(quotation?.bomItems) ? quotation.bomItems : undefined,
+    inquiryId: inquiry?.followupId || inquiryId,
   };
 
   return (
