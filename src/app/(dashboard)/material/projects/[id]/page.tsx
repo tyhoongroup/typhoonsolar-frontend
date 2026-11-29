@@ -838,10 +838,23 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                   {uploadedPhotos.map((photo, i) => (
                     <div
                       key={i}
-                      className="bg-[#FAF7F2] p-2 rounded-xl border border-typhoon-border/60 flex items-center gap-2 text-xs min-w-0"
+                      className="bg-[#FAF7F2] p-2.5 rounded-xl border border-typhoon-border/60 flex items-center justify-between gap-2 text-xs min-w-0"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span className="truncate text-typhoon-navy">{photo}</span>
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span className="truncate text-typhoon-navy">{photo}</span>
+                      </div>
+                      {photo.startsWith('/uploads/') && (
+                        <a
+                          href={photo}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-semibold text-typhoon-navy hover:underline shrink-0 inline-flex items-center gap-1"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View</span>
+                        </a>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -853,21 +866,32 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
               <input
                 type="date"
                 value={actualUnloadDate}
+                disabled={isUnloaded}
                 onChange={(e) => setActualUnloadDate(e.target.value)}
-                className="w-full px-3 py-2 bg-[#FAF7F2] rounded-xl text-xs font-medium text-typhoon-navy border border-typhoon-border"
+                className="w-full px-3 py-2 bg-[#FAF7F2] rounded-xl text-xs font-medium text-typhoon-navy border border-typhoon-border disabled:opacity-70"
               />
             </div>
 
             <button
+              type="button"
               onClick={handleUploadUnloadProofs}
-              disabled={loading || uploadedPhotos.length === 0}
-              className={`w-full font-medium py-3 rounded-2xl text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-soft ${uploadedPhotos.length > 0
-                ? 'bg-typhoon-navy text-white hover:bg-slate-800'
-                : 'bg-typhoon-sand text-typhoon-muted cursor-not-allowed'
-                }`}
+              disabled={loading || uploadedPhotos.length === 0 || isUnloaded}
+              className={`w-full font-semibold px-4 py-3 rounded-2xl text-xs transition flex items-center justify-center gap-2 text-center shadow-soft ${
+                isUnloaded
+                  ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
+                  : uploadedPhotos.length > 0
+                  ? 'bg-typhoon-navy text-white hover:bg-slate-800 cursor-pointer'
+                  : 'bg-typhoon-sand text-typhoon-muted cursor-not-allowed'
+              }`}
             >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Mark Material Unloaded (Notify Accounts, Fabrication &amp; Wiring)</span>
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span className="leading-snug">
+                {isUnloaded
+                  ? 'Material Marked Unloaded'
+                  : loading
+                  ? 'Uploading Proofs...'
+                  : 'Mark Material Unloaded (Notify Teams)'}
+              </span>
             </button>
           </div>
         )}
