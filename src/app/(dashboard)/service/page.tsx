@@ -209,44 +209,47 @@ export default function ServiceMaintenancePage() {
   const resolvedCount = tickets.filter((t) => t.status === 'RESOLVED').length;
 
   return (
-    <div className="min-h-screen bg-typhoon-sand pb-28">
-      {/* 1. Standard Header */}
-      <Header
-        role={user?.role || 'SERVICE_TECH'}
-        initials={theme.tag}
-        roleTitle="Service & Maintenance"
-        subtitle="Customer Complaints & Rooftop Support"
-      />
+    <div className="min-h-screen bg-typhoon-sand pb-8">
+      {/* 1. Standard Header & Tiles (Mobile only) */}
+      <div className="lg:hidden">
+        <Header
+          role={user?.role || 'SERVICE_TECH'}
+          initials={theme.tag}
+          roleTitle="Service & Maintenance"
+          subtitle="Customer Complaints & Rooftop Support"
+        />
 
-      {/* 2. Floating Overlap Summary Tiles */}
-      <SummaryTiles
-        tiles={[
-          {
-            icon: <Wrench className="w-4 h-4 text-emerald-600" />,
-            value: String(openTicketsCount),
-            label: 'Open Queries',
-          },
-          {
-            icon: <CheckCircle2 className="w-4 h-4 text-typhoon-gold" />,
-            value: String(resolvedCount),
-            label: 'Resolved Today',
-          },
-        ]}
-      />
+        {/* 2. Floating Overlap Summary Tiles */}
+        <SummaryTiles
+          role={user?.role || 'SERVICE_TECH'}
+          tiles={[
+            {
+              icon: <Wrench className="w-4 h-4 text-emerald-600" />,
+              value: String(openTicketsCount),
+              label: 'Open Queries',
+            },
+            {
+              icon: <CheckCircle2 className="w-4 h-4 text-typhoon-gold" />,
+              value: String(resolvedCount),
+              label: 'Resolved Today',
+            },
+          ]}
+        />
 
-      {/* 3. Priority Service Card */}
-      <PriorityCard
-        role={user?.role || 'SERVICE_TECH'}
-        icon={<AlertCircle className="w-5 h-5 text-rose-600" />}
-        title="Urgent Ticket · S-201"
-        subtitle="Diwan Zakirbhai · Inverter Error 04 (Grid Disconnected)"
-        badgeText="Urgent"
-        onClick={() => {
-          if (tickets[0]) openResolution(tickets[0]);
-        }}
-      />
+        {/* 3. Priority Service Card */}
+        <PriorityCard
+          role={user?.role || 'SERVICE_TECH'}
+          icon={<AlertCircle className="w-5 h-5 text-rose-600" />}
+          title="Urgent Ticket · S-201"
+          subtitle="Diwan Zakirbhai · Inverter Error 04 (Grid Disconnected)"
+          badgeText="Urgent"
+          onClick={() => {
+            if (tickets[0]) openResolution(tickets[0]);
+          }}
+        />
+      </div>
 
-      <div className="max-w-md mx-auto px-4 mt-3 space-y-3">
+      <div className="max-w-4xl mx-auto px-4 lg:px-0 mt-3 lg:mt-0 space-y-3">
         {/* Search */}
         <div className="relative">
           <Search className="w-4 h-4 text-typhoon-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -255,17 +258,17 @@ export default function ServiceMaintenancePage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search ticket no, customer or error..."
-            className="w-full pl-10 pr-4 py-3 bg-white rounded-2xl text-xs font-medium text-typhoon-navy border border-typhoon-border shadow-soft focus:outline-none focus:border-typhoon-gold transition"
+            className="w-full pl-10 pr-4 py-3 bg-white rounded-2xl text-sm sm:text-xs font-medium text-typhoon-navy border border-typhoon-border shadow-soft focus:outline-none focus:border-typhoon-gold transition"
           />
         </div>
 
         {/* Tab Filters */}
-        <div className="flex gap-1 bg-white p-1 rounded-2xl border border-typhoon-border shadow-soft">
+        <div className="grid grid-cols-3 gap-1 bg-white p-1 rounded-2xl border border-typhoon-border shadow-soft">
           <button
             onClick={() => setFilterTab('all')}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold transition ${
+            className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition truncate ${
               filterTab === 'all'
-                ? 'bg-typhoon-navy text-white shadow-2xs'
+                ? 'bg-typhoon-navy text-white shadow-sm'
                 : 'text-typhoon-muted hover:text-typhoon-navy'
             }`}
           >
@@ -273,19 +276,19 @@ export default function ServiceMaintenancePage() {
           </button>
           <button
             onClick={() => setFilterTab('open')}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold transition ${
+            className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition truncate ${
               filterTab === 'open'
-                ? 'bg-typhoon-navy text-white shadow-2xs'
+                ? 'bg-typhoon-navy text-white shadow-sm'
                 : 'text-typhoon-muted hover:text-typhoon-navy'
             }`}
           >
-            Open Tasks ({openTicketsCount})
+            Open ({openTicketsCount})
           </button>
           <button
             onClick={() => setFilterTab('resolved')}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold transition ${
+            className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition truncate ${
               filterTab === 'resolved'
-                ? 'bg-typhoon-navy text-white shadow-2xs'
+                ? 'bg-typhoon-navy text-white shadow-sm'
                 : 'text-typhoon-muted hover:text-typhoon-navy'
             }`}
           >
@@ -296,7 +299,7 @@ export default function ServiceMaintenancePage() {
         {/* Tickets List */}
         <div className="space-y-3 pt-1">
           {filtered.length === 0 ? (
-            <div className="bg-white rounded-2xl p-8 border border-typhoon-border shadow-soft text-center space-y-2">
+            <div className="bg-white rounded-3xl p-8 border border-typhoon-border shadow-soft text-center space-y-2">
               <Wrench className="w-8 h-8 text-typhoon-muted mx-auto" />
               <h3 className="text-sm font-bold text-typhoon-navy">No service tickets</h3>
               <p className="text-xs text-typhoon-muted">All customer solar plants operating nominally.</p>
@@ -308,30 +311,30 @@ export default function ServiceMaintenancePage() {
               return (
                 <div
                   key={ticket.id}
-                  className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft space-y-3 transition hover:border-typhoon-gold"
+                  className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-3 transition hover:border-typhoon-gold"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold font-mono px-2 py-0.5 rounded-md bg-typhoon-sand text-typhoon-navy border border-typhoon-border">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold font-mono px-2 py-0.5 rounded-md bg-typhoon-sand text-typhoon-navy border border-typhoon-border shrink-0">
                           {ticket.ticketNo}
                         </span>
                         {ticket.isUrgent && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
                             Urgent SLA
                           </span>
                         )}
                       </div>
-                      <h4 className="text-sm font-bold text-typhoon-navy mt-1.5">
+                      <h4 className="text-sm font-bold text-typhoon-navy mt-1.5 truncate">
                         {ticket.inquiry?.customerName || 'Customer'}
                       </h4>
-                      <p className="text-xs text-typhoon-muted">
+                      <p className="text-xs text-typhoon-muted break-words">
                         {ticket.inquiry?.requestedKw || '6'} kW · {ticket.inquiry?.city || 'Gujarat'} · {ticket.inquiry?.customerPhone || ''}
                       </p>
                     </div>
 
                     <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 whitespace-nowrap ${
                         isResolved
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : 'bg-amber-50 text-amber-700 border-amber-200'
@@ -346,11 +349,11 @@ export default function ServiceMaintenancePage() {
                     <span className="text-[10px] uppercase font-bold text-typhoon-muted block">
                       Reported Issue
                     </span>
-                    <p className="font-semibold text-typhoon-navy">{ticket.issueType}</p>
+                    <p className="font-semibold text-typhoon-navy break-words">{ticket.issueType}</p>
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
                     <a
                       href={`tel:${ticket.inquiry?.customerPhone}`}
                       className="text-xs font-bold text-typhoon-navy hover:text-typhoon-gold flex items-center gap-1.5 transition"
@@ -466,7 +469,7 @@ export default function ServiceMaintenancePage() {
               </div>
 
               {/* Cost of Query / Parts */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-typhoon-navy block mb-1">
                     Repair / Replacement Cost (₹)
@@ -477,7 +480,7 @@ export default function ServiceMaintenancePage() {
                       type="number"
                       value={partsCost}
                       onChange={(e) => setPartsCost(e.target.value)}
-                      className="w-full pl-8 pr-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-xs text-typhoon-navy font-bold focus:outline-none"
+                      className="w-full pl-8 pr-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-sm sm:text-xs text-typhoon-navy font-bold focus:outline-none"
                     />
                   </div>
                 </div>
@@ -489,7 +492,7 @@ export default function ServiceMaintenancePage() {
                   <select
                     value={isChargeable ? 'chargeable' : 'warranty'}
                     onChange={(e) => setIsChargeable(e.target.value === 'chargeable')}
-                    className="w-full px-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-xs text-typhoon-navy font-medium focus:outline-none"
+                    className="w-full px-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-sm sm:text-xs text-typhoon-navy font-medium focus:outline-none"
                   >
                     <option value="warranty">Free under Warranty</option>
                     <option value="chargeable">Chargeable to Customer</option>
@@ -502,7 +505,7 @@ export default function ServiceMaintenancePage() {
                 <label className="text-xs font-bold text-typhoon-navy block mb-1">
                   Upload Repair Proof Photos
                 </label>
-                <div className="border border-dashed border-typhoon-border rounded-xl p-3 text-center bg-typhoon-sand/30">
+                <div className="border border-dashed border-typhoon-border rounded-xl p-3 text-center bg-typhoon-sand/30 overflow-hidden">
                   <Camera className="w-6 h-6 text-typhoon-gold mx-auto mb-1" />
                   <span className="text-[11px] font-semibold text-typhoon-navy block">
                     Upload technician proof photo
@@ -516,7 +519,7 @@ export default function ServiceMaintenancePage() {
                         toast.success('Proof photo attached!');
                       }
                     }}
-                    className="mt-1 text-[10px] text-typhoon-muted"
+                    className="mt-1 w-full max-w-full text-[10px] text-typhoon-muted"
                   />
                 </div>
                 {proofPhotos.length > 0 && (
@@ -524,7 +527,7 @@ export default function ServiceMaintenancePage() {
                     {proofPhotos.map((p, idx) => (
                       <span
                         key={idx}
-                        className="text-[10px] font-medium bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg border border-emerald-200"
+                        className="text-[10px] font-medium bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg border border-emerald-200 max-w-full truncate"
                       >
                         {p}
                       </span>
@@ -535,12 +538,12 @@ export default function ServiceMaintenancePage() {
             </div>
 
             {/* Modal Footer Actions */}
-            <div className="p-4 bg-typhoon-sand/30 border-t border-typhoon-border flex gap-2">
+            <div className="p-4 bg-typhoon-sand/30 border-t border-typhoon-border flex flex-col sm:flex-row gap-2">
               <button
                 type="button"
                 onClick={() => handleResolveTicket('DRAFT')}
                 disabled={isSubmitting}
-                className="flex-1 py-3 px-4 rounded-xl bg-white hover:bg-typhoon-sand text-typhoon-navy font-bold text-xs border border-typhoon-border transition"
+                className="flex-1 py-3 px-4 rounded-xl bg-white hover:bg-typhoon-sand text-typhoon-navy font-bold text-xs border border-typhoon-border transition whitespace-nowrap"
               >
                 Save Notes
               </button>
@@ -550,10 +553,10 @@ export default function ServiceMaintenancePage() {
                 onClick={() => handleResolveTicket('RESOLVED')}
                 disabled={isSubmitting}
                 style={{
-                  backgroundColor: 'var(--a)',
-                  color: 'var(--on)',
+                  backgroundColor: theme.hex.accentBg,
+                  color: theme.hex.accentTextColor,
                 }}
-                className="flex-1 py-3 px-4 rounded-xl font-bold text-xs shadow-soft transition flex items-center justify-center gap-1.5 hover:opacity-90"
+                className="flex-1 py-3 px-4 rounded-xl font-bold text-xs shadow-soft transition flex items-center justify-center gap-1.5 hover:opacity-90 whitespace-nowrap"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{isSubmitting ? 'Updating...' : 'Query Resolved'}</span>

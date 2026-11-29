@@ -81,47 +81,49 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-typhoon-sand pb-24">
-      {/* 1. Standard Parabolic Header */}
-      <Header
-        role={user?.role || 'OPS_MANAGER'}
-        initials={theme.tag}
-        roleTitle="My Profile"
-        subtitle={`${theme.roleName} · Typhoon Solar System`}
-      />
+    <div className="min-h-screen bg-typhoon-sand pb-8">
+      {/* 1. Standard Parabolic Header & Overlapping Tiles (Mobile only) */}
+      <div className="lg:hidden">
+        <Header
+          role={user?.role || 'OPS_MANAGER'}
+          initials={theme.tag}
+          roleTitle="My Profile"
+          subtitle={`${theme.roleName} · Typhoon Solar System`}
+        />
 
-      {/* 2. Overlapping Summary Tiles */}
-      <SummaryTiles
-        tiles={[
-          {
-            icon: <Shield className="w-4 h-4 text-emerald-600" />,
-            value: theme.roleName,
-            label: 'Assigned Role',
-          },
-          {
-            icon: <Palette className="w-4 h-4 text-typhoon-gold" />,
-            value: '60 · 30 · 10',
-            label: 'Active Theme',
-          },
-        ]}
-      />
+        <SummaryTiles
+          role={user?.role || 'OPS_MANAGER'}
+          tiles={[
+            {
+              icon: <Shield className="w-4 h-4 text-emerald-600" />,
+              value: theme.tag,
+              label: theme.roleName,
+            },
+            {
+              icon: <Palette className="w-4 h-4 text-typhoon-gold" />,
+              value: '60 · 30 · 10',
+              label: 'Active Theme',
+            },
+          ]}
+        />
+      </div>
 
-      <div className="max-w-md mx-auto px-4 mt-4 space-y-4">
+      <div className="max-w-xl mx-auto px-4 lg:px-0 mt-4 lg:mt-0 space-y-4">
         {/* Profile Details Form Card */}
-        <div className="bg-white rounded-2xl p-5 border border-typhoon-border shadow-soft space-y-4">
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-4">
           <div className="flex items-center gap-3 pb-3 border-b border-typhoon-border">
             <div
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--a) 18%, #ffffff)',
-                color: 'var(--s)',
+                backgroundColor: `color-mix(in srgb, ${theme.hex.accentBg} 18%, #ffffff)`,
+                color: theme.hex.cardDarkBg,
               }}
-              className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg"
+              className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg shrink-0"
             >
               {theme.tag}
             </div>
-            <div>
-              <h2 className="text-base font-bold text-typhoon-navy">{user?.fullName || 'User'}</h2>
-              <p className="text-xs text-typhoon-muted">{theme.roleName}</p>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-bold text-typhoon-navy truncate">{user?.fullName || 'User'}</h2>
+              <p className="text-xs text-typhoon-muted truncate">{theme.roleName}</p>
             </div>
           </div>
 
@@ -178,8 +180,8 @@ export default function ProfilePage() {
                 type="submit"
                 disabled={isSaving}
                 style={{
-                  backgroundColor: 'var(--a)',
-                  color: 'var(--on)',
+                  backgroundColor: theme.hex.accentBg,
+                  color: theme.hex.accentTextColor,
                 }}
                 className="w-full py-3.5 px-4 rounded-xl font-bold text-xs shadow-soft transition hover:opacity-95 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
               >
@@ -190,42 +192,42 @@ export default function ProfilePage() {
         </div>
 
         {/* Role Theme & 60-30-10 Palette Swatches Card */}
-        <div className="bg-white rounded-2xl p-5 border border-typhoon-border shadow-soft space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-3">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-typhoon-navy uppercase tracking-wider">
               Role Color Hierarchy
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
               Active
             </span>
           </div>
 
           <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-            <div className="p-2.5 rounded-xl border border-typhoon-border/80 bg-typhoon-sand/60">
+            <div className="p-2.5 rounded-xl border border-typhoon-border/80 bg-typhoon-sand/60 min-w-0">
               <div
-                style={{ backgroundColor: 'var(--c)' }}
-                className="w-full h-8 rounded-lg border border-black/10 mx-auto mb-1.5 shadow-2xs"
+                style={{ backgroundColor: theme.hex.lightBg }}
+                className="w-full h-8 rounded-lg border border-black/10 mx-auto mb-1.5 shadow-sm"
               />
-              <span className="text-[10px] font-bold text-typhoon-navy block">60% Canvas</span>
-              <span className="text-[9px] text-typhoon-muted font-mono">var(--c)</span>
+              <span className="text-[10px] font-bold text-typhoon-navy block truncate">60% Canvas</span>
+              <span className="text-[9px] text-typhoon-muted font-mono truncate block">{theme.hex.lightBg}</span>
             </div>
 
-            <div className="p-2.5 rounded-xl border border-typhoon-border/80 bg-typhoon-sand/60">
+            <div className="p-2.5 rounded-xl border border-typhoon-border/80 bg-typhoon-sand/60 min-w-0">
               <div
-                style={{ backgroundColor: 'var(--s)' }}
-                className="w-full h-8 rounded-lg mx-auto mb-1.5 shadow-2xs"
+                style={{ backgroundColor: theme.hex.cardDarkBg }}
+                className="w-full h-8 rounded-lg mx-auto mb-1.5 shadow-sm"
               />
-              <span className="text-[10px] font-bold text-typhoon-navy block">30% Structure</span>
-              <span className="text-[9px] text-typhoon-muted font-mono">var(--s)</span>
+              <span className="text-[10px] font-bold text-typhoon-navy block truncate">30% Structure</span>
+              <span className="text-[9px] text-typhoon-muted font-mono truncate block">{theme.hex.cardDarkBg}</span>
             </div>
 
-            <div className="p-2.5 rounded-xl border border-typhoon-border/80 bg-typhoon-sand/60">
+            <div className="p-2.5 rounded-xl border border-typhoon-border/80 bg-typhoon-sand/60 min-w-0">
               <div
-                style={{ backgroundColor: 'var(--a)' }}
-                className="w-full h-8 rounded-lg mx-auto mb-1.5 shadow-2xs"
+                style={{ backgroundColor: theme.hex.accentBg }}
+                className="w-full h-8 rounded-lg mx-auto mb-1.5 shadow-sm"
               />
-              <span className="text-[10px] font-bold text-typhoon-navy block">10% Accent</span>
-              <span className="text-[9px] text-typhoon-muted font-mono">var(--a)</span>
+              <span className="text-[10px] font-bold text-typhoon-navy block truncate">10% Accent</span>
+              <span className="text-[9px] text-typhoon-muted font-mono truncate block">{theme.hex.accentBg}</span>
             </div>
           </div>
         </div>

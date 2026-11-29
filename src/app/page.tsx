@@ -458,10 +458,10 @@ export default function LoginPage() {
               {/* Concentric ripples radiating from top right */}
               <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full border border-white/10 pointer-events-none" />
               <div className="absolute -top-8 -right-8 w-44 h-44 rounded-full border border-white/10 pointer-events-none" />
-              <div className="absolute 0 -right-0 w-32 h-32 rounded-full border border-white/5 pointer-events-none" />
+              <div className="absolute top-0 right-0 w-32 h-32 rounded-full border border-white/5 pointer-events-none" />
 
               {/* Brand logo row matching Image 1: Sun icon + TYPHOON SOLAR */}
-              <div className="relative z-10 flex items-center justify-between mb-5">
+              <div className="relative z-10 flex items-center justify-between gap-2 flex-wrap mb-5">
                 <div className="flex items-center gap-2">
                   <Sun className="w-5 h-5 text-[#F59E0B]" />
                   <span className="text-xs font-bold tracking-widest text-[#F59E0B] uppercase">
@@ -560,7 +560,7 @@ export default function LoginPage() {
           <div className="flex-1 flex flex-col justify-between">
             {/* Header */}
             <div className="bg-[#0B192C] text-white pt-10 pb-10 px-6 rounded-b-[40px] relative shadow-soft">
-              <div className="flex items-center justify-between mb-4 relative z-10">
+              <div className="flex items-center justify-between gap-2 flex-wrap mb-4 relative z-10">
                 <div className="flex items-center gap-2">
                   <img
                     src="/images/typhoon-logo-white.png"

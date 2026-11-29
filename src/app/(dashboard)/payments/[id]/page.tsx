@@ -141,16 +141,16 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
   };
 
   return (
-    <div className="min-h-screen bg-typhoon-sand pb-16">
+    <div className="min-h-screen bg-typhoon-sand pb-8">
       {/* Top Header with dynamic active user role theme */}
       <div
         style={{
           background: theme.hex.cardDarkGradient || theme.hex.cardDarkBg || '#3D1020',
         }}
-        className="text-white pt-6 pb-8 px-6 rounded-b-[32px] shadow-soft border-b border-white/10 transition-colors duration-300 relative overflow-hidden"
+        className="text-white pt-6 pb-8 px-4 sm:px-6 rounded-b-[32px] lg:rounded-3xl shadow-soft border-b border-white/10 transition-colors duration-300 relative overflow-hidden"
       >
         <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
             <button
               onClick={() => router.back()}
               className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors cursor-pointer"
@@ -285,9 +285,9 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
         </div>
 
         {/* Payment Follow-up Logger */}
-        <div className="bg-white rounded-2xl p-6 border border-typhoon-border shadow-soft space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
+        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-typhoon-navy">
                 Payment Follow-Up & Promised Date
               </h3>
@@ -296,7 +296,7 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
               </p>
             </div>
             {isFollowupSaved && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shrink-0 whitespace-nowrap">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Follow-up Saved
               </span>
@@ -313,7 +313,7 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
                   type="date"
                   value={promisedDate}
                   onChange={(e) => setPromisedDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-xs text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
+                  className="w-full px-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-sm sm:text-xs text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
                   required
                 />
               </div>
@@ -322,18 +322,18 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
                 <label className="text-xs font-semibold text-typhoon-navy block mb-1">
                   Payment Discussion Remarks
                 </label>
-                <div className="relative flex items-center">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <input
                     type="text"
                     value={followupNotes}
                     onChange={(e) => setFollowupNotes(e.target.value)}
                     placeholder="e.g. Customer promised cheque tomorrow at 11 AM..."
-                    className="w-full px-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-xs text-typhoon-navy focus:border-typhoon-gold focus:outline-none pr-28"
+                    className="w-full px-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-sm sm:text-xs text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
                     required
                   />
                   <button
                     type="submit"
-                    className="absolute right-1.5 py-1 px-3 bg-typhoon-navy hover:bg-typhoon-navy-light text-white text-xs font-bold rounded-lg transition"
+                    className="py-2 px-4 bg-typhoon-navy hover:bg-typhoon-navy-light text-white text-xs font-bold rounded-xl transition shrink-0 whitespace-nowrap"
                   >
                     Save Note
                   </button>
@@ -346,7 +346,7 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
         {/* Record Payment Form */}
         <form
           onSubmit={handleRecordPayment}
-          className="bg-white rounded-2xl p-6 border border-typhoon-border shadow-soft space-y-4"
+          className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4"
         >
           <div className="flex items-center gap-2">
             <Receipt className="w-4 h-4 text-typhoon-gold" />
@@ -419,8 +419,8 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
             <label className="text-xs font-semibold text-typhoon-navy block mb-1">
               Payment Receipt / Transfer Proof
             </label>
-            <div className="flex items-center gap-3">
-              <label className="cursor-pointer px-4 py-2 bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-bold rounded-xl text-xs border border-typhoon-border/80 transition flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="cursor-pointer px-4 py-2 bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-bold rounded-xl text-xs border border-typhoon-border/80 transition flex items-center gap-1.5 shrink-0">
                 <Upload className="w-3.5 h-3.5 text-typhoon-gold" />
                 <span>Upload Proof Screenshot</span>
                 <input
@@ -437,19 +437,19 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
                 />
               </label>
               {paymentProofFile && (
-                <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{paymentProofFile}</span>
+                <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1 min-w-0 max-w-full">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span className="truncate">{paymentProofFile}</span>
                 </span>
               )}
             </div>
           </div>
 
-          <div className="pt-2 flex gap-2">
+          <div className="pt-2 flex flex-col sm:flex-row gap-2">
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 py-4 bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy font-bold text-sm rounded-2xl shadow-soft flex items-center justify-center gap-2 transition disabled:opacity-50"
+              className="flex-1 py-4 px-4 bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy font-bold text-sm rounded-2xl shadow-soft flex items-center justify-center gap-2 transition disabled:opacity-50"
             >
               <IndianRupee className="w-4 h-4 stroke-[2.5]" />
               <span>
@@ -460,7 +460,7 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
             <button
               type="button"
               onClick={() => setIsFollowupOpen(true)}
-              className="py-4 px-5 rounded-2xl bg-white hover:bg-typhoon-sand text-typhoon-navy font-bold text-xs border border-typhoon-border shadow-soft transition flex items-center gap-1.5"
+              className="py-3.5 sm:py-4 px-5 rounded-2xl bg-white hover:bg-typhoon-sand text-typhoon-navy font-bold text-xs border border-typhoon-border shadow-soft transition flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
             >
               <Clock className="w-4 h-4 text-typhoon-gold" />
               <span>Follow-up</span>

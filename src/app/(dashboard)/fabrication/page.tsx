@@ -60,7 +60,7 @@ export default function FabricationQueuePage() {
   });
 
   return (
-    <div className="min-h-screen pb-24 lg:pb-8">
+    <div className="min-h-screen pb-8">
       <div className="lg:hidden">
         <Header
           role={user?.role || 'FABRICATION_TEAM'}
@@ -94,7 +94,7 @@ export default function FabricationQueuePage() {
 
       <div className="px-4 lg:px-0 mt-4 lg:mt-0 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {[
               { id: 'pending', label: `Pending (${pendingCount})` },
               { id: 'arrived', label: `Arrived (${arrivedCount})` },
@@ -108,8 +108,8 @@ export default function FabricationQueuePage() {
                     ? { backgroundColor: theme.hex.accentBg, color: theme.hex.accentTextColor }
                     : undefined
                 }
-                className={`px-4 py-2 rounded-full text-xs font-bold border transition ${
-                  tab === t.id ? 'border-transparent shadow-xs' : 'bg-white text-typhoon-navy border-typhoon-border'
+                className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold border transition whitespace-nowrap ${
+                  tab === t.id ? 'border-transparent shadow-sm' : 'bg-white text-typhoon-navy border-typhoon-border'
                 }`}
               >
                 {t.label}
@@ -117,24 +117,24 @@ export default function FabricationQueuePage() {
             ))}
           </div>
 
-          <div className="relative sm:w-72">
+          <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-typhoon-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search customer, ID, city..."
-              className="w-full pl-9 pr-4 py-2 bg-white border border-typhoon-border rounded-xl text-xs"
+              className="w-full pl-9 pr-4 py-2.5 sm:py-2 bg-white border border-typhoon-border rounded-xl text-sm sm:text-xs"
             />
           </div>
         </div>
 
         {loading ? (
-          <div className="bg-white rounded-2xl p-8 text-center text-xs text-typhoon-muted border border-typhoon-border">
+          <div className="bg-white rounded-3xl p-8 text-center text-xs text-typhoon-muted border border-typhoon-border">
             Loading fabrication jobs...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 text-center text-xs text-typhoon-muted border border-typhoon-border">
+          <div className="bg-white rounded-3xl p-8 text-center text-xs text-typhoon-muted border border-typhoon-border">
             <Wrench className="w-8 h-8 mx-auto mb-2 opacity-30" />
             No fabrication jobs in this tab.
           </div>
@@ -144,27 +144,28 @@ export default function FabricationQueuePage() {
               <div
                 key={job.id}
                 onClick={() => router.push(`/fabrication/projects/${job.followupId}`)}
-                className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-xs hover:border-sky-400 transition cursor-pointer flex items-center justify-between gap-3"
+                className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-sm hover:border-sky-400 transition cursor-pointer flex items-center justify-between gap-3"
               >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-typhoon-sand text-typhoon-navy">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-typhoon-sand text-typhoon-navy shrink-0">
                       {job.followupId}
                     </span>
-                    <h3 className="text-sm font-bold text-typhoon-navy">{job.customerName}</h3>
+                    <h3 className="text-sm font-bold text-typhoon-navy truncate">{job.customerName}</h3>
                     {job.fabStatus === 'done' && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">
                         <CheckCircle2 className="w-3 h-3" /> Done
                       </span>
                     )}
                     {job.fabStatus === 'arrived' && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 shrink-0">
                         <Clock className="w-3 h-3" /> Arrived
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-typhoon-muted mt-1 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5" /> {job.address}, {job.city} · {job.requestedKw} kW
+                  <p className="text-xs text-typhoon-muted mt-1 flex items-center gap-1.5 min-w-0">
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{job.address}, {job.city} · {job.requestedKw} kW</span>
                   </p>
                 </div>
                 <ChevronRight className="w-5 h-5 text-typhoon-muted shrink-0" />

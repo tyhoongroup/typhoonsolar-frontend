@@ -281,7 +281,7 @@ export default function DealClosedPage() {
           <span className="text-xs font-bold text-[#0B1E36] block">
             Select Financing / Payment Option *
           </span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setPaymentMode('cash')}
@@ -355,7 +355,7 @@ export default function DealClosedPage() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 block mb-0.5">
                       Amount (₹)
@@ -390,7 +390,7 @@ export default function DealClosedPage() {
           </div>
 
           {/* Balance Validation Bar */}
-          <div className={`p-3 rounded-xl border flex items-center justify-between text-xs font-bold ${
+          <div className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-1 text-xs font-bold ${
             isSplitValid
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-rose-50 border-rose-200 text-rose-800'

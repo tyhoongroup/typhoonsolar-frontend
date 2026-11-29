@@ -158,18 +158,17 @@ export default function InstallationQueuePage() {
   });
 
   return (
-    <div className="min-h-screen bg-typhoon-sand pb-20">
-      {/* 1. Unified Responsive Header matching Home */}
-      <Header
-        role={user?.role || 'OPS_MANAGER'}
-        initials={theme.tag}
-        roleTitle="Control tower"
-        subtitle="Rooftop Installation & Electrical Execution Queue"
-      />
-
-      <div className="max-w-6xl mx-auto px-4 lg:px-6 pt-3 space-y-4">
-        {/* 2. Summary Tiles matching Home */}
+    <div className="min-h-screen bg-typhoon-sand pb-8">
+      {/* 1. Unified Responsive Header matching Home (Mobile only) */}
+      <div className="lg:hidden">
+        <Header
+          role={user?.role || 'OPS_MANAGER'}
+          initials={theme.tag}
+          roleTitle="Control tower"
+          subtitle="Rooftop Installation & Electrical Execution Queue"
+        />
         <SummaryTiles
+          role={user?.role || 'OPS_MANAGER'}
           tiles={[
             {
               icon: <Wrench className="w-4 h-4 text-amber-600" />,
@@ -193,6 +192,9 @@ export default function InstallationQueuePage() {
             },
           ]}
         />
+      </div>
+
+      <div className="max-w-6xl mx-auto px-4 lg:px-0 pt-4 lg:pt-0 space-y-4">
 
         {/* Title row */}
         <div className="bg-white p-4 rounded-2xl border border-typhoon-border shadow-soft">
@@ -227,14 +229,14 @@ export default function InstallationQueuePage() {
             ))}
           </div>
 
-          <div className="relative flex items-center min-w-[240px]">
+          <div className="relative flex items-center w-full md:w-72">
             <Search className="w-4 h-4 text-typhoon-muted absolute left-3" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by customer or project ID..."
-              className="w-full pl-9 pr-3 py-2 bg-typhoon-sand/40 rounded-xl text-xs text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none"
+              className="w-full pl-9 pr-3 py-2 bg-typhoon-sand/40 rounded-xl text-sm sm:text-xs text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none"
             />
           </div>
         </div>
@@ -245,16 +247,16 @@ export default function InstallationQueuePage() {
             <div
               key={proj.id}
               onClick={() => router.push(`/installation/projects/${proj.inquiryCode}`)}
-              className="bg-white rounded-2xl p-5 border border-typhoon-border shadow-soft hover:border-typhoon-gold transition cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+              className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft hover:border-typhoon-gold transition cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 group"
             >
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-typhoon-sand flex items-center justify-center text-typhoon-navy font-bold text-sm shrink-0">
-                  <Sun className="w-6 h-6 text-typhoon-gold" />
+              <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-typhoon-sand flex items-center justify-center text-typhoon-navy font-bold text-sm shrink-0">
+                  <Sun className="w-5 h-5 sm:w-6 sm:h-6 text-typhoon-gold" />
                 </div>
 
-                <div>
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-typhoon-navy group-hover:text-typhoon-gold transition-colors">
+                    <h3 className="text-sm font-bold text-typhoon-navy group-hover:text-typhoon-gold transition-colors break-words">
                       {proj.id} · {proj.customerName}
                     </h3>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${proj.stageBadgeStyle}`}>

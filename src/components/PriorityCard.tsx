@@ -73,7 +73,7 @@ export const PriorityCard: React.FC<PriorityCardProps> = ({
             backgroundColor: aColor,
             color: onColor,
           }}
-          className="text-[11px] font-medium px-[11px] py-[5px] rounded-full flex-none font-sans"
+          className="text-[11px] font-medium px-[11px] py-[5px] rounded-full flex-none max-w-[125px] truncate font-sans"
         >
           {badgeText}
         </span>

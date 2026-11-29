@@ -394,9 +394,9 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
                       setStructureType(type);
                       toast.success(`Category set to ${type}`);
                     }}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition text-center border cursor-pointer ${
+                    className={`py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition text-center border cursor-pointer truncate ${
                       structureType === type
-                        ? 'bg-[#6366F1] text-white border-[#6366F1] shadow-xs'
+                        ? 'bg-[#6366F1] text-white border-[#6366F1] shadow-sm'
                         : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
                     }`}
                   >
@@ -409,14 +409,14 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
 
           {/* If unassigned public inquiry, show prominent salesperson assignment section */}
           {!inquiry?.assignedSalespersonId && (
-            <div className="bg-amber-50 rounded-2xl p-4 border border-amber-200 shadow-soft flex items-center justify-between">
-              <div>
-                <p className="text-xs font-bold text-amber-900 font-sans">Public Inquiry - Unassigned</p>
+            <div className="bg-amber-50 rounded-2xl p-4 border border-amber-200 shadow-soft flex items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-amber-900 font-sans truncate">Public Inquiry - Unassigned</p>
                 <p className="text-[11px] text-amber-700">Assign salesperson to start site survey</p>
               </div>
               <button
                 onClick={() => router.push(`/inquiries/${followupId}/assign`)}
-                className="px-3.5 py-2 bg-[#6366F1] text-white font-bold text-xs rounded-xl shadow-xs hover:bg-indigo-600 transition cursor-pointer"
+                className="px-3.5 py-2 bg-[#6366F1] text-white font-bold text-xs rounded-xl shadow-sm hover:bg-indigo-600 transition cursor-pointer shrink-0 whitespace-nowrap"
               >
                 Assign now
               </button>
@@ -424,17 +424,17 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
           )}
 
           {/* Summary Card (Customer, Phone, Requirement, Assigned to) */}
-          <div className="bg-white rounded-2xl p-5 border border-typhoon-border shadow-soft divide-y divide-typhoon-border/60">
-            <div className="flex justify-between items-center py-2 text-xs first:pt-0">
-              <span className="text-typhoon-muted font-medium">Customer</span>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-typhoon-navy text-sm">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-typhoon-border shadow-soft divide-y divide-typhoon-border/60">
+            <div className="flex justify-between items-center gap-3 py-2 text-xs first:pt-0">
+              <span className="text-typhoon-muted font-medium shrink-0">Customer</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-bold text-typhoon-navy text-sm truncate">
                   {customerName}
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowEditModal(true)}
-                  className="px-2 py-0.5 rounded-md bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                  className="px-2 py-0.5 rounded-md bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy text-[11px] font-bold flex items-center gap-1 transition cursor-pointer shrink-0"
                 >
                   <Edit3 className="w-3 h-3 text-typhoon-gold-dark" />
                   <span>Edit</span>
@@ -442,37 +442,37 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
               </div>
             </div>
 
-            <div className="flex justify-between items-center py-2 text-xs">
-              <span className="text-typhoon-muted font-medium">Phone</span>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-typhoon-navy text-sm">
+            <div className="flex justify-between items-center gap-3 py-2 text-xs">
+              <span className="text-typhoon-muted font-medium shrink-0">Phone</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-bold text-typhoon-navy text-sm truncate">
                   +91 {customerPhone}
                 </span>
                 <a
                   href={`tel:${customerPhone.replace(/\D/g, '')}`}
-                  className="w-6 h-6 rounded-full bg-typhoon-sand flex items-center justify-center text-typhoon-navy"
+                  className="w-6 h-6 rounded-full bg-typhoon-sand flex items-center justify-center text-typhoon-navy shrink-0"
                 >
                   <Phone className="w-3 h-3" />
                 </a>
               </div>
             </div>
 
-            <div className="flex justify-between items-center py-2 text-xs">
-              <span className="text-typhoon-muted font-medium">Requirement</span>
-              <span className="font-bold text-typhoon-navy text-sm">
+            <div className="flex justify-between items-center gap-3 py-2 text-xs">
+              <span className="text-typhoon-muted font-medium shrink-0">Requirement</span>
+              <span className="font-bold text-typhoon-navy text-sm truncate text-right">
                 {requestedKw} kW, {meterPhase}
               </span>
             </div>
 
-            <div className="flex justify-between items-center py-2 text-xs last:pb-0">
-              <span className="text-typhoon-muted font-medium">Assigned to</span>
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-typhoon-navy text-sm">
+            <div className="flex justify-between items-center gap-3 py-2 text-xs last:pb-0">
+              <span className="text-typhoon-muted font-medium shrink-0">Assigned to</span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="font-bold text-typhoon-navy text-sm truncate">
                   {assignedSp} · {quoteDueDays} days
                 </span>
                 <button
                   onClick={() => router.push(`/inquiries/${followupId}/assign`)}
-                  className="text-[11px] font-bold text-typhoon-gold-dark hover:underline cursor-pointer"
+                  className="text-[11px] font-bold text-typhoon-gold-dark hover:underline cursor-pointer shrink-0"
                 >
                   Change
                 </button>
@@ -636,7 +636,7 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
 
           {/* Action Hub Buttons: Dynamically switches based on current pipeline state */}
           <div className="pt-2 space-y-2">
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <button
                 onClick={primaryAction.onClick}
                 style={{
@@ -644,7 +644,7 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
                   color: theme.hex.accentTextColor,
                   boxShadow: theme.hex.accentShadow || '0 8px 24px -4px rgba(36, 72, 255, 0.4)',
                 }}
-                className="flex-1 py-4 px-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-95 active:scale-98"
+                className="flex-1 py-4 px-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-95 active:scale-[0.98]"
               >
                 {primaryAction.icon}
                 <span>{primaryAction.label}</span>
@@ -653,7 +653,7 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
               <button
                 type="button"
                 onClick={() => setIsFollowupOpen(true)}
-                className="py-4 px-4 rounded-2xl bg-white hover:bg-typhoon-sand border border-typhoon-border text-typhoon-navy font-bold text-xs shadow-soft flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="py-3.5 sm:py-4 px-4 rounded-2xl bg-white hover:bg-typhoon-sand border border-typhoon-border text-typhoon-navy font-bold text-xs shadow-soft flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Clock className="w-4 h-4 text-typhoon-gold" />
                 <span>Follow-up</span>

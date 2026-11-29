@@ -316,7 +316,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                   <div className="bg-[#0B1E36] text-white font-bold text-xs py-1.5 px-3 rounded-lg text-center tracking-wide mb-1.5">
                     Solar Rooftop System Summary
                   </div>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 border border-slate-200 rounded-xl p-3 bg-slate-50/50 text-[11px]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 border border-slate-200 rounded-xl p-3 bg-slate-50/50 text-[11px]">
                     <div className="flex justify-between">
                       <span className="text-slate-500">Total capacity:</span>
                       <span className="font-bold text-[#0B1E36]">{data.systemSizeKw} kW</span>
@@ -398,21 +398,21 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                     Payment Terms
                   </div>
                   <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 text-[11px] bg-white">
-                    <div className="flex justify-between p-2">
-                      <span className="font-bold text-[#0B1E36]">1st payment · 80%</span>
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-2.5">
+                      <span className="font-bold text-[#0B1E36] shrink-0">1st payment · 80%</span>
                       <span className="text-slate-600">Upon dispatching materials to site</span>
-                      <span className="font-bold text-[#0B1E36]">₹ {firstPayAmount.toLocaleString('en-IN')}.00</span>
+                      <span className="font-bold text-[#0B1E36] shrink-0 whitespace-nowrap">₹ {firstPayAmount.toLocaleString('en-IN')}.00</span>
                     </div>
-                    <div className="flex justify-between p-2">
-                      <span className="font-bold text-[#0B1E36]">Final payment · 20%</span>
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-2.5">
+                      <span className="font-bold text-[#0B1E36] shrink-0">Final payment · 20%</span>
                       <span className="text-slate-600">After installation when meter installed</span>
-                      <span className="font-bold text-[#0B1E36]">₹ {finalPayAmount.toLocaleString('en-IN')}.00</span>
+                      <span className="font-bold text-[#0B1E36] shrink-0 whitespace-nowrap">₹ {finalPayAmount.toLocaleString('en-IN')}.00</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Note & Signature */}
-                <div className="grid grid-cols-2 gap-3 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[10px]">
                     <div className="font-bold text-[#0B1E36] mb-0.5">Additional note</div>
                     <div className="text-slate-600 leading-tight">
@@ -453,8 +453,8 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                   Standard BOM &amp; Equipment Checklist
                 </div>
 
-                <div className="border border-slate-200 rounded-xl overflow-hidden max-h-[380px] sm:max-h-[460px] overflow-y-auto">
-                  <table className="w-full text-[10px] text-left">
+                <div className="border border-slate-200 rounded-xl max-h-[380px] sm:max-h-[460px] overflow-x-auto overflow-y-auto">
+                  <table className="w-full min-w-[400px] text-[10px] text-left">
                     <thead className="bg-[#0B1E36] text-white sticky top-0 font-bold">
                       <tr>
                         <th className="py-1 px-2 text-center w-8">Sr</th>

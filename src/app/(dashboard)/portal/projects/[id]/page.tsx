@@ -257,10 +257,10 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
         style={{
           background: theme.hex.cardDarkGradient || theme.hex.cardDarkBg || '#0C2A33',
         }}
-        className="text-white pt-6 pb-8 px-6 rounded-b-[32px] shadow-soft border-b border-white/10 transition-colors duration-300 relative overflow-hidden"
+        className="text-white pt-6 pb-8 px-4 sm:px-6 rounded-b-[32px] lg:rounded-3xl shadow-soft border-b border-white/10 transition-colors duration-300 relative overflow-hidden"
       >
         <div className="max-w-5xl mx-auto">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
             <button
               onClick={() => router.back()}
               className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors cursor-pointer"
@@ -389,17 +389,17 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
 
               {/* Active Query Alert Banner */}
               {activeQuery && (
-                <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3 shadow-soft">
+                <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3 shadow-soft flex-wrap sm:flex-nowrap">
                   <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <span className="text-xs font-medium text-rose-800 block">
                       Active Document Query (Visible on Customer Public Link):
                     </span>
-                    <p className="text-xs text-rose-700 mt-0.5">{activeQuery}</p>
+                    <p className="text-xs text-rose-700 mt-0.5 break-words">{activeQuery}</p>
                   </div>
                   <button
                     onClick={() => setActiveQuery(null)}
-                    className="text-xs font-medium text-rose-700 hover:text-rose-900 underline cursor-pointer"
+                    className="text-xs font-medium text-rose-700 hover:text-rose-900 underline cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     Resolve Query
                   </button>
@@ -408,9 +408,9 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
 
               {/* 1. Customer KYC Document Inspection Card */}
               {(activeSection === 'all' || activeSection === 'kyc') && (
-                <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
+                <div className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="min-w-0">
                       <h3 className="text-sm font-medium text-typhoon-navy">
                         Customer KYC Documents Inspection
                       </h3>
@@ -418,7 +418,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                         Inspect documents before submitting to Surya Gujarat portal
                       </p>
                     </div>
-                    <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                    <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shrink-0 whitespace-nowrap">
                       4 of 4 Uploaded
                     </span>
                   </div>
@@ -427,11 +427,11 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                     {docs.map((d) => (
                       <div
                         key={d.id}
-                        className="p-3 bg-typhoon-sand/40 border border-typhoon-border/80 rounded-xl flex items-center justify-between"
+                        className="p-3 bg-typhoon-sand/40 border border-typhoon-border/80 rounded-xl flex items-center justify-between gap-2"
                       >
-                        <div className="flex items-center gap-2.5 truncate">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <FileText className="w-4 h-4 text-typhoon-gold shrink-0" />
-                          <div className="truncate">
+                          <div className="min-w-0 flex-1">
                             <p className="text-xs font-medium text-typhoon-navy truncate">{d.name}</p>
                             <p className="text-[10px] text-typhoon-muted truncate">{d.file}</p>
                           </div>
@@ -504,9 +504,9 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
               {/* 2. DISCOM Service Request (SR) Number Generation */}
               {(activeSection === 'all' || activeSection === 'sr') && (
                 <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-typhoon-sand text-typhoon-navy text-[11px] font-medium flex items-center justify-center">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-5 h-5 rounded-full bg-typhoon-sand text-typhoon-navy text-[11px] font-medium flex items-center justify-center shrink-0">
                         2
                       </span>
                       <h3 className="text-sm font-medium text-typhoon-navy">
@@ -514,7 +514,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                       </h3>
                     </div>
                     {isSrIssued && (
-                      <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 inline-flex items-center gap-1">
+                      <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>SR Verified</span>
                       </span>
@@ -531,10 +531,10 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                         value={srNumber}
                         onChange={(e) => setSrNumber(e.target.value)}
                         placeholder="e.g. SR-GUJ-2026-98124"
-                        className="flex-1 px-4 py-3 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-xs font-medium text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
+                        className="flex-1 px-4 py-3 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-sm sm:text-xs font-medium text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
                       />
-                      <label className="px-4 py-3 bg-typhoon-sand/60 border border-typhoon-border rounded-xl text-xs font-medium text-typhoon-navy cursor-pointer hover:bg-typhoon-sand transition flex items-center gap-2">
-                        <span>{srReceiptFile ? srReceiptFile.name : 'Upload SR Receipt'}</span>
+                      <label className="px-4 py-3 bg-typhoon-sand/60 border border-typhoon-border rounded-xl text-xs font-medium text-typhoon-navy cursor-pointer hover:bg-typhoon-sand transition flex items-center gap-2 min-w-0 max-w-full sm:max-w-[220px]">
+                        <span className="truncate">{srReceiptFile ? srReceiptFile.name : 'Upload SR Receipt'}</span>
                         <input
                           type="file"
                           accept="image/*,application/pdf"
@@ -717,12 +717,12 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
 
                     {/* 3B. CEI Net Meter File Submission Card */}
                     <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-typhoon-sand text-typhoon-navy text-[11px] font-medium flex items-center justify-center">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span className="w-5 h-5 rounded-full bg-typhoon-sand text-typhoon-navy text-[11px] font-medium flex items-center justify-center shrink-0">
                             3
                           </span>
-                          <div>
+                          <div className="min-w-0">
                             <h3 className="text-sm font-medium text-typhoon-navy">
                               CEI Meter File & Net Meter Commissioning
                             </h3>
@@ -731,16 +731,16 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-medium text-typhoon-navy bg-typhoon-sand px-3 py-1 rounded-full border border-typhoon-border">
+                        <span className="text-xs font-medium text-typhoon-navy bg-typhoon-sand px-3 py-1 rounded-full border border-typhoon-border shrink-0 whitespace-nowrap">
                           MGVCL Sub-Division
                         </span>
                       </div>
 
                       {/* Work Completion Report Attachment pill */}
-                      <div className="p-3 bg-typhoon-sand/40 border border-typhoon-border/80 rounded-xl flex items-center justify-between">
-                        <div className="flex items-center gap-2.5 truncate">
+                      <div className="p-3 bg-typhoon-sand/40 border border-typhoon-border/80 rounded-xl flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <FileText className="w-4 h-4 text-typhoon-gold shrink-0" />
-                          <div className="truncate">
+                          <div className="min-w-0 flex-1">
                             <p className="text-xs font-medium text-typhoon-navy truncate">
                               CEI_Work_Completion_Form_A_{projectId}.pdf
                             </p>
@@ -910,8 +910,8 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                             placeholder="Document Title (e.g. Meter File)"
                             className="flex-1 px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white"
                           />
-                          <label className="px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white cursor-pointer">
-                            {customDocFile ? customDocFile.name : 'Choose File'}
+                          <label className="px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white cursor-pointer truncate max-w-full sm:max-w-[200px] flex items-center">
+                            <span className="truncate">{customDocFile ? customDocFile.name : 'Choose File'}</span>
                             <input
                               type="file"
                               accept="image/*,application/pdf"

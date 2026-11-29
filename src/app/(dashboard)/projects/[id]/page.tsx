@@ -602,7 +602,7 @@ export default function ProjectDetailPage() {
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#0B1E36]">
+            <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#0B1E36] min-w-0 truncate">
               {selectedStage.num} · {selectedStage.name}
             </h2>
 
@@ -610,7 +610,7 @@ export default function ProjectDetailPage() {
               <button
                 type="button"
                 onClick={() => router.push(selectedStage.workspaceUrl!)}
-                className="text-xs text-[#E08A1E] font-bold hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                className="text-xs text-[#E08A1E] font-bold hover:underline flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <span>Open screen</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -620,19 +620,19 @@ export default function ProjectDetailPage() {
 
           {/* Meta row: Owner, Started, Committed */}
           <div className="grid grid-cols-3 gap-2 text-xs border-y border-gray-100 py-3">
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] text-gray-500 block font-normal">Owner</span>
               <span className="font-bold text-[#0B1E36] block truncate mt-0.5">
                 {selectedStage.owner}
               </span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] text-gray-500 block font-normal">Started</span>
-              <span className="font-semibold text-gray-800 block mt-0.5">
+              <span className="font-semibold text-gray-800 block truncate mt-0.5">
                 {selectedStage.started}
               </span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] text-gray-500 block font-normal">Committed</span>
               <span className="font-semibold text-gray-800 block mt-0.5">
                 {selectedStage.committed}

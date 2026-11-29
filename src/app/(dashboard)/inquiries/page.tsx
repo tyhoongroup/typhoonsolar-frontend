@@ -384,7 +384,7 @@ export default function InquiriesPage() {
                 setActiveTab('inquiries');
                 setActiveChip('All');
               }}
-              className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`flex-1 min-w-0 py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer whitespace-nowrap ${
                 activeTab === 'inquiries'
                   ? 'bg-[#0B1E36] text-white shadow-sm'
                   : 'text-gray-700 hover:text-black'
@@ -392,7 +392,7 @@ export default function InquiriesPage() {
             >
               <span>Leads</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
                   activeTab === 'inquiries'
                     ? 'bg-white/20 text-white'
                     : 'bg-gray-100 text-gray-600'
@@ -407,7 +407,7 @@ export default function InquiriesPage() {
                 setActiveTab('projects');
                 setActiveChip('All');
               }}
-              className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`flex-1 min-w-0 py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer whitespace-nowrap ${
                 activeTab === 'projects'
                   ? 'bg-[#0B1E36] text-white shadow-sm'
                   : 'text-gray-700 hover:text-black'
@@ -415,7 +415,7 @@ export default function InquiriesPage() {
             >
               <span>Projects</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
                   activeTab === 'projects'
                     ? 'bg-white/20 text-white'
                     : 'bg-gray-100 text-gray-600'
@@ -427,7 +427,7 @@ export default function InquiriesPage() {
 
             <button
               onClick={() => setActiveTab('followups')}
-              className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`flex-1 min-w-0 py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 sm:gap-1.5 transition cursor-pointer whitespace-nowrap ${
                 activeTab === 'followups'
                   ? 'bg-[#0B1E36] text-white shadow-sm'
                   : 'text-gray-700 hover:text-black'
@@ -435,7 +435,7 @@ export default function InquiriesPage() {
             >
               <span>Follow-ups</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
                   activeTab === 'followups'
                     ? 'bg-white/20 text-white'
                     : 'bg-gray-100 text-gray-600'
@@ -617,7 +617,7 @@ export default function InquiriesPage() {
                   : `No ${activeTab === 'inquiries' ? 'inquiries' : 'projects'} found matching the filter.`}
               </p>
               {activeTab === 'inquiries' && activeLeadsCount === 0 && convertedProjectsCount > 0 ? (
-                <div className="flex items-center justify-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <button
                     onClick={() => setActiveTab('projects')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0B1E36] text-white shadow-xs hover:bg-[#132d4e] transition"
@@ -675,21 +675,21 @@ export default function InquiriesPage() {
                 >
                   {/* Top Row: FollowupId · Customer Name on left, Staff Avatar Pill on right */}
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-gray-900 tracking-tight leading-snug">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-gray-900 tracking-tight leading-snug truncate">
                         {inq.followupId || inq.id} · {inq.customerName}
                       </h3>
-                      <p className="text-xs text-gray-500 font-normal mt-0.5">
+                      <p className="text-xs text-gray-500 font-normal mt-0.5 truncate">
                         {inq.requestedKw} kW {inq.meterPhase?.toLowerCase() || 'single phase'} · {inq.city || 'Vadodara'}
                       </p>
                     </div>
 
                     {/* Staff Pill (Image 2: Dark circular initials + Staff name) */}
-                    <div className="flex items-center gap-1.5 shrink-0 bg-gray-50 px-2 py-1 rounded-full border border-gray-100">
+                    <div className="flex items-center gap-1.5 shrink-0 max-w-[130px] bg-gray-50 px-2 py-1 rounded-full border border-gray-100">
                       <div className="w-5 h-5 rounded-full bg-[#071326] text-white text-[9px] font-bold flex items-center justify-center shrink-0">
                         {salespersonInitials}
                       </div>
-                      <span className="text-[11px] font-semibold text-gray-700">
+                      <span className="text-[11px] font-semibold text-gray-700 truncate">
                         {salespersonName}
                       </span>
                     </div>

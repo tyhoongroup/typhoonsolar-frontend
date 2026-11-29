@@ -260,9 +260,9 @@ export default function AssignSalespersonPage() {
                 key={type}
                 type="button"
                 onClick={() => setStructureType(type)}
-                className={`py-2 px-3 rounded-xl text-xs font-bold transition text-center border cursor-pointer ${
+                className={`py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition text-center border cursor-pointer truncate ${
                   structureType === type
-                    ? 'bg-[#6366F1] text-white border-[#6366F1] shadow-xs'
+                    ? 'bg-[#6366F1] text-white border-[#6366F1] shadow-sm'
                     : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
                 }`}
               >
@@ -273,22 +273,22 @@ export default function AssignSalespersonPage() {
         </div>
 
         {/* Requirement & Address Summary Card */}
-        <div className="bg-white rounded-2xl p-5 border border-typhoon-border shadow-soft space-y-3">
-          <div className="flex justify-between items-center text-xs">
-            <span className="text-typhoon-muted font-medium">Customer</span>
-            <span className="font-bold text-typhoon-navy text-sm">
+        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-3">
+          <div className="flex justify-between items-center gap-3 text-xs">
+            <span className="text-typhoon-muted font-medium shrink-0">Customer</span>
+            <span className="font-bold text-typhoon-navy text-sm truncate text-right">
               {inquiry?.customerName || 'Customer'}
             </span>
           </div>
-          <div className="border-t border-typhoon-border/60 pt-3 flex justify-between items-center text-xs">
-            <span className="text-typhoon-muted font-medium">Requirement</span>
-            <span className="font-bold text-typhoon-navy text-sm">
+          <div className="border-t border-typhoon-border/60 pt-3 flex justify-between items-center gap-3 text-xs">
+            <span className="text-typhoon-muted font-medium shrink-0">Requirement</span>
+            <span className="font-bold text-typhoon-navy text-sm truncate text-right">
               {inquiry?.requestedKw || 6.0} kW, {inquiry?.meterPhase || 'Single Phase'}
             </span>
           </div>
-          <div className="border-t border-typhoon-border/60 pt-3 flex justify-between items-center text-xs">
-            <span className="text-typhoon-muted font-medium">Address</span>
-            <span className="font-bold text-typhoon-navy text-sm">
+          <div className="border-t border-typhoon-border/60 pt-3 flex justify-between items-center gap-3 text-xs">
+            <span className="text-typhoon-muted font-medium shrink-0">Address</span>
+            <span className="font-bold text-typhoon-navy text-sm truncate text-right">
               {inquiry?.city || inquiry?.address || 'Vadodara'}
             </span>
           </div>

@@ -340,7 +340,7 @@ export default function NewQuotationPage() {
               </div>
 
               {/* Panel Maker & Technology */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-[#0B1E36] block mb-1">
                     Panel Brand / Maker
@@ -376,7 +376,7 @@ export default function NewQuotationPage() {
               </div>
 
               {/* Wattage & Number of Panels */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-[#0B1E36] block mb-1">
                     Panel Wattage (Wp)
@@ -409,7 +409,7 @@ export default function NewQuotationPage() {
               </div>
 
               {/* Inverter Maker & Size */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-[#0B1E36] block mb-1">
                     Inverter Maker
@@ -546,8 +546,8 @@ export default function NewQuotationPage() {
               </div>
 
               {/* Responsive BOM Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden max-h-[460px] overflow-y-auto">
-                <table className="w-full text-xs text-left">
+              <div className="border border-slate-200 rounded-xl max-h-[460px] overflow-x-auto overflow-y-auto">
+                <table className="w-full min-w-[420px] text-xs text-left">
                   <thead className="bg-[#0B1E36] text-white sticky top-0 font-bold text-[11px]">
                     <tr>
                       <th className="py-2 px-2.5 text-center w-10">Sr</th>

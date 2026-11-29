@@ -324,9 +324,9 @@ export default function DashboardLayout({
   const theme = getRoleTheme(user?.role);
 
   return (
-    <div className="min-h-screen bg-typhoon-sand">
+    <div className="min-h-screen bg-typhoon-sand w-full overflow-x-hidden">
       {/* 1. DESKTOP VIEW (Screens >= 1024px) */}
-      <div className="hidden lg:flex min-h-screen">
+      <div className="hidden lg:flex min-h-screen w-full">
         <Sidebar
           roleName={user.role}
           activeItem={activeTab}
@@ -335,7 +335,7 @@ export default function DashboardLayout({
           onSignOut={handleSignOut}
         />
 
-        <div className="flex-1 ml-[240px] flex flex-col min-h-screen">
+        <div className="flex-1 ml-[240px] min-w-0 flex flex-col min-h-screen">
           <TopBar
             roleName={user.role}
             userName={user.fullName}

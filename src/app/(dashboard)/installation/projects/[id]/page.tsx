@@ -139,10 +139,10 @@ export default function InstallationExecutionPage({ params }: { params: { id: st
         style={{
           background: theme.hex.cardDarkGradient || theme.hex.cardDarkBg || '#1E293B',
         }}
-        className="text-white pt-6 pb-8 px-6 rounded-b-[32px] shadow-soft border-b border-white/10 transition-colors duration-300 relative overflow-hidden"
+        className="text-white pt-6 pb-8 px-4 sm:px-6 rounded-b-[32px] lg:rounded-3xl shadow-soft border-b border-white/10 transition-colors duration-300 relative overflow-hidden"
       >
         <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
             <button
               onClick={() => router.back()}
               className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors cursor-pointer"
@@ -424,7 +424,7 @@ export default function InstallationExecutionPage({ params }: { params: { id: st
               <button
                 type="submit"
                 disabled={loading || isCompleted}
-                className={`flex-1 py-3.5 rounded-2xl font-medium text-sm shadow-soft flex items-center justify-center gap-2 transition cursor-pointer ${
+                className={`flex-1 py-3.5 px-4 rounded-2xl font-medium text-sm shadow-soft flex items-center justify-center gap-2 transition cursor-pointer ${
                   isCompleted
                     ? 'bg-emerald-600 text-white'
                     : 'bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy disabled:opacity-50'

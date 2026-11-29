@@ -243,7 +243,7 @@ export default function AddInquiryPage() {
           </div>
 
           {/* State, City & Pincode */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-2">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-typhoon-navy block">
                 State
@@ -298,7 +298,7 @@ export default function AddInquiryPage() {
             <label className="text-xs font-bold text-typhoon-navy block">
               Requirement
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select
                 value={requestedKw}
                 onChange={(e) => setRequestedKw(e.target.value)}

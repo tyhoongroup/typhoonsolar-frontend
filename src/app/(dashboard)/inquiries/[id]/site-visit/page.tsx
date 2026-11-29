@@ -186,10 +186,10 @@ export default function SiteVisitPage() {
             </span>
 
             {/* Check 1: Roof Area */}
-            <div className="flex items-center justify-between py-1">
-              <div className="flex items-center gap-2.5">
-                <Home className="w-4 h-4 text-typhoon-navy" />
-                <div>
+            <div className="flex items-center justify-between gap-2 py-1">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <Home className="w-4 h-4 text-typhoon-navy shrink-0" />
+                <div className="min-w-0">
                   <h4 className="text-xs font-bold text-typhoon-navy">Roof shadow-free area</h4>
                   <p className="text-[11px] text-typhoon-muted">Terrace space fits requested kW</p>
                 </div>
@@ -197,7 +197,7 @@ export default function SiteVisitPage() {
               <button
                 type="button"
                 onClick={() => setRoofAreaChecked(!roofAreaChecked)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                   roofAreaChecked
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                     : 'bg-rose-50 text-rose-800 border-rose-300'
@@ -208,10 +208,10 @@ export default function SiteVisitPage() {
             </div>
 
             {/* Check 2: Meter Wiring */}
-            <div className="flex items-center justify-between py-1 border-t border-typhoon-border/60">
-              <div className="flex items-center gap-2.5">
-                <Zap className="w-4 h-4 text-typhoon-navy" />
-                <div>
+            <div className="flex items-center justify-between gap-2 py-1 border-t border-typhoon-border/60">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <Zap className="w-4 h-4 text-typhoon-navy shrink-0" />
+                <div className="min-w-0">
                   <h4 className="text-xs font-bold text-typhoon-navy">DISCOM meter & wiring</h4>
                   <p className="text-[11px] text-typhoon-muted">Consumer number & meter location</p>
                 </div>

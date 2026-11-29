@@ -28,9 +28,9 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <div className="h-16 bg-white border-b border-typhoon-border px-8 flex items-center justify-between sticky top-0 z-30">
+      <div className="h-16 bg-white border-b border-typhoon-border px-4 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
         {/* Left Search Bar */}
-        <div className="relative w-96">
+        <div className="relative w-full max-w-xs lg:max-w-sm">
           <Search className="w-4 h-4 text-typhoon-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"

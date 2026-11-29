@@ -301,19 +301,19 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
         </div>
 
         {/* Progress Card */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-soft flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-soft flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 shrink-0">
               <FileText className="w-5 h-5" />
             </div>
-            <div>
-              <h4 className="text-xs font-bold text-[#0B1E36]">
+            <div className="min-w-0">
+              <h4 className="text-xs font-bold text-[#0B1E36] truncate">
                 Documents Collected: {uploadedCount} of {docs.length}
               </h4>
               <p className="text-[11px] text-slate-500">Collect pending papers from customer or WhatsApp.</p>
             </div>
           </div>
-          <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+          <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border shrink-0 whitespace-nowrap ${
             isComplete
               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
               : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -346,7 +346,7 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 block mb-0.5">
                     Mobile Number *

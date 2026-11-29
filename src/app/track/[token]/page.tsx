@@ -157,18 +157,18 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
 
           return (
             <>
-              <div className="bg-typhoon-navy text-white rounded-2xl p-4 shadow-soft flex items-center justify-between">
-                <div>
+              <div className="bg-typhoon-navy text-white rounded-2xl p-4 shadow-soft flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
                   <span className="text-[10px] font-bold tracking-widest text-typhoon-gold uppercase block mb-0.5">
                     CURRENT STAGE
                   </span>
-                  <h3 className="text-sm font-bold text-white">
+                  <h3 className="text-sm font-bold text-white break-words">
                     {activeDef.stage} · {activeDef.title}
                   </h3>
-                  <p className="text-xs text-white/60 mt-0.5">{activeDef.subtitle}</p>
+                  <p className="text-xs text-white/60 mt-0.5 break-words">{activeDef.subtitle}</p>
                 </div>
 
-                <span className="bg-typhoon-gold text-typhoon-navy text-xs font-bold px-3 py-1 rounded-full">
+                <span className="bg-typhoon-gold text-typhoon-navy text-xs font-bold px-3 py-1 rounded-full shrink-0 whitespace-nowrap">
                   {currentNum >= 10 ? 'Completed' : 'In progress'}
                 </span>
               </div>
@@ -190,8 +190,8 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
                       : 'Later';
 
                   return (
-                    <div key={s.stage} className="flex items-center justify-between py-1.5 border-b border-typhoon-border/40 last:border-none">
-                      <div className="flex items-center gap-2.5">
+                    <div key={s.stage} className="flex items-center justify-between gap-2 py-1.5 border-b border-typhoon-border/40 last:border-none">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         {status === 'Done' ? (
                           <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                         ) : status === 'Active' ? (
@@ -199,13 +199,13 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
                         ) : (
                           <Clock className="w-4 h-4 text-typhoon-muted shrink-0" />
                         )}
-                        <div>
-                          <p className="text-xs font-bold text-typhoon-navy">{s.stage} · {s.title}</p>
-                          <p className="text-[10px] text-typhoon-muted">{s.subtitle}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-typhoon-navy truncate">{s.stage} · {s.title}</p>
+                          <p className="text-[10px] text-typhoon-muted truncate">{s.subtitle}</p>
                         </div>
                       </div>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap ${
                           status === 'Done'
                             ? 'bg-emerald-50 text-emerald-700'
                             : status === 'Active'

@@ -111,25 +111,25 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-floating border border-typhoon-border flex flex-col max-h-[85vh]">
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-lg overflow-hidden shadow-floating border border-typhoon-border flex flex-col max-h-[88vh]">
         {/* Header */}
         <div
           style={{ backgroundColor: theme.hex.headerBg }}
-          className="text-white px-6 py-5 flex items-center justify-between transition-colors"
+          className="text-white px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-3 transition-colors"
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div
               style={{ backgroundColor: theme.hex.accentBg, color: theme.hex.accentTextColor }}
-              className="w-10 h-10 rounded-2xl flex items-center justify-center font-bold"
+              className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center font-bold"
             >
               <Bell className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-lg font-bold font-serif text-white tracking-tight leading-tight">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold font-serif text-white tracking-tight leading-tight truncate">
                 Notifications & Lead Alerts
               </h2>
-              <p className="text-xs text-white/70">
+              <p className="text-xs text-white/70 truncate">
                 {user?.fullName || 'Staff Member'} · {user?.role?.replace('_', ' ') || 'Team'}
               </p>
             </div>
@@ -137,14 +137,14 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
 
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer"
+            className="w-10 h-10 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Push Notification Status Banner */}
-        <div className="bg-typhoon-sand px-6 py-3 border-b border-typhoon-border flex items-center justify-between text-xs">
+        <div className="bg-typhoon-sand px-4 sm:px-6 py-3 border-b border-typhoon-border flex items-center justify-between gap-2 flex-wrap text-xs">
           <div className="flex items-center gap-2">
             {pushStatus === 'granted' ? (
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -190,7 +190,7 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
                 className="pt-3 first:pt-0 group cursor-pointer hover:bg-typhoon-sand/40 p-2.5 rounded-2xl transition"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                         item.isUrgent
@@ -204,18 +204,18 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
                         <Bell className="w-4 h-4" />
                       )}
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-xs sm:text-sm font-bold text-typhoon-navy group-hover:text-typhoon-gold-dark transition">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-xs sm:text-sm font-bold text-typhoon-navy group-hover:text-typhoon-gold-dark transition break-words">
                           {item.title}
                         </h4>
                         {item.isUrgent && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 shrink-0">
                             Urgent
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-typhoon-muted mt-0.5 leading-relaxed">
+                      <p className="text-xs text-typhoon-muted mt-0.5 leading-relaxed break-words">
                         {item.body}
                       </p>
                       <div className="flex items-center gap-3 mt-2 text-[10px] text-typhoon-muted">

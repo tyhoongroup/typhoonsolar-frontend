@@ -395,9 +395,9 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
         style={{
           background: 'linear-gradient(180deg, #2D3E24 0%, #1E2B18 100%)',
         }}
-        className="text-white pt-5 pb-9 px-5 rounded-b-[34px] shadow-soft border-b border-white/10 relative overflow-hidden"
+        className="text-white pt-5 pb-9 px-4 sm:px-6 rounded-b-[34px] lg:rounded-3xl shadow-soft border-b border-white/10 relative overflow-hidden"
       >
-        <div className="max-w-md mx-auto">
+        <div className="max-w-4xl mx-auto">
           {/* Top Bar: Back Button & Real Logo Capsule */}
           <div className="flex items-center justify-between mb-3.5">
             <button
@@ -439,7 +439,7 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
       </div>
 
       {/* Main Container */}
-      <div className="max-w-md mx-auto px-4 -mt-4 space-y-4 relative z-10">
+      <div className="max-w-4xl mx-auto px-4 -mt-4 space-y-4 relative z-10">
         {/* Section Navigation Tabs */}
         <div className="bg-white p-2 rounded-2xl border border-typhoon-border shadow-soft flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth flex-nowrap shrink-0">
           {[
@@ -509,7 +509,7 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                         className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft space-y-3"
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-start gap-3">
+                          <div className="flex items-start gap-3 min-w-0 flex-1">
                             <div className="w-10 h-10 rounded-xl bg-[#FAF7F2] border border-typhoon-border/60 flex items-center justify-center shrink-0 text-typhoon-navy">
                               {cat.key === 'panels' && <Sun className="w-5 h-5 text-typhoon-gold" />}
                               {cat.key === 'inverters' && <Zap className="w-5 h-5 text-emerald-600" />}
@@ -519,18 +519,18 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                               {cat.key === 'distribution' && <Package className="w-5 h-5 text-slate-600" />}
                             </div>
 
-                            <div>
-                              <h4 className="text-xs font-medium text-typhoon-navy leading-tight">
+                            <div className="min-w-0 flex-1">
+                              <h4 className="text-xs font-medium text-typhoon-navy leading-tight break-words">
                                 {item.name}
                               </h4>
-                              <p className="text-[11px] text-typhoon-muted font-normal mt-0.5">
+                              <p className="text-[11px] text-typhoon-muted font-normal mt-0.5 break-words">
                                 {item.spec}
                               </p>
                             </div>
                           </div>
 
                           <div className="text-right shrink-0">
-                            <span className="text-xs font-medium text-typhoon-navy block">
+                            <span className="text-xs font-medium text-typhoon-navy block whitespace-nowrap">
                               Rs {item.unitPrice.toLocaleString('en-IN')}
                             </span>
                             <span className="text-[10px] text-typhoon-muted block">
@@ -540,7 +540,7 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                         </div>
 
                         {/* Stock & Quantity Control Row */}
-                        <div className="flex items-center justify-between pt-2 border-t border-typhoon-border/50">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-typhoon-border/50">
                           <span
                             className={`text-[11px] font-normal ${item.stockStatus === 'in_stock'
                               ? 'text-emerald-700'
@@ -647,7 +647,7 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => toast.success('BOM Slip PDF generated and downloaded!')}
@@ -740,8 +740,8 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
         {/* ========================================================================= */}
         {(activeSection === 'all' || activeSection === 'unload') && (
           <div className="bg-white rounded-2xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="min-w-0">
                 <h3 className="font-serif text-base font-normal text-typhoon-navy">
                   Upload Site Unload Proofs (4 Photos)
                 </h3>
@@ -750,7 +750,7 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                 </p>
               </div>
               {isUnloaded && (
-                <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 inline-flex items-center gap-1">
+                <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Unload Verified</span>
                 </span>
@@ -779,11 +779,11 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                 <span className="text-xs font-medium text-typhoon-navy block">
                   Selected Proof Files ({uploadedPhotos.length}):
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {uploadedPhotos.map((photo, i) => (
                     <div
                       key={i}
-                      className="bg-[#FAF7F2] p-2 rounded-xl border border-typhoon-border/60 flex items-center gap-2 text-xs truncate"
+                      className="bg-[#FAF7F2] p-2 rounded-xl border border-typhoon-border/60 flex items-center gap-2 text-xs min-w-0"
                     >
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span className="truncate text-typhoon-navy">{photo}</span>

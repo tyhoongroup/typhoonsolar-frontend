@@ -322,19 +322,19 @@ export default function DashboardPage() {
 
           {/* Public Inquiries Banner if any unassigned */}
           {unassignedInquiries.length > 0 && (
-            <div className="mx-4 my-2 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between shadow-xs">
-              <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] animate-pulse" />
-                <div>
-                  <p className="text-xs font-bold text-amber-900 font-sans">
+            <div className="mx-4 my-2 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between gap-2 shadow-sm">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] animate-pulse shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-amber-900 font-sans truncate">
                     {unassignedInquiries.length} New Public {unassignedInquiries.length === 1 ? 'Inquiry' : 'Inquiries'}
                   </p>
-                  <p className="text-[11px] text-amber-700">Awaiting salesperson assignment</p>
+                  <p className="text-[11px] text-amber-700 truncate">Awaiting salesperson assignment</p>
                 </div>
               </div>
               <button
                 onClick={() => router.push(`/inquiries/${targetAssignId}/assign`)}
-                className="px-3 py-1.5 bg-[#6366F1] text-white font-bold text-xs rounded-xl shadow-xs hover:bg-indigo-600 transition cursor-pointer"
+                className="px-3 py-1.5 bg-[#6366F1] text-white font-bold text-xs rounded-xl shadow-sm hover:bg-indigo-600 transition cursor-pointer shrink-0 whitespace-nowrap"
               >
                 Assign now
               </button>
@@ -343,10 +343,10 @@ export default function DashboardPage() {
 
           <UpNextList role="OPS_MANAGER" items={mobileUpNext} />
 
-          <div className="px-3.5 mt-3 space-y-2 mb-20">
+          <div className="px-3.5 mt-3 space-y-2 mb-6">
             <button
               onClick={() => router.push(`/inquiries/${targetAssignId}/assign`)}
-              className="w-full bg-[#6366F1] hover:bg-indigo-600 text-white font-semibold py-3.5 px-4 rounded-2xl text-xs sm:text-sm shadow-soft transition flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+              className="w-full bg-[#6366F1] hover:bg-indigo-600 text-white font-semibold py-3.5 px-4 rounded-2xl text-xs sm:text-sm shadow-soft transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Assign job</span>
@@ -1003,28 +1003,30 @@ function OtherRoleDashboards({ user }: { user: any }) {
             Open Portal Queue
           </button>
         </div>
-        <SummaryTiles
-          role="PORTAL_USER"
-          tiles={[
-            { icon: <Sun className="w-4 h-4" />, value: 'Portal', label: 'DISCOM & SR Queue' },
-            { icon: <FileText className="w-4 h-4" />, value: 'Meter', label: 'Subsidy & Files' },
-          ]}
-        />
-        <PriorityCard
-          role="PORTAL_USER"
-          icon={<Sun className="w-4 h-4" />}
-          title="Portal Applications Queue"
-          subtitle="Docs uploaded, SR No, Meter & Subsidy tracking"
-          badgeText="Open"
-          onClick={() => router.push('/portal')}
-        />
-        <MainButton
-          role="PORTAL_USER"
-          icon={<Wallet className="w-4 h-4" />}
-          onClick={() => router.push('/portal')}
-        >
-          Open Portal Projects
-        </MainButton>
+        <div className="lg:hidden space-y-4">
+          <SummaryTiles
+            role="PORTAL_USER"
+            tiles={[
+              { icon: <Sun className="w-4 h-4" />, value: 'Portal', label: 'DISCOM & SR Queue' },
+              { icon: <FileText className="w-4 h-4" />, value: 'Meter', label: 'Subsidy & Files' },
+            ]}
+          />
+          <PriorityCard
+            role="PORTAL_USER"
+            icon={<Sun className="w-4 h-4" />}
+            title="Portal Applications Queue"
+            subtitle="Docs uploaded, SR No, Meter & Subsidy tracking"
+            badgeText="Open"
+            onClick={() => router.push('/portal')}
+          />
+          <MainButton
+            role="PORTAL_USER"
+            icon={<Wallet className="w-4 h-4" />}
+            onClick={() => router.push('/portal')}
+          >
+            Open Portal Projects
+          </MainButton>
+        </div>
       </div>
     );
   }
@@ -1052,21 +1054,23 @@ function OtherRoleDashboards({ user }: { user: any }) {
             Open Fabrication Queue
           </button>
         </div>
-        <PriorityCard
-          role="FABRICATION_TEAM"
-          icon={<Wrench className="w-4 h-4" />}
-          title="Fabrication Installation Queue"
-          subtitle="Mark arrived, upload structure photos & complete"
-          badgeText="Jobs"
-          onClick={() => router.push('/fabrication')}
-        />
-        <MainButton
-          role="FABRICATION_TEAM"
-          icon={<Wrench className="w-4 h-4" />}
-          onClick={() => router.push('/fabrication')}
-        >
-          Open Fabrication Jobs
-        </MainButton>
+        <div className="lg:hidden space-y-4">
+          <PriorityCard
+            role="FABRICATION_TEAM"
+            icon={<Wrench className="w-4 h-4" />}
+            title="Fabrication Installation Queue"
+            subtitle="Mark arrived, upload structure photos & complete"
+            badgeText="Jobs"
+            onClick={() => router.push('/fabrication')}
+          />
+          <MainButton
+            role="FABRICATION_TEAM"
+            icon={<Wrench className="w-4 h-4" />}
+            onClick={() => router.push('/fabrication')}
+          >
+            Open Fabrication Jobs
+          </MainButton>
+        </div>
       </div>
     );
   }
@@ -1094,21 +1098,23 @@ function OtherRoleDashboards({ user }: { user: any }) {
             Open Wiring Queue
           </button>
         </div>
-        <PriorityCard
-          role="WIRING_TEAM"
-          icon={<Wrench className="w-4 h-4" />}
-          title="Wiring Installation Queue"
-          subtitle="Mark arrived, enter serials, upload proofs & complete"
-          badgeText="Jobs"
-          onClick={() => router.push('/wiring')}
-        />
-        <MainButton
-          role="WIRING_TEAM"
-          icon={<Wrench className="w-4 h-4" />}
-          onClick={() => router.push('/wiring')}
-        >
-          Open Wiring Jobs
-        </MainButton>
+        <div className="lg:hidden space-y-4">
+          <PriorityCard
+            role="WIRING_TEAM"
+            icon={<Wrench className="w-4 h-4" />}
+            title="Wiring Installation Queue"
+            subtitle="Mark arrived, enter serials, upload proofs & complete"
+            badgeText="Jobs"
+            onClick={() => router.push('/wiring')}
+          />
+          <MainButton
+            role="WIRING_TEAM"
+            icon={<Wrench className="w-4 h-4" />}
+            onClick={() => router.push('/wiring')}
+          >
+            Open Wiring Jobs
+          </MainButton>
+        </div>
       </div>
     );
   }

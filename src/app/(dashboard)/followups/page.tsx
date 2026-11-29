@@ -128,42 +128,45 @@ export default function FollowupsControlTowerPage() {
   const totalCount = followups.length;
 
   return (
-    <div className="min-h-screen bg-typhoon-sand pb-28">
-      {/* 1. Header with Parabolic Curve */}
-      <Header
-        role={user?.role || 'OPS_MANAGER'}
-        initials={theme.tag}
-        roleTitle="Control tower"
-        subtitle="Universal Follow-up & Stage SLA Tracker"
-      />
+    <div className="min-h-screen bg-typhoon-sand pb-8">
+      {/* 1. Header with Parabolic Curve (Mobile only) */}
+      <div className="lg:hidden">
+        <Header
+          role={user?.role || 'OPS_MANAGER'}
+          initials={theme.tag}
+          roleTitle="Control tower"
+          subtitle="Universal Follow-up & Stage SLA Tracker"
+        />
 
-      {/* 2. Floating Summary Tiles */}
-      <SummaryTiles
-        tiles={[
-          {
-            icon: <Clock className="w-4 h-4 text-typhoon-gold" />,
-            value: String(totalCount),
-            label: 'Total Follow-ups',
-          },
-          {
-            icon: <AlertCircle className="w-4 h-4 text-rose-600" />,
-            value: String(overdueCount),
-            label: 'Overdue / Due',
-          },
-        ]}
-      />
+        {/* 2. Floating Summary Tiles */}
+        <SummaryTiles
+          role={user?.role || 'OPS_MANAGER'}
+          tiles={[
+            {
+              icon: <Clock className="w-4 h-4 text-typhoon-gold" />,
+              value: String(totalCount),
+              label: 'Total Follow-ups',
+            },
+            {
+              icon: <AlertCircle className="w-4 h-4 text-rose-600" />,
+              value: String(overdueCount),
+              label: 'Overdue / Due',
+            },
+          ]}
+        />
 
-      {/* 3. Priority Lead SLA Alert */}
-      <PriorityCard
-        role={user?.role || 'OPS_MANAGER'}
-        icon={<Clock className="w-5 h-5 text-rose-600" />}
-        title="Immediate Follow-up Due"
-        subtitle="Ramesh Patel · 6 kW Site Visit planned · Survey pending"
-        badgeText="Urgent"
-        onClick={() => router.push('/inquiries/F-1024')}
-      />
+        {/* 3. Priority Lead SLA Alert */}
+        <PriorityCard
+          role={user?.role || 'OPS_MANAGER'}
+          icon={<Clock className="w-5 h-5 text-rose-600" />}
+          title="Immediate Follow-up Due"
+          subtitle="Ramesh Patel · 6 kW Site Visit planned · Survey pending"
+          badgeText="Urgent"
+          onClick={() => router.push('/inquiries/F-1024')}
+        />
+      </div>
 
-      <div className="max-w-md mx-auto px-4 mt-3 space-y-3">
+      <div className="max-w-4xl mx-auto px-4 lg:px-0 mt-3 lg:mt-0 space-y-3">
         {/* Search Bar */}
         <div className="relative">
           <Search className="w-4 h-4 text-typhoon-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -312,29 +315,29 @@ export default function FollowupsControlTowerPage() {
               return (
                 <div
                   key={item.id}
-                  className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft space-y-3 transition hover:border-typhoon-gold"
+                  className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-3 transition hover:border-typhoon-gold"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold font-mono text-typhoon-navy">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold font-mono text-typhoon-navy shrink-0">
                           {item.inquiry?.followupId || item.inquiry?.id || 'LEAD'}
                         </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-typhoon-sand text-typhoon-navy border border-typhoon-border">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-typhoon-sand text-typhoon-navy border border-typhoon-border truncate max-w-[180px]">
                           {item.stage?.replace(/_/g, ' ')}
                         </span>
                       </div>
-                      <h4 className="text-sm font-bold text-typhoon-navy mt-1">
+                      <h4 className="text-sm font-bold text-typhoon-navy mt-1 truncate">
                         {item.inquiry?.customerName || 'Customer Lead'}
                       </h4>
-                      <p className="text-xs text-typhoon-muted">
+                      <p className="text-xs text-typhoon-muted truncate">
                         {item.inquiry?.city || 'Gujarat'} · {item.inquiry?.customerPhone || ''}
                       </p>
                     </div>
 
-                    <div className="text-right flex flex-col items-end">
+                    <div className="text-right flex flex-col items-end shrink-0">
                       <span
-                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${
                           isOverdue
                             ? 'bg-rose-50 text-rose-700 border-rose-200'
                             : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -342,7 +345,7 @@ export default function FollowupsControlTowerPage() {
                       >
                         {isOverdue ? 'Overdue' : 'Scheduled'}
                       </span>
-                      <span className="text-[11px] text-typhoon-muted font-medium mt-1">
+                      <span className="text-[11px] text-typhoon-muted font-medium mt-1 whitespace-nowrap">
                         Due: {dateStr}
                       </span>
                     </div>
@@ -350,19 +353,19 @@ export default function FollowupsControlTowerPage() {
 
                   {/* Follow-up Note */}
                   <div className="p-3 bg-typhoon-sand/40 rounded-xl border border-typhoon-border/80 text-xs">
-                    <p className="font-medium text-typhoon-navy">{item.description}</p>
+                    <p className="font-medium text-typhoon-navy break-words">{item.description}</p>
                   </div>
 
                   {/* Creator and Action Footer */}
-                  <div className="flex items-center justify-between pt-1 text-xs">
-                    <div className="flex items-center gap-1.5 text-typhoon-muted">
-                      <User className="w-3.5 h-3.5" />
-                      <span className="font-medium">
+                  <div className="flex items-center justify-between gap-2 flex-wrap pt-1 text-xs">
+                    <div className="flex items-center gap-1.5 text-typhoon-muted min-w-0 flex-1">
+                      <User className="w-3.5 h-3.5 shrink-0" />
+                      <span className="font-medium truncate">
                         {item.createdBy?.fullName || 'Typhoon Staff'}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         onClick={() => handleMarkDone(item.id)}
                         className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold border border-emerald-200 transition flex items-center gap-1"

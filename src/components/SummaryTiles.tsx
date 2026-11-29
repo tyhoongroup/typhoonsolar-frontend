@@ -20,8 +20,10 @@ export const SummaryTiles: React.FC<SummaryTilesProps> = ({ tiles, role }) => {
 
   return (
     <div
-      className={`relative -mt-[42px] px-2.5 sm:px-3.5 flex ${
-        count > 3 ? 'gap-1.5 sm:gap-2.5' : 'gap-2 sm:gap-2.5'
+      className={`relative -mt-[42px] px-2.5 sm:px-3.5 ${
+        count > 3
+          ? 'grid grid-cols-2 sm:flex sm:flex-row gap-2 sm:gap-2.5'
+          : 'flex gap-2 sm:gap-2.5'
       } z-10 w-full max-w-full`}
     >
       {tiles.map((tile, idx) => (

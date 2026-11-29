@@ -88,7 +88,7 @@ export default function TeamTrackerPage() {
   ];
 
   return (
-    <div className="min-h-screen pb-24 lg:pb-8">
+    <div className="min-h-screen pb-8">
       {/* Mobile Header */}
       <div className="lg:hidden">
         <Header
@@ -129,7 +129,7 @@ export default function TeamTrackerPage() {
       </div>
 
       {/* Role Filter Chips */}
-      <div className="px-4 lg:px-0 mt-4 lg:mt-0 mb-5 flex gap-2 overflow-x-auto pb-1">
+      <div className="px-4 lg:px-0 mt-4 lg:mt-0 mb-5 flex flex-wrap gap-2 pb-1">
         {roleFilters.map((f) => (
           <button
             key={f.id}
@@ -141,7 +141,7 @@ export default function TeamTrackerPage() {
             }
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${
               roleFilter === f.id
-                ? 'border-transparent shadow-xs'
+                ? 'border-transparent shadow-sm'
                 : 'bg-white text-typhoon-navy border-typhoon-border hover:bg-gray-50'
             }`}
           >
@@ -153,11 +153,11 @@ export default function TeamTrackerPage() {
       {/* Members List */}
       <div className="px-4 lg:px-0 space-y-3">
         {loading ? (
-          <div className="bg-white rounded-2xl p-8 text-center text-xs text-typhoon-muted border border-typhoon-border">
+          <div className="bg-white rounded-3xl p-8 text-center text-xs text-typhoon-muted border border-typhoon-border">
             Loading team members...
           </div>
         ) : filteredMembers.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 text-center text-xs text-typhoon-muted border border-typhoon-border">
+          <div className="bg-white rounded-3xl p-8 text-center text-xs text-typhoon-muted border border-typhoon-border">
             <Users className="w-8 h-8 mx-auto mb-2 opacity-30" />
             No active team members found for this filter.
           </div>
@@ -166,24 +166,24 @@ export default function TeamTrackerPage() {
             <div
               key={member.id}
               onClick={() => router.push(`/team/${member.id}`)}
-              className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-xs hover:border-typhoon-navy/30 transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-sm hover:border-typhoon-navy/30 transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 <div
                   style={{ backgroundColor: theme.hex.accentBg, color: theme.hex.accentTextColor }}
                   className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
                 >
                   {(member.fullName || 'TM').slice(0, 2).toUpperCase()}
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm font-bold text-typhoon-navy">{member.fullName}</h3>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">
+                    <h3 className="text-sm font-bold text-typhoon-navy truncate">{member.fullName}</h3>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 shrink-0">
                       {member.role}
                     </span>
                     {statusBadge(member.statusTag, member.dueLabel)}
                   </div>
-                  <p className="text-xs text-typhoon-muted mt-1">{member.currentTask}</p>
+                  <p className="text-xs text-typhoon-muted mt-1 break-words">{member.currentTask}</p>
                 </div>
               </div>
 

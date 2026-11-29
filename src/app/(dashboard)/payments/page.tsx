@@ -130,17 +130,15 @@ export default function PaymentsLedgerPage() {
   });
 
   return (
-    <div className="min-h-screen bg-typhoon-sand pb-24 font-sans">
-      {/* 1. Unified Responsive Header matching Home */}
-      <Header
-        role={user?.role || 'ACCOUNTANT'}
-        initials={theme.tag}
-        roleTitle="Accounts & Finance"
-        subtitle="Customer Milestone Ledgers & Collections"
-      />
-
-      <div className="max-w-6xl mx-auto px-4 lg:px-6 pt-1 space-y-4">
-        {/* 2. Summary Tiles matching Home - 3 responsive tiles */}
+    <div className="min-h-screen bg-typhoon-sand pb-8 font-sans">
+      {/* 1. Unified Responsive Header matching Home (Mobile only) */}
+      <div className="lg:hidden">
+        <Header
+          role={user?.role || 'ACCOUNTANT'}
+          initials={theme.tag}
+          roleTitle="Accounts & Finance"
+          subtitle="Customer Milestone Ledgers & Collections"
+        />
         <SummaryTiles
           role={user?.role || 'ACCOUNTANT'}
           tiles={[
@@ -161,6 +159,9 @@ export default function PaymentsLedgerPage() {
             },
           ]}
         />
+      </div>
+
+      <div className="max-w-6xl mx-auto px-4 lg:px-0 pt-4 lg:pt-0 space-y-4">
 
         {/* Title row (Desktop only to keep mobile clean) */}
         <div className="hidden md:block bg-white p-5 rounded-2xl border border-typhoon-border shadow-soft">
@@ -194,14 +195,14 @@ export default function PaymentsLedgerPage() {
             ))}
           </div>
 
-          <div className="relative flex items-center min-w-[220px]">
+          <div className="relative flex items-center w-full md:w-72">
             <Search className="w-4 h-4 text-typhoon-muted absolute left-3" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by customer or project ID..."
-              className="w-full pl-9 pr-3 py-2 bg-typhoon-sand/40 rounded-xl text-xs text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none font-sans"
+              className="w-full pl-9 pr-3 py-2 bg-typhoon-sand/40 rounded-xl text-sm sm:text-xs text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none font-sans"
             />
           </div>
         </div>
@@ -209,7 +210,7 @@ export default function PaymentsLedgerPage() {
         {/* Ledger List */}
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <div className="bg-white rounded-2xl p-8 border border-typhoon-border text-center space-y-2">
+            <div className="bg-white rounded-3xl p-8 border border-typhoon-border text-center space-y-2">
               <IndianRupee className="w-10 h-10 text-typhoon-muted mx-auto opacity-40" />
               <h4 className="text-sm font-medium text-typhoon-navy">No payment records found</h4>
               <p className="text-xs text-typhoon-muted max-w-sm mx-auto">
@@ -223,20 +224,20 @@ export default function PaymentsLedgerPage() {
               <div
                 key={proj.id}
                 onClick={() => router.push(`/payments/${proj.inquiryCode}`)}
-                className="bg-white rounded-2xl p-5 border border-typhoon-border shadow-soft hover:border-typhoon-gold transition cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+                className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft hover:border-typhoon-gold transition cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 group"
               >
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-typhoon-sand flex items-center justify-center text-typhoon-navy font-medium text-sm shrink-0">
-                    <CreditCard className="w-6 h-6 text-typhoon-gold" />
+                <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-typhoon-sand flex items-center justify-center text-typhoon-navy font-medium text-sm shrink-0">
+                    <CreditCard className="w-5 h-5 sm:w-6 sm:h-6 text-typhoon-gold" />
                   </div>
 
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-medium text-typhoon-navy group-hover:text-typhoon-gold transition-colors">
+                      <h3 className="text-sm font-medium text-typhoon-navy group-hover:text-typhoon-gold transition-colors break-words">
                         {proj.id} · {proj.customerName}
                       </h3>
                       <span
-                        className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${
+                        className={`text-[10px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${
                           proj.firstMilestoneStatus === 'DUE'
                             ? 'bg-rose-50 text-rose-700 border-rose-200'
                             : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -246,7 +247,7 @@ export default function PaymentsLedgerPage() {
                       </span>
                     </div>
 
-                    <p className="text-xs text-typhoon-muted mt-1">
+                    <p className="text-xs text-typhoon-muted mt-1 break-words">
                       {proj.capacityKw} kW · {proj.city} · Deal Value: ₹{proj.totalDealAmount.toLocaleString('en-IN')} · Phone: {proj.phone}
                     </p>
 

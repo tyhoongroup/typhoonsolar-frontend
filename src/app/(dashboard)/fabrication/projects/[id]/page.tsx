@@ -96,25 +96,25 @@ export default function FabricationProjectDetailPage() {
   const isDone = Boolean(job?.structureDone);
 
   return (
-    <div className="min-h-screen pb-24 lg:pb-8">
+    <div className="min-h-screen pb-8">
       <div
         style={{
           background: theme.hex.headerGradient || theme.hex.headerBg,
           color: theme.hex.headerTextColor || '#111827',
         }}
-        className="p-5 lg:rounded-3xl lg:mb-6 border-b lg:border border-typhoon-border"
+        className="px-4 sm:px-6 pt-5 pb-6 rounded-b-[32px] lg:rounded-3xl lg:mb-6 border-b lg:border border-typhoon-border"
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <button
               onClick={() => router.push('/fabrication')}
-              className="p-2 rounded-xl bg-white/70 hover:bg-white text-typhoon-navy"
+              className="p-2.5 rounded-xl bg-white/75 hover:bg-white text-typhoon-navy shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <div>
-              <span className="text-[11px] font-mono font-bold opacity-75">{project?.followupId || projectId}</span>
-              <h1 className="text-lg lg:text-2xl font-serif font-bold">
+            <div className="min-w-0">
+              <span className="text-[11px] font-mono font-bold opacity-75 block truncate">{project?.followupId || projectId}</span>
+              <h1 className="text-lg lg:text-2xl font-serif font-bold truncate">
                 {project?.customerName || 'Fabrication Job'}
               </h1>
             </div>
@@ -122,7 +122,7 @@ export default function FabricationProjectDetailPage() {
 
           <button
             onClick={() => setIsFollowupOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-white text-typhoon-navy text-xs font-bold inline-flex items-center gap-1 shadow-xs"
+            className="px-3.5 py-2 rounded-xl bg-white text-typhoon-navy text-xs font-bold inline-flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" /> Follow-up
           </button>
@@ -134,10 +134,10 @@ export default function FabricationProjectDetailPage() {
       ) : (
         <div className="px-4 lg:px-0 mt-4 lg:mt-0 space-y-4 max-w-3xl">
           {/* Site Info */}
-          <div className="bg-white rounded-2xl p-4 border border-typhoon-border space-y-2">
+          <div className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border space-y-2">
             <p className="text-xs font-bold text-typhoon-navy">Site Location &amp; System</p>
-            <p className="text-xs text-typhoon-muted flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 shrink-0" /> {project?.address}, {project?.city} · {project?.requestedKw} kW ({project?.meterPhase})
+            <p className="text-xs text-typhoon-muted flex items-start gap-1.5 break-words">
+              <MapPin className="w-4 h-4 shrink-0 mt-0.5" /> <span>{project?.address}, {project?.city} · {project?.requestedKw} kW ({project?.meterPhase})</span>
             </p>
             {project?.customerPhone && (
               <a
@@ -150,8 +150,8 @@ export default function FabricationProjectDetailPage() {
           </div>
 
           {/* Step 1: Arrived at Location */}
-          <div className="bg-white rounded-2xl p-4 border border-typhoon-border flex items-center justify-between gap-3">
-            <div>
+          <div className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-typhoon-navy">1. Arrived at Location</h3>
               <p className="text-xs text-typhoon-muted">
                 {arrivedAt
@@ -160,14 +160,14 @@ export default function FabricationProjectDetailPage() {
               </p>
             </div>
             {arrivedAt ? (
-              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-100 text-sky-700 text-xs font-bold">
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-100 text-sky-700 text-xs font-bold shrink-0 self-start sm:self-auto whitespace-nowrap">
                 <Clock className="w-3.5 h-3.5" /> Arrived
               </span>
             ) : (
               <button
                 onClick={handleArrive}
                 disabled={submitting}
-                className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 disabled:opacity-50"
+                className="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 disabled:opacity-50 shrink-0 whitespace-nowrap w-full sm:w-auto"
               >
                 Mark Arrived
               </button>
@@ -175,11 +175,11 @@ export default function FabricationProjectDetailPage() {
           </div>
 
           {/* Step 2 & 3: Upload Proof & Work Done */}
-          <form onSubmit={handleWorkDone} className="bg-white rounded-2xl p-4 border border-typhoon-border space-y-4">
-            <div className="flex items-center justify-between">
+          <form onSubmit={handleWorkDone} className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <h3 className="text-sm font-bold text-typhoon-navy">2. Structure Proof &amp; Work Done</h3>
               {isDone && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Work Done
                 </span>
               )}

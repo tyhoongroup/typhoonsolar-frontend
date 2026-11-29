@@ -197,7 +197,7 @@ export const FollowUpModal: React.FC<FollowUpModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Call customer for Aadhaar card, Review roof photo"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium text-gray-900 placeholder:text-gray-400"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm font-medium text-gray-900 placeholder:text-gray-400"
             />
           </div>
 
@@ -214,7 +214,7 @@ export const FollowUpModal: React.FC<FollowUpModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Enter remarks, customer requirements, or delay reasons..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-gray-900 placeholder:text-gray-400 resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 resize-none"
             />
           </div>
 
@@ -226,7 +226,7 @@ export const FollowUpModal: React.FC<FollowUpModalProps> = ({
             >
               Due Timeline
             </label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
                 { label: '+1 Day', days: 1 },
                 { label: '+2 Days', days: 2 },
