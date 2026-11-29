@@ -138,7 +138,12 @@ export default function NewQuotationPage() {
   const firstPayment80Y = Math.round(totalProjectCostQ * 0.8);
   const finalPayment20Z = totalProjectCostQ - firstPayment80Y;
 
-  const sunHours = panelTech === 'Topcon' || panelTech === 'Bi-facial' ? 4.5 : 4.2;
+  const sunHours =
+    panelTech === 'Topcon' || panelTech === 'Bi-facial'
+      ? 4.5
+      : panelTech === 'Monocrystalline'
+      ? 4.2
+      : 3.8;
   const annualGenerationKwhAA = Math.round(capacityKw * sunHours * 365);
   const annualSavingsRsAC = Math.round(annualGenerationKwhAA * 7.5);
   const paybackYearsAD = annualSavingsRsAC > 0 ? Number((costAfterSubsidyX / annualSavingsRsAC).toFixed(2)) : 0;
@@ -448,7 +453,7 @@ export default function NewQuotationPage() {
               </div>
 
               {/* Meter Phase & Total Project Cost (Q) */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="text-xs font-bold text-[#0B1E36] block mb-1">
                     Meter Phase (T)
@@ -479,40 +484,80 @@ export default function NewQuotationPage() {
             </div>
 
             {/* LIVE PRICING BREAKDOWN */}
-            <div className="bg-[#0B1E36] text-white rounded-2xl p-5 shadow-soft space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                <div>
+            <div className="bg-[#0B1E36] text-white rounded-2xl p-4 sm:p-5 shadow-soft space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+                <div className="min-w-0">
                   <span className="text-[10px] font-bold tracking-widest text-[#F59E0B] uppercase block">
                     EXCEL FORMULA BREAKDOWN &amp; PRICING
                   </span>
-                  <h2 className="text-2xl font-serif font-bold text-white tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-serif font-bold text-white tracking-tight break-words">
                     {capacityKw} kWp · Net ₹{costAfterSubsidyX.toLocaleString('en-IN')}
                   </h2>
                 </div>
-                <span className="text-xs font-mono bg-white/10 px-2.5 py-1 rounded-lg text-white/80">
-                  {panelTech}
+                <span className="text-xs font-mono bg-white/10 px-2.5 py-1 rounded-lg text-white/80 shrink-0">
+                  {panelTech} ({sunHours} hrs)
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">Capacity = Watt × Panels / 1000</span>
+                  <span className="text-[10px] text-white/60 block">Capacity = {wattage}W × {numPanels} ÷ 1000</span>
                   <span className="font-bold text-sm text-[#F59E0B]">{capacityKw} kWp</span>
                 </div>
 
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">Meter Charges</span>
+                  <span className="text-[10px] text-white/60 block">Meter Charges (T · {meterPhase})</span>
                   <span className="font-bold text-sm text-white">₹{meterChargeT.toLocaleString('en-IN')}</span>
                 </div>
 
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">Central Subsidy</span>
+                  <span className="text-[10px] text-white/60 block">System Cost (R = Q − T)</span>
+                  <span className="font-bold text-sm text-white">₹{systemCostR.toLocaleString('en-IN')}</span>
+                </div>
+
+                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                  <span className="text-[10px] text-white/60 block">Rate / kW (S = R ÷ {capacityKw})</span>
+                  <span className="font-bold text-sm text-[#F59E0B]">₹{ratePerKwS.toLocaleString('en-IN')}/kW</span>
+                </div>
+
+                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                  <span className="text-[10px] text-white/60 block">Subsidy = ₹{subsidyU.toLocaleString('en-IN')} + ₹{subsidyV.toLocaleString('en-IN')}</span>
                   <span className="font-bold text-sm text-emerald-400">₹{totalSubsidyW.toLocaleString('en-IN')}</span>
                 </div>
 
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">Net Customer Cost</span>
+                  <span className="text-[10px] text-white/60 block">Net Cost (X = Q − Subsidy)</span>
                   <span className="font-bold text-sm text-white">₹{costAfterSubsidyX.toLocaleString('en-IN')}</span>
+                </div>
+
+                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                  <span className="text-[10px] text-white/60 block">1st Payment (Y = 80% of Q)</span>
+                  <span className="font-bold text-sm text-white">₹{firstPayment80Y.toLocaleString('en-IN')}</span>
+                </div>
+
+                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                  <span className="text-[10px] text-white/60 block">Final Payment (Z = 20% of Q)</span>
+                  <span className="font-bold text-sm text-white">₹{finalPayment20Z.toLocaleString('en-IN')}</span>
+                </div>
+
+                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                  <span className="text-[10px] text-white/60 block">Gen = {capacityKw} × {sunHours} × 365</span>
+                  <span className="font-bold text-sm text-sky-300">{annualGenerationKwhAA.toLocaleString('en-IN')} kWh/yr</span>
+                </div>
+
+                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                  <span className="text-[10px] text-white/60 block">Savings = {annualGenerationKwhAA.toLocaleString('en-IN')} × ₹7.50</span>
+                  <span className="font-bold text-sm text-emerald-400">₹{annualSavingsRsAC.toLocaleString('en-IN')}/yr</span>
+                </div>
+
+                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                  <span className="text-[10px] text-white/60 block">Payback = Net ₹ ÷ Savings</span>
+                  <span className="font-bold text-sm text-[#F59E0B]">{paybackYearsAD} Years</span>
+                </div>
+
+                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                  <span className="text-[10px] text-white/60 block">Green Impact (0.85 kg CO₂/kWh)</span>
+                  <span className="font-bold text-sm text-emerald-300">{co2TonnesAF} T · {treesSavedAE} Trees</span>
                 </div>
               </div>
 
