@@ -178,55 +178,68 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
   const bomItems = data.bomItems && data.bomItems.length > 0 ? data.bomItems : defaultBomList;
 
   return (
-    <div className="quotation-preview-container fixed inset-0 z-50 overflow-y-auto bg-[#0B1E36]/95 backdrop-blur-md pb-16">
+    <div className="quotation-preview-container fixed inset-0 z-[120] overflow-y-auto overflow-x-hidden bg-[#0B1E36]/95 backdrop-blur-md pb-10">
       {/* ========================================================================= */}
-      {/* 1. MINIMAL SCREEN HEADER (Clean back / close buttons, no big text banner) */}
+      {/* 1. MINIMAL SCREEN HEADER (Clean back / download / close buttons)          */}
       {/* ========================================================================= */}
-      <div className="no-print pt-4 pb-2 px-4">
-        <div className="max-w-md sm:max-w-xl mx-auto flex items-center justify-between">
+      <div className="no-print pt-4 pb-2 px-3 sm:px-4">
+        <div className="max-w-md sm:max-w-xl mx-auto flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer text-white"
+            aria-label="Back"
+            className="w-9 h-9 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer text-white"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          <span className="text-xs font-serif text-white/80 font-medium">
+          <span className="text-xs font-serif text-white/90 font-medium truncate min-w-0 text-center">
             {data.quotationNo} · {data.customerName}
           </span>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleDownload}
+              aria-label="Download PDF"
+              title="Download / Print PDF"
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/90 transition cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
       </div>
 
       {/* ========================================================================= */}
       {/* 2. MAIN PREVIEW SHEET (Swipeable / 5-page viewer)                         */}
       {/* ========================================================================= */}
-      <div className="max-w-md sm:max-w-xl mx-auto px-4 mt-2">
+      <div className="max-w-md sm:max-w-xl mx-auto px-3 sm:px-4 mt-2">
         {/* White Document Card Container */}
-        <div className="quotation-sheet-card bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-slate-800">
+        <div className="quotation-sheet-card bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-slate-800 w-full">
           {/* ================================================================= */}
           {/* PAGE 1: COVER PAGE                                               */}
           {/* ================================================================= */}
           {(currentPage === 1 || typeof window === 'undefined') && (
-            <div className="quotation-page p-6 sm:p-8 flex flex-col justify-between min-h-[580px] sm:min-h-[680px]">
+            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px]">
               {/* Header: Center Typhoon Solar Logo */}
-              <div className="text-center pt-2 flex flex-col items-center">
-                <div className="bg-white px-5 py-2 rounded-full border border-slate-200 shadow-xs inline-flex items-center justify-center mb-2">
+              <div className="text-center pt-1 flex flex-col items-center">
+                <div className="bg-white px-4 py-1.5 rounded-full border border-slate-200 shadow-sm inline-flex items-center justify-center mb-2">
                   <img
                     src="/images/typhoon-logo.png"
                     alt="Typhoon Solar System"
-                    className="h-10 sm:h-12 w-auto object-contain"
+                    className="h-9 sm:h-12 w-auto object-contain"
                   />
                 </div>
-                <div className="text-[10px] sm:text-xs font-bold text-[#0B1E36] tracking-widest uppercase">
+                <div className="text-[10px] sm:text-xs font-bold text-[#0B1E36] tracking-wider uppercase leading-snug">
                   SOLAR ROOFTOP SOLUTION · EPC SERVICES &amp; INSTALLATION
                 </div>
               </div>
@@ -236,14 +249,14 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 <img
                   src="/images/quotation-pdf-image.jpeg"
                   alt="Typhoon Solar Rooftop Installation"
-                  className="w-full h-44 sm:h-52 object-cover"
+                  className="w-full h-40 sm:h-52 object-cover"
                 />
               </div>
 
               {/* Title & Customer Information */}
-              <div className="space-y-3">
+              <div className="space-y-3 min-w-0">
                 <div>
-                  <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#0B1E36] border-b-2 border-amber-500 pb-1 inline-block pr-6">
+                  <h3 className="text-xl sm:text-3xl font-serif font-bold text-[#0B1E36] border-b-2 border-amber-500 pb-1 inline-block pr-4">
                     Solar Rooftop Quotation
                   </h3>
                   <p className="text-xs sm:text-sm font-bold text-amber-700 mt-1">
@@ -252,32 +265,32 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                  <div className="sm:col-span-2 space-y-1.5 text-xs text-slate-700">
-                    <div className="flex">
-                      <span className="w-28 text-slate-500 font-semibold">Created by</span>
-                      <span className="font-bold text-[#0B1E36]">{data.createdByName || 'Anand Kumar (Ops Manager)'}</span>
+                  <div className="sm:col-span-2 space-y-1.5 text-xs text-slate-700 min-w-0">
+                    <div className="flex gap-2 min-w-0">
+                      <span className="w-24 sm:w-28 shrink-0 text-slate-500 font-semibold">Created by</span>
+                      <span className="font-bold text-[#0B1E36] min-w-0 break-words">{data.createdByName || 'Anand Kumar (Ops Manager)'}</span>
                     </div>
-                    <div className="flex">
-                      <span className="w-28 text-slate-500 font-semibold">Customer name</span>
-                      <span className="font-bold text-[#0B1E36]">{data.customerName}</span>
+                    <div className="flex gap-2 min-w-0">
+                      <span className="w-24 sm:w-28 shrink-0 text-slate-500 font-semibold">Customer name</span>
+                      <span className="font-bold text-[#0B1E36] min-w-0 break-words">{data.customerName}</span>
                     </div>
-                    <div className="flex">
-                      <span className="w-28 text-slate-500 font-semibold">Contact no</span>
-                      <span className="font-bold text-[#0B1E36]">{data.contactNo}</span>
+                    <div className="flex gap-2 min-w-0">
+                      <span className="w-24 sm:w-28 shrink-0 text-slate-500 font-semibold">Contact no</span>
+                      <span className="font-bold text-[#0B1E36] min-w-0 break-words">{data.contactNo}</span>
                     </div>
-                    <div className="flex">
-                      <span className="w-28 text-slate-500 font-semibold">Address</span>
-                      <span className="font-bold text-[#0B1E36] truncate">{data.address}</span>
+                    <div className="flex gap-2 min-w-0">
+                      <span className="w-24 sm:w-28 shrink-0 text-slate-500 font-semibold">Address</span>
+                      <span className="font-bold text-[#0B1E36] min-w-0 break-words">{data.address}</span>
                     </div>
-                    <div className="flex">
-                      <span className="w-28 text-slate-500 font-semibold">System size</span>
+                    <div className="flex gap-2 min-w-0">
+                      <span className="w-24 sm:w-28 shrink-0 text-slate-500 font-semibold">System size</span>
                       <span className="font-bold text-[#0B1E36] text-sm">{data.systemSizeKw} kW</span>
                     </div>
                   </div>
 
                   {/* QR Box */}
                   <div className="border border-dashed border-slate-300 rounded-xl p-3 flex flex-col items-center justify-center text-center bg-slate-50/50">
-                    <div className="w-12 h-12 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-slate-400 mb-1 shadow-xs">
+                    <div className="w-12 h-12 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-slate-400 mb-1 shadow-sm">
                       <QrCode className="w-7 h-7 text-[#0B1E36]" />
                     </div>
                     <span className="text-[8px] font-bold text-[#0B1E36] tracking-wider uppercase">
@@ -288,9 +301,9 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
               </div>
 
               {/* Cover Dark Footer Bar */}
-              <div className="mt-4 -mx-6 -mb-6 sm:-mx-8 sm:-mb-8 bg-[#0B1E36] text-white px-6 py-2.5 flex justify-between items-center text-[10px] sm:text-[11px] font-medium">
-                <span>Quotation No. {data.quotationNo} · {dateFormatted}</span>
-                <span>Page 1 of {totalPages}</span>
+              <div className="mt-4 -mx-4 -mb-4 sm:-mx-8 sm:-mb-8 bg-[#0B1E36] text-white px-4 sm:px-6 py-2.5 flex justify-between items-center gap-2 text-[10px] sm:text-[11px] font-medium">
+                <span className="truncate">Quotation No. {data.quotationNo} · {dateFormatted}</span>
+                <span className="shrink-0 whitespace-nowrap">Page 1 of {totalPages}</span>
               </div>
             </div>
           )}
@@ -299,14 +312,14 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
           {/* PAGE 2: SYSTEM SUMMARY, COSTING (WITH GST) & PAYMENT TERMS        */}
           {/* ================================================================= */}
           {(currentPage === 2 || typeof window === 'undefined') && (
-            <div className="quotation-page p-6 sm:p-8 flex flex-col justify-between min-h-[580px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
-              <div className="flex justify-between items-start pb-2 border-b-2 border-[#0B1E36]">
-                <div className="flex items-center gap-2">
+            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
+              <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
+                <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
                 </div>
-                <div className="text-right text-[10px] text-slate-600">
-                  <div className="font-bold text-[#0B1E36]">Quotation No. {data.quotationNo} · {dateFormatted}</div>
-                  <div>GSTIN: 24AAVFT9193Q1ZT · www.typhoonsolarsystem.in</div>
+                <div className="text-left sm:text-right text-[10px] text-slate-600 min-w-0">
+                  <div className="font-bold text-[#0B1E36] truncate">Quotation No. {data.quotationNo} · {dateFormatted}</div>
+                  <div className="truncate">GSTIN: 24AAVFT9193Q1ZT · www.typhoonsolarsystem.in</div>
                 </div>
               </div>
 
@@ -437,14 +450,14 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
           {/* PAGE 3: STANDARD BOM & SPECIFICATIONS (29 Items Checklist)        */}
           {/* ================================================================= */}
           {(currentPage === 3 || typeof window === 'undefined') && (
-            <div className="quotation-page p-6 sm:p-8 flex flex-col justify-between min-h-[580px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
-              <div className="flex justify-between items-start pb-2 border-b-2 border-[#0B1E36]">
-                <div className="flex items-center gap-2">
+            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
+              <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
+                <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
                 </div>
-                <div className="text-right text-[10px] text-slate-600">
+                <div className="text-left sm:text-right text-[10px] text-slate-600 min-w-0">
                   <div className="font-bold text-[#0B1E36]">Standard Bill of Materials (BOM)</div>
-                  <div>Quotation No. {data.quotationNo}</div>
+                  <div className="truncate">Quotation No. {data.quotationNo}</div>
                 </div>
               </div>
 
@@ -490,13 +503,13 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
           {/* PAGE 4: GENERATION, SUBSIDY, SAVINGS & ENVIRONMENT                */}
           {/* ================================================================= */}
           {(currentPage === 4 || typeof window === 'undefined') && (
-            <div className="quotation-page p-6 sm:p-8 flex flex-col justify-between min-h-[580px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
-              <div className="flex justify-between items-start pb-2 border-b-2 border-[#0B1E36]">
-                <div className="flex items-center gap-2">
+            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
+              <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
+                <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
                 </div>
-                <div className="text-right text-[10px] text-slate-600">
-                  <div className="font-bold text-[#0B1E36]">Quotation No. {data.quotationNo}</div>
+                <div className="text-left sm:text-right text-[10px] text-slate-600 min-w-0">
+                  <div className="font-bold text-[#0B1E36] truncate">Quotation No. {data.quotationNo}</div>
                   <div>Performance &amp; Environmental ROI</div>
                 </div>
               </div>
@@ -507,21 +520,21 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                   <span className="text-[10px] font-bold text-amber-800 uppercase tracking-widest block mb-1">
                     PM SURYA GHAR NATIONAL ROOFTOP SUBSIDY
                   </span>
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <h4 className="text-base font-serif font-bold text-[#0B1E36]">
+                  <div className="flex flex-wrap justify-between items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h4 className="text-sm sm:text-base font-serif font-bold text-[#0B1E36]">
                         Direct Central Subsidy: ₹ {(data.subsidyAmount || 78000).toLocaleString('en-IN')}
                       </h4>
                       <p className="text-[11px] text-slate-600">Direct Benefit Transfer (DBT) credit to customer account</p>
                     </div>
-                    <span className="text-xs font-bold px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200">
+                    <span className="text-xs font-bold px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200 shrink-0">
                       Eligible
                     </span>
                   </div>
                 </div>
 
                 {/* 2. Generation & Savings */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="border border-slate-200 rounded-xl p-3 bg-slate-50">
                     <span className="text-[10px] font-bold text-slate-500 uppercase block">Annual Generation</span>
                     <h5 className="text-lg font-serif font-bold text-[#0B1E36] mt-0.5">
@@ -540,19 +553,19 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 </div>
 
                 {/* 3. Return Banner */}
-                <div className="bg-[#0B1E36] text-white rounded-2xl p-4 flex items-center justify-between shadow-md">
-                  <div>
+                <div className="bg-[#0B1E36] text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+                  <div className="min-w-0 flex-1">
                     <span className="text-[10px] font-bold text-amber-400 tracking-widest uppercase block mb-1">
                       ESTIMATED PAYBACK PERIOD
                     </span>
-                    <h4 className="text-lg font-serif font-bold">
+                    <h4 className="text-base sm:text-lg font-serif font-bold">
                       Pays for itself in {data.paybackYears} years
                     </h4>
-                    <p className="text-[11px] text-slate-300 mt-0.5">
+                    <p className="text-[11px] text-slate-300 mt-0.5 break-words">
                       Net ₹{(data.netCostAfterSubsidy || (data.totalCost - 78000)).toLocaleString('en-IN')} investment against ₹{data.annualSavingsRs.toLocaleString('en-IN')} saved annually.
                     </p>
                   </div>
-                  <div className="text-3xl font-serif font-bold text-amber-400 pl-4 border-l border-white/20">
+                  <div className="text-2xl sm:text-3xl font-serif font-bold text-amber-400 pt-2 sm:pt-0 sm:pl-4 border-t sm:border-t-0 sm:border-l border-white/20 shrink-0">
                     {data.paybackYears}y
                   </div>
                 </div>
@@ -583,14 +596,14 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
           {/* PAGE 5: TERMS & CONDITIONS (T&C)                                  */}
           {/* ================================================================= */}
           {(currentPage === 5 || typeof window === 'undefined') && (
-            <div className="quotation-page p-6 sm:p-8 flex flex-col justify-between min-h-[580px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
-              <div className="flex justify-between items-start pb-2 border-b-2 border-[#0B1E36]">
-                <div className="flex items-center gap-2">
+            <div className="quotation-page p-4 sm:p-8 flex flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200">
+              <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
+                <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
                 </div>
-                <div className="text-right text-[10px] text-slate-600">
+                <div className="text-left sm:text-right text-[10px] text-slate-600 min-w-0">
                   <div className="font-bold text-[#0B1E36]">Terms &amp; Conditions</div>
-                  <div>Quotation No. {data.quotationNo}</div>
+                  <div className="truncate">Quotation No. {data.quotationNo}</div>
                 </div>
               </div>
 
@@ -626,13 +639,13 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 </div>
 
                 {/* Acceptance Signoff */}
-                <div className="grid grid-cols-2 gap-3 pt-2 text-[10px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-[10px]">
                   <div className="border border-slate-200 rounded-xl p-2.5 bg-slate-50">
                     <span className="font-bold text-[#0B1E36] block mb-1">Customer Acceptance:</span>
                     <p className="text-slate-500 italic">I accept the quotation specifications, terms and payment milestones.</p>
                     <div className="mt-4 border-t border-slate-300 pt-1 text-slate-400">Customer Signature</div>
                   </div>
-                  <div className="border border-slate-200 rounded-xl p-2.5 bg-slate-50 text-right">
+                  <div className="border border-slate-200 rounded-xl p-2.5 bg-slate-50 text-left sm:text-right">
                     <span className="font-bold text-[#0B1E36] block mb-1">For Typhoon Solar System:</span>
                     <p className="text-slate-500 italic">Authorized Signature &amp; Company Stamp</p>
                     <div className="mt-4 border-t border-slate-300 pt-1 text-slate-400">Authorized Signatory</div>
@@ -649,16 +662,16 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
         </div>
 
         {/* ========================================================================= */}
-        {/* 3. PAGINATION & ACTION CONTROLS                                           */}
+        {/* 3. PAGINATION & CLOSE CONTROL                                             */}
         {/* ========================================================================= */}
         <div className="no-print mt-4 space-y-3">
           {/* Small Left & Right navigation with Page Indicator */}
-          <div className="flex items-center justify-between px-2 text-white text-xs font-medium">
+          <div className="flex items-center justify-between px-1 text-white text-xs font-medium">
             <button
               type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 cursor-pointer flex items-center gap-1"
+              className="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 cursor-pointer flex items-center gap-1"
             >
               <ChevronLeft className="w-4 h-4 text-white" />
               <span>Prev</span>
@@ -684,47 +697,13 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
               type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 cursor-pointer flex items-center gap-1"
+              className="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 cursor-pointer flex items-center gap-1"
             >
               <span>Next</span>
               <ChevronRight className="w-4 h-4 text-white" />
             </button>
           </div>
 
-          {/* WhatsApp Share Button */}
-          <button
-            type="button"
-            onClick={handleShareWhatsApp}
-            className="w-full py-3.5 px-6 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer"
-          >
-            <Send className="w-4 h-4 text-white" />
-            <span>Send quotation on WhatsApp</span>
-          </button>
-
-          {/* Action Row: Save & Download */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                toast.success('Quotation saved successfully!');
-              }}
-              className="py-3 px-4 rounded-xl bg-white hover:bg-slate-50 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-1.5 transition cursor-pointer"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>Save Quotation</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDownload}
-              className="py-3 px-4 rounded-xl bg-white hover:bg-slate-50 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-1.5 transition cursor-pointer"
-            >
-              <Download className="w-4 h-4 text-[#0B1E36]" />
-              <span>Download PDF</span>
-            </button>
-          </div>
-
-          {/* Big Center Return to Inquiry Detail Page Button */}
           <button
             type="button"
             onClick={() => {
@@ -734,37 +713,11 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 onClose();
               }
             }}
-            className="w-full py-3.5 px-4 rounded-2xl bg-[#F59E0B] hover:bg-amber-500 text-[#0B1E36] font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition cursor-pointer"
+            className="w-full py-3.5 px-6 rounded-2xl bg-white hover:bg-slate-100 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
           >
-            <span>Return to Inquiry Detail Page</span>
+            <X className="w-4 h-4" />
+            <span>Close</span>
           </button>
-
-          {/* Close Deal & Follow-up buttons */}
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                if (onCloseDeal) onCloseDeal();
-                else onClose();
-              }}
-              className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Close the Deal</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (onFollowup) onFollowup();
-                else onClose();
-              }}
-              className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-            >
-              <Clock className="w-3.5 h-3.5 text-amber-400" />
-              <span>Follow-up</span>
-            </button>
-          </div>
         </div>
       </div>
 

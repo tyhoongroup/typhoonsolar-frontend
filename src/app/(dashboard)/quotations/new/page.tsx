@@ -280,12 +280,12 @@ export default function NewQuotationPage() {
                   ? { backgroundColor: accentColor, color: accentTextColor }
                   : { color: headerTextColor }
               }
-              className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap min-w-0 ${
                 activeStep === 1 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
               }`}
             >
-              <Calculator className="w-4 h-4" />
-              <span>1. System &amp; Pricing</span>
+              <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="truncate">1. System &amp; Pricing</span>
             </button>
 
             <button
@@ -296,12 +296,12 @@ export default function NewQuotationPage() {
                   ? { backgroundColor: accentColor, color: accentTextColor }
                   : { color: headerTextColor }
               }
-              className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap min-w-0 ${
                 activeStep === 2 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
               }`}
             >
-              <Package className="w-4 h-4" />
-              <span>2. Standard BOM (29 Items)</span>
+              <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="truncate">2. Standard BOM ({bomList.length})</span>
             </button>
           </div>
         </div>
