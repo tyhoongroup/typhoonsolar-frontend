@@ -19,7 +19,7 @@ import {
   Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { fetchWithAuth } from '@/lib/api';
+import { fetchWithAuth, uploadFileToServer } from '@/lib/api';
 import { FollowUpModal } from '@/components/FollowUpModal';
 
 interface DocItem {
@@ -184,13 +184,39 @@ export default function KycDocumentLockerPage({ params }: { params: { id: string
   const uploadedCount = docs.filter((d) => d.status === 'Uploaded').length;
   const isComplete = uploadedCount === docs.length;
 
-  const handleSaveAll = () => {
+  const handleSaveAll = async () => {
+    const filesToUpload = docs.filter((d) => d.file);
+    if (filesToUpload.length === 0) {
+      toast.error('Please upload at least one document before saving.');
+      return;
+    }
+
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      toast.success('KYC Documents & Applicant details saved successfully!');
+    try {
+      const uploadedDocs: { docType: string; title: string; filePath: string }[] = [];
+      for (const d of filesToUpload) {
+        if (!d.file) continue;
+        const filePath = await uploadFileToServer(d.file, 'documents');
+        uploadedDocs.push({
+          docType: d.id.toUpperCase(),
+          title: d.name,
+          filePath,
+        });
+      }
+
+      const res = await fetchWithAuth(`/api/v1/inquiries/${projectId}/documents`, {
+        method: 'POST',
+        body: JSON.stringify({ documents: uploadedDocs }),
+      });
+      if (!res.ok) throw new Error('Failed to save documents');
+
+      toast.success('KYC Documents uploaded & saved! Portal User & Ops Manager notified.');
       router.push(`/projects/${projectId}`);
-    }, 600);
+    } catch (err: any) {
+      toast.error(err?.message || 'Error uploading documents');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

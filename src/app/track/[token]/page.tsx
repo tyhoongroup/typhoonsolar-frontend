@@ -138,69 +138,90 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
           </div>
         </div>
 
-        {/* Priority Card: Active Stage (Screen 11, 42) */}
-        <div className="bg-typhoon-navy text-white rounded-2xl p-4 shadow-soft flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-bold tracking-widest text-typhoon-gold uppercase block mb-0.5">
-              CURRENT STAGE
-            </span>
-            <h3 className="text-sm font-bold text-white">
-              3 · Material planning
-            </h3>
-            <p className="text-xs text-white/60 mt-0.5">DISCOM SR approved · Staging in warehouse</p>
-          </div>
+        {/* Priority Card: Active Stage (Driven dynamically by data.stageNumber) */}
+        {(() => {
+          const currentNum = Number(data?.stageNumber || 1);
+          const stageDefs = [
+            { stage: 1, title: 'Application status', subtitle: 'Inquiry & site survey completed' },
+            { stage: 2, title: 'Documents verification & SR No', subtitle: data?.srNumber ? `SR ${data.srNumber} issued` : 'Awaiting DISCOM SR approval' },
+            { stage: 3, title: 'Material planning', subtitle: 'Solar panels & inverter dispatch' },
+            { stage: 4, title: 'Installation', subtitle: 'Structure assembly & array wiring' },
+            { stage: 5, title: 'Meter file', subtitle: 'CEI testing & safety filing' },
+            { stage: 6, title: 'System start', subtitle: 'Net meter installation & solar generation' },
+            { stage: 7, title: 'Subsidy claim', subtitle: 'PM Surya Ghar national portal claim' },
+            { stage: 8, title: 'Subsidy received', subtitle: 'DBT credited to bank account' },
+            { stage: 9, title: 'Bill filed and delivered', subtitle: 'Handover kit & warranty documents' },
+            { stage: 10, title: 'Feedback', subtitle: 'Customer satisfaction & review' },
+          ];
+          const activeDef = stageDefs[Math.min(Math.max(currentNum - 1, 0), stageDefs.length - 1)];
 
-          <span className="bg-typhoon-gold text-typhoon-navy text-xs font-bold px-3 py-1 rounded-full">
-            In progress
-          </span>
-        </div>
-
-        {/* 10-Stage Linear Checklist */}
-        <div className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft space-y-2.5">
-          <h4 className="text-[10px] font-bold tracking-widest text-typhoon-muted uppercase mb-1">
-            THE 10 ROOFTOP LIFECYCLE STAGES
-          </h4>
-
-          {[
-            { stage: 1, title: 'Application status', subtitle: 'Inquiry & site survey completed', status: 'Done', color: 'text-emerald-600', icon: 'done' },
-            { stage: 2, title: 'Documents verification & SR No', subtitle: 'SR-GUJ-2026-98124 approved by DISCOM', status: 'Done', color: 'text-emerald-600', icon: 'done' },
-            { stage: 3, title: 'Material planning', subtitle: '12x 550W panels staged for delivery', status: 'Active', color: 'text-typhoon-gold font-bold', icon: 'active' },
-            { stage: 4, title: 'Installation', subtitle: 'Structure assembly & array wiring', status: 'Next', color: 'text-amber-600', icon: 'next' },
-            { stage: 5, title: 'Meter file', subtitle: 'CEI testing & safety filing', status: 'Later', color: 'text-typhoon-muted', icon: 'later' },
-            { stage: 6, title: 'System start', subtitle: 'Net meter installation & solar generation', status: 'Later', color: 'text-typhoon-muted', icon: 'later' },
-            { stage: 7, title: 'Subsidy claim', subtitle: 'PM Surya Ghar national portal claim', status: 'Later', color: 'text-typhoon-muted', icon: 'later' },
-            { stage: 8, title: 'Subsidy received', subtitle: '₹78,000 credited to bank account', status: 'Later', color: 'text-typhoon-muted', icon: 'later' },
-            { stage: 9, title: 'Bill filed and delivered', subtitle: 'Handover kit & warranty documents', status: 'Later', color: 'text-typhoon-muted', icon: 'later' },
-            { stage: 10, title: 'Feedback', subtitle: 'Customer satisfaction & review', status: 'Later', color: 'text-typhoon-muted', icon: 'later' },
-          ].map((s) => (
-            <div key={s.stage} className="flex items-center justify-between py-1.5 border-b border-typhoon-border/40 last:border-none">
-              <div className="flex items-center gap-2.5">
-                {s.icon === 'done' ? (
-                  <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                ) : s.icon === 'active' ? (
-                  <Clock className="w-4 h-4 text-typhoon-gold shrink-0 animate-pulse" />
-                ) : (
-                  <Clock className="w-4 h-4 text-typhoon-muted shrink-0" />
-                )}
+          return (
+            <>
+              <div className="bg-typhoon-navy text-white rounded-2xl p-4 shadow-soft flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-typhoon-navy">{s.stage} · {s.title}</p>
-                  <p className="text-[10px] text-typhoon-muted">{s.subtitle}</p>
+                  <span className="text-[10px] font-bold tracking-widest text-typhoon-gold uppercase block mb-0.5">
+                    CURRENT STAGE
+                  </span>
+                  <h3 className="text-sm font-bold text-white">
+                    {activeDef.stage} · {activeDef.title}
+                  </h3>
+                  <p className="text-xs text-white/60 mt-0.5">{activeDef.subtitle}</p>
                 </div>
+
+                <span className="bg-typhoon-gold text-typhoon-navy text-xs font-bold px-3 py-1 rounded-full">
+                  {currentNum >= 10 ? 'Completed' : 'In progress'}
+                </span>
               </div>
-              <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  s.status === 'Done'
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : s.status === 'Active'
-                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                    : 'bg-gray-100 text-gray-600'
-                }`}
-              >
-                {s.status}
-              </span>
-            </div>
-          ))}
-        </div>
+
+              {/* 10-Stage Linear Checklist */}
+              <div className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft space-y-2.5">
+                <h4 className="text-[10px] font-bold tracking-widest text-typhoon-muted uppercase mb-1">
+                  THE 10 ROOFTOP LIFECYCLE STAGES
+                </h4>
+
+                {stageDefs.map((s) => {
+                  const status =
+                    s.stage < currentNum
+                      ? 'Done'
+                      : s.stage === currentNum
+                      ? 'Active'
+                      : s.stage === currentNum + 1
+                      ? 'Next'
+                      : 'Later';
+
+                  return (
+                    <div key={s.stage} className="flex items-center justify-between py-1.5 border-b border-typhoon-border/40 last:border-none">
+                      <div className="flex items-center gap-2.5">
+                        {status === 'Done' ? (
+                          <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                        ) : status === 'Active' ? (
+                          <Clock className="w-4 h-4 text-typhoon-gold shrink-0 animate-pulse" />
+                        ) : (
+                          <Clock className="w-4 h-4 text-typhoon-muted shrink-0" />
+                        )}
+                        <div>
+                          <p className="text-xs font-bold text-typhoon-navy">{s.stage} · {s.title}</p>
+                          <p className="text-[10px] text-typhoon-muted">{s.subtitle}</p>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          status === 'Done'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : status === 'Active'
+                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {status}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          );
+        })()}
 
         {/* Give Feedback Emerald Button (Screen 8) */}
         <div className="pt-2">

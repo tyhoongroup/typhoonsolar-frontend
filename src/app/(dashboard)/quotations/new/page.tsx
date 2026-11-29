@@ -172,6 +172,8 @@ export default function NewQuotationPage() {
           inverterCapacityKw: inverterKw,
           grossCost: totalProjectCostQ,
           stateSubsidy: 0,
+          bomItems: bomList,
+          description,
         }),
       });
 

@@ -706,13 +706,24 @@ export default function LoginPage() {
 
                   <button
                     type="button"
-                    onClick={() => handleQuickRoleSelect('9000000008', 'INSTALLATION_TEAM', 'Irfan Mansuri')}
-                    className="p-2.5 rounded-xl bg-[#3e1c0d] text-white font-medium text-left truncate transition border border-[#f97316]/40 shadow-xs flex items-center gap-2"
+                    onClick={() => handleQuickRoleSelect('9000000008', 'FABRICATION_TEAM', 'Irfan (Fabrication)')}
+                    className="p-2.5 rounded-xl bg-[#3e1c0d] text-white font-medium text-left truncate transition border border-[#0ea5e9]/40 shadow-xs flex items-center gap-2"
                   >
-                    <span className="w-5 h-5 rounded-full bg-[#f97316] text-white font-bold text-[9px] flex items-center justify-center shrink-0">
-                      IT
+                    <span className="w-5 h-5 rounded-full bg-[#0ea5e9] text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                      FB
                     </span>
-                    <span className="truncate">Irfan (Install)</span>
+                    <span className="truncate">Irfan (Fabrication)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleQuickRoleSelect('9000000010', 'WIRING_TEAM', 'Salman (Wiring)')}
+                    className="p-2.5 rounded-xl bg-[#134e4a] text-white font-medium text-left truncate transition border border-[#14b8a6]/40 shadow-xs flex items-center gap-2"
+                  >
+                    <span className="w-5 h-5 rounded-full bg-[#14b8a6] text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                      WR
+                    </span>
+                    <span className="truncate">Salman (Wiring)</span>
                   </button>
 
                   <button

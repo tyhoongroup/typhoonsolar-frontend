@@ -12,7 +12,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { fetchWithAuth } from '@/lib/api';
+import { fetchWithAuth, uploadFileToServer } from '@/lib/api';
 import { useCurrentUser } from '@/lib/use-current-user';
 import { FollowUpModal } from '@/components/FollowUpModal';
 
@@ -35,23 +35,33 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
   const [paymentMode, setPaymentMode] = useState<'Cheque' | 'NEFT/RTGS' | 'UPI' | 'Cash'>('Cheque');
   const [refNumber, setRefNumber] = useState('CHQ-882910');
   const [paymentProofFile, setPaymentProofFile] = useState<string | null>(null);
+  const [proofFileObj, setProofFileObj] = useState<File | null>(null);
+  const [selectedMilestoneId, setSelectedMilestoneId] = useState<string>('');
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    async function loadLedger() {
-      try {
-        const res = await fetchWithAuth(`/api/v1/payments/ledger/${params.id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setLedger(data);
-          if (data.totalPending > 0) {
-            setAmount(String(data.totalPending));
-          }
+  const loadLedger = async () => {
+    try {
+      const res = await fetchWithAuth(`/api/v1/payments/ledger/${params.id}`);
+      if (res.ok) {
+        const json = await res.json();
+        const data = json?.data || json;
+        setLedger(data);
+        const pendingM = (data?.milestones || []).find((m: any) => m.status !== 'PAID') || data?.milestones?.[0];
+        if (pendingM) {
+          setSelectedMilestoneId(pendingM.id);
+          setMilestoneType(pendingM.title);
+          const rem = Math.max(0, Number(pendingM.amount) - Number(pendingM.paidAmount || 0));
+          setAmount(String(rem || pendingM.amount));
+        } else if (data?.totalPending > 0) {
+          setAmount(String(data.totalPending));
         }
-      } catch (err) {
-        // silent
       }
+    } catch (err) {
+      // silent
     }
+  };
+
+  useEffect(() => {
     loadLedger();
   }, [params.id]);
 
@@ -94,10 +104,15 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
       return;
     }
 
-    const milestoneId = ledger?.milestones?.[0]?.id;
+    const milestoneId = selectedMilestoneId || ledger?.milestones?.[0]?.id;
 
     try {
       setLoading(true);
+      let proofFilePath: string | undefined;
+      if (proofFileObj) {
+        proofFilePath = await uploadFileToServer(proofFileObj, 'payments');
+      }
+
       const res = await fetchWithAuth('/api/v1/payments/record', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -108,6 +123,7 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
           amount: Number(amount),
           paymentMode,
           transactionRef: refNumber,
+          proofFilePath,
         }),
       });
 
@@ -164,12 +180,12 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
                 style={{ color: theme.hex.accentBg }}
                 className="text-xs font-medium mt-1"
               >
-                Project {projectId} · Ramesh Patel (+91 98250 12345)
+                Project {ledger?.inquiry?.followupId || projectId} · {ledger?.inquiry?.customerName || 'Customer'} ({ledger?.inquiry?.customerPhone ? `+91 ${ledger.inquiry.customerPhone}` : ''})
               </p>
             </div>
 
             <a
-              href="tel:+919825012345"
+              href={`tel:+91${(ledger?.inquiry?.customerPhone || '').replace(/\D/g, '').slice(-10)}`}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition shadow-soft self-start md:self-auto"
             >
               <Phone className="w-4 h-4" />
@@ -193,31 +209,79 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
                 Total Closed Deal
               </span>
               <span className="text-base font-bold text-typhoon-navy block mt-0.5">
-                ₹2,75,000
+                ₹{Number(ledger?.totalDealAmount || 0).toLocaleString('en-IN')}
               </span>
-              <span className="text-[11px] text-typhoon-muted">6.0 kW Single Phase</span>
+              <span className="text-[11px] text-typhoon-muted">
+                {ledger?.inquiry?.requestedKw || '-'} kW {ledger?.inquiry?.meterPhase || ''}
+              </span>
+            </div>
+
+            <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200">
+              <span className="text-[10px] text-emerald-700 font-bold uppercase block">
+                Total Paid
+              </span>
+              <span className="text-base font-bold text-emerald-800 block mt-0.5">
+                ₹{Number(ledger?.totalPaid || 0).toLocaleString('en-IN')}
+              </span>
+              <span className="text-[11px] text-emerald-700 font-semibold">Collected across terms</span>
             </div>
 
             <div className="bg-rose-50 p-4 rounded-xl border border-rose-200">
               <span className="text-[10px] text-rose-600 font-bold uppercase block">
-                1st Milestone (80% on Unload)
+                Pending Balance
               </span>
               <span className="text-base font-bold text-rose-700 block mt-0.5">
-                ₹2,20,000 Due
+                ₹{Number(ledger?.totalPending || 0).toLocaleString('en-IN')}
               </span>
-              <span className="text-[11px] text-rose-600 font-semibold">Collect upon material arrival</span>
-            </div>
-
-            <div className="bg-typhoon-sand/40 p-4 rounded-xl border border-typhoon-border/80">
-              <span className="text-[10px] text-typhoon-muted font-bold uppercase block">
-                2nd Milestone (20% on Net Meter)
-              </span>
-              <span className="text-base font-bold text-typhoon-navy block mt-0.5">
-                ₹55,000 Pending
-              </span>
-              <span className="text-[11px] text-typhoon-muted">Due on bi-directional meter test</span>
+              <span className="text-[11px] text-rose-600 font-semibold">Remaining across milestones</span>
             </div>
           </div>
+
+          {Array.isArray(ledger?.milestones) && ledger.milestones.length > 0 && (
+            <div className="space-y-2 pt-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-typhoon-muted">Payment Terms / Milestones</p>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {ledger.milestones.map((m: any) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedMilestoneId(m.id);
+                      setMilestoneType(m.title);
+                      const rem = Math.max(0, Number(m.amount) - Number(m.paidAmount || 0));
+                      setAmount(String(rem || m.amount));
+                    }}
+                    className={`p-3 rounded-xl border text-left transition ${
+                      selectedMilestoneId === m.id
+                        ? 'border-typhoon-navy bg-typhoon-sand/50'
+                        : 'border-typhoon-border bg-white hover:bg-gray-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold text-typhoon-navy">
+                      <span>{m.title}</span>
+                      <span className={m.status === 'PAID' ? 'text-emerald-700' : 'text-rose-600'}>
+                        {m.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-typhoon-muted mt-0.5">
+                      Amount: ₹{Number(m.amount).toLocaleString('en-IN')} · Paid: ₹{Number(m.paidAmount || 0).toLocaleString('en-IN')}
+                    </p>
+                    {m.proofFilePath && (
+                      <a
+                        href={m.proofFilePath}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-[10px] font-semibold text-sky-700 underline mt-1 inline-block"
+                      >
+                        View Uploaded Proof
+                      </a>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Payment Follow-up Logger */}
@@ -364,8 +428,9 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
                   accept="image/*,application/pdf"
                   onChange={(e) => {
                     if (e.target.files?.[0]) {
+                      setProofFileObj(e.target.files[0]);
                       setPaymentProofFile(e.target.files[0].name);
-                      toast.success('Payment receipt screenshot attached!');
+                      toast.success('Payment receipt attached!');
                     }
                   }}
                   className="hidden"

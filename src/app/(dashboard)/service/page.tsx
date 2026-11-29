@@ -23,6 +23,7 @@ import { SummaryTiles } from '@/components/SummaryTiles';
 import { PriorityCard } from '@/components/PriorityCard';
 import { FollowUpModal } from '@/components/FollowUpModal';
 import { useCurrentUser } from '@/lib/use-current-user';
+import { fetchWithAuth, uploadMultipleFilesToServer } from '@/lib/api';
 import { toast } from 'sonner';
 
 export default function ServiceMaintenancePage() {
@@ -146,34 +147,40 @@ export default function ServiceMaintenancePage() {
     setProofPhotos(ticket.repairPhotos || ['inverter_display.jpg']);
   };
 
+  const [proofFiles, setProofFiles] = useState<File[]>([]);
+
   const handleResolveTicket = async (status: 'RESOLVED' | 'DRAFT') => {
     if (!selectedTicket) return;
-    const token = localStorage.getItem('accessToken');
-    if (!token) return;
 
     setIsSubmitting(true);
     try {
-      const res = await fetch(`/api/v1/service/tickets/${selectedTicket.id}/report`, {
+      let uploadedPaths = proofPhotos;
+      if (proofFiles.length > 0) {
+        uploadedPaths = await uploadMultipleFilesToServer(proofFiles, 'service');
+      }
+
+      const res = await fetchWithAuth(`/api/v1/service/tickets/${selectedTicket.id}/report`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           partsUsed: [techQueryNotes || 'Inspection & tuning'],
           daysToResolve: 1,
           isChargeable,
-          repairPhotos: proofPhotos,
+          repairCost: Number(partsCost) || 0,
+          description: techQueryNotes,
+          customerRemark,
+          repairPhotos: uploadedPaths,
         }),
       });
 
       if (res.ok) {
         toast.success(
           status === 'RESOLVED'
-            ? `Service Ticket ${selectedTicket.ticketNo} marked Query Resolved!`
+            ? `Service Ticket ${selectedTicket.ticketNo} marked Resolved!`
             : 'Service notes updated!'
         );
         setSelectedTicket(null);
+        setProofFiles([]);
         loadTickets();
       } else {
         toast.error('Failed to submit report.');

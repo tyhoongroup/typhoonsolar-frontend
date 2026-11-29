@@ -60,3 +60,35 @@ export async function fetchWithAuth(url: string, options: RequestInit = {}): Pro
   return res;
 }
 
+export async function uploadFileToServer(file: File, folder = 'general'): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetchWithAuth(`/api/v1/uploads?folder=${encodeURIComponent(folder)}`, {
+    method: 'POST',
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.message || 'File upload failed');
+  }
+  const data = await res.json();
+  return data?.data?.filePath || data?.filePath;
+}
+
+export async function uploadMultipleFilesToServer(files: File[], folder = 'general'): Promise<string[]> {
+  if (files.length === 0) return [];
+  const formData = new FormData();
+  files.forEach((f) => formData.append('files', f));
+  const res = await fetchWithAuth(`/api/v1/uploads/multiple?folder=${encodeURIComponent(folder)}`, {
+    method: 'POST',
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.message || 'Files upload failed');
+  }
+  const data = await res.json();
+  const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+  return list.map((item: any) => item.filePath).filter(Boolean);
+}
+

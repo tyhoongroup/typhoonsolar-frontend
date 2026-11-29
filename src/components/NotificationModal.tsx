@@ -56,37 +56,25 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
     if (!token) return;
 
     setLoading(true);
-    fetch('/api/v1/inquiries/my-notifications', {
+    fetch('/api/v1/notifications', {
       headers: { Authorization: `Bearer ${token}` },
     })
-      .then((res) => (res.ok ? res.json() : []))
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        const list = Array.isArray(data) ? data : (data?.data || []);
-        if (Array.isArray(list) && list.length > 0) {
-          setNotifications(list);
-        } else {
-          // Default fallbacks for fresh session
-          setNotifications([
-            {
-              id: 'n-1',
-              followupId: 'F-1024',
-              title: 'Lead F-1024 · Ramesh Patel',
-              body: '6.0 kW Single Phase in Anand · Site survey scheduled for today',
-              time: new Date().toISOString(),
-              targetUrl: '/inquiries/F-1024',
-              isUrgent: true,
-            },
-            {
-              id: 'n-2',
-              followupId: 'F-1022',
-              title: 'Quotation Follow-up · Nilesh Desai',
-              body: '6.0 kW Three Phase in Gotri, Vadodara · Proposal review pending',
-              time: new Date(Date.now() - 3600000).toISOString(),
-              targetUrl: '/inquiries/F-1022',
-              isUrgent: false,
-            },
-          ]);
-        }
+        const payload = data?.data || data;
+        const list = Array.isArray(payload?.items) ? payload.items : Array.isArray(payload) ? payload : [];
+        setNotifications(
+          list.map((n: any) => ({
+            id: n.id,
+            followupId: '',
+            title: n.title,
+            body: n.body,
+            time: n.createdAt || new Date().toISOString(),
+            targetUrl: n.targetUrl || '/dashboard',
+            isUrgent: Boolean(n.isUrgent),
+            isRead: Boolean(n.isRead),
+          })),
+        );
       })
       .catch(() => {})
       .finally(() => setLoading(false));

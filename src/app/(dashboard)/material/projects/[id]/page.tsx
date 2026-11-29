@@ -29,7 +29,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { fetchWithAuth } from '@/lib/api';
+import { fetchWithAuth, uploadMultipleFilesToServer } from '@/lib/api';
 import { useCurrentUser } from '@/lib/use-current-user';
 import { FollowUpModal } from '@/components/FollowUpModal';
 
@@ -241,11 +241,15 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
     loadData();
   }, [params.id]);
 
+  const [unloadFileObjs, setUnloadFileObjs] = useState<File[]>([]);
+  const [actualUnloadDate, setActualUnloadDate] = useState(new Date().toISOString().split('T')[0]);
+
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      const fileNames = Array.from(e.target.files).map((f) => f.name);
-      setUploadedPhotos((prev) => [...prev, ...fileNames]);
-      toast.success(`${fileNames.length} site unload proof photo(s) selected!`);
+      const files = Array.from(e.target.files);
+      setUnloadFileObjs((prev) => [...prev, ...files]);
+      setUploadedPhotos((prev) => [...prev, ...files.map((f) => f.name)]);
+      toast.success(`${files.length} site unload proof photo(s) selected!`);
     }
   };
 
@@ -292,24 +296,48 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
     }
   };
 
-  const handleSaveBOM = () => {
-    toast.success('Staged Bill of Materials saved & synchronized with warehouse stock!');
-    setIsMaterialPlanned(true);
+  const handleSaveBOM = async () => {
+    try {
+      setLoading(true);
+      const res = await fetchWithAuth('/api/v1/material/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inquiryId: params.id,
+          challanNo: `CH-${params.id}`,
+          bomItems: activeCartItems,
+          scheduledUnloadDate: new Date(deliveryDate).toISOString(),
+          amountDueOnUnload: inquiry?.dealAmount ? Math.round(Number(inquiry.dealAmount) * 0.8) : 160000,
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to save Challan/BOM');
+      toast.success('Challan & BOM saved to database!');
+      setIsMaterialPlanned(true);
+    } catch (err: any) {
+      toast.error(err?.message || 'Error saving BOM');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleUploadUnloadProofs = async () => {
-    if (uploadedPhotos.length === 0) {
+    if (unloadFileObjs.length === 0 && uploadedPhotos.length === 0) {
       toast.error('Please select at least 1 site unload photo proof.');
       return;
     }
     try {
       setLoading(true);
+      let finalPhotos = uploadedPhotos;
+      if (unloadFileObjs.length > 0) {
+        finalPhotos = await uploadMultipleFilesToServer(unloadFileObjs, 'material');
+      }
       const res = await fetchWithAuth('/api/v1/material/unload-proof', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           inquiryId: params.id,
-          unloadPhotos: uploadedPhotos,
+          actualUnloadedDate: new Date(actualUnloadDate).toISOString(),
+          unloadPhotos: finalPhotos,
         }),
       });
 
@@ -317,11 +345,27 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
 
       setIsUnloaded(true);
       toast.success(
-        'Material marked UNLOADED in database! Accountant (Meera) and Installation Team (Irfan) notified.'
+        'Material marked UNLOADED in database! Accountant, Fabrication & Wiring teams notified.'
       );
       router.push(`/projects/${params.id}`);
     } catch (err: any) {
       toast.error(err.message || 'Error marking material unloaded');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyInstallation = async () => {
+    try {
+      setLoading(true);
+      const res = await fetchWithAuth(`/api/v1/material/${params.id}/verify-install`, {
+        method: 'POST',
+      });
+      if (!res.ok) throw new Error('Failed to verify installation');
+      setIsInstallVerified(true);
+      toast.success('Installation images verified & Ops Manager notified!');
+    } catch (err: any) {
+      toast.error(err?.message || 'Verification failed');
     } finally {
       setLoading(false);
     }
@@ -749,6 +793,16 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
               </div>
             )}
 
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-typhoon-navy block">Actual Unload Date</label>
+              <input
+                type="date"
+                value={actualUnloadDate}
+                onChange={(e) => setActualUnloadDate(e.target.value)}
+                className="w-full px-3 py-2 bg-[#FAF7F2] rounded-xl text-xs font-medium text-typhoon-navy border border-typhoon-border"
+              />
+            </div>
+
             <button
               onClick={handleUploadUnloadProofs}
               disabled={loading || uploadedPhotos.length === 0}
@@ -758,7 +812,56 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                 }`}
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>Mark Material Unloaded (Notify Irfan & Meera)</span>
+              <span>Mark Material Unloaded (Notify Accounts, Fabrication &amp; Wiring)</span>
+            </button>
+          </div>
+        )}
+
+        {(activeSection === 'all' || activeSection === 'install') && (
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-serif text-base font-normal text-typhoon-navy">
+                  Verify Installation Photos
+                </h3>
+                <p className="text-xs text-typhoon-muted">
+                  Review uploaded structure &amp; wiring photos from Fabrication/Wiring teams
+                </p>
+              </div>
+              {isInstallVerified && (
+                <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  Verified
+                </span>
+              )}
+            </div>
+
+            {(() => {
+              const job = inquiry?.installationJob;
+              const photos = [
+                ...(job?.structurePhotos || []),
+                ...(job?.wiringPhotos || []),
+                ...(job?.earthingPhotos || []),
+              ];
+              return photos.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {photos.map((url: string, idx: number) => (
+                    <a key={idx} href={url} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden border border-typhoon-border">
+                      <img src={url} alt={`Install proof ${idx + 1}`} className="w-full h-24 object-cover" />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-typhoon-muted">No installation proof photos uploaded yet.</p>
+              );
+            })()}
+
+            <button
+              type="button"
+              onClick={handleVerifyInstallation}
+              disabled={loading || isInstallVerified}
+              className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+            >
+              {isInstallVerified ? '✓ Installation Photos Verified' : 'Verify Installation Images'}
             </button>
           </div>
         )}

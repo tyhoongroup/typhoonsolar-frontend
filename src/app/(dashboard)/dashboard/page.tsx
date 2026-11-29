@@ -792,7 +792,13 @@ export default function DashboardPage() {
     );
   }
 
-  if (user.role === 'PORTAL_USER' || user.role === 'INSTALLATION_TEAM' || user.role === 'SERVICE_TECH') {
+  if (
+    user.role === 'PORTAL_USER' ||
+    user.role === 'INSTALLATION_TEAM' ||
+    user.role === 'FABRICATION_TEAM' ||
+    user.role === 'WIRING_TEAM' ||
+    user.role === 'SERVICE_TECH'
+  ) {
     return <OtherRoleDashboards user={user} />;
   }
 
@@ -971,71 +977,137 @@ export default function DashboardPage() {
   );
 }
 
-// Support for other roles if they open Dashboard
+// Support for other roles if they open Dashboard (works on both Desktop & Mobile)
 function OtherRoleDashboards({ user }: { user: any }) {
   const router = useRouter();
   if (user.role === 'PORTAL_USER') {
     return (
-      <div className="lg:hidden">
-        <Header
-          role="PORTAL_USER"
-          initials="PU"
-          roleTitle="My Solar Project"
-          subtitle="Progress, documents and payments"
-        />
+      <div className="space-y-4">
+        <div className="lg:hidden">
+          <Header
+            role="PORTAL_USER"
+            initials="PU"
+            roleTitle="My Solar Project"
+            subtitle="Progress, documents and payments"
+          />
+        </div>
+        <div className="hidden lg:flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Portal Overview</h1>
+            <p className="text-xs text-typhoon-muted">Manage DISCOM SR numbers, meter files, and PM Surya Ghar subsidies.</p>
+          </div>
+          <button
+            onClick={() => router.push('/portal')}
+            className="px-4 py-2.5 rounded-xl bg-typhoon-navy text-white text-xs font-bold"
+          >
+            Open Portal Queue
+          </button>
+        </div>
         <SummaryTiles
           role="PORTAL_USER"
           tiles={[
-            { icon: <Sun className="w-4 h-4" />, value: '3/6', label: 'Stages done' },
-            { icon: <FileText className="w-4 h-4" />, value: '2', label: 'Documents ready' },
+            { icon: <Sun className="w-4 h-4" />, value: 'Portal', label: 'DISCOM & SR Queue' },
+            { icon: <FileText className="w-4 h-4" />, value: 'Meter', label: 'Subsidy & Files' },
           ]}
         />
         <PriorityCard
           role="PORTAL_USER"
           icon={<Sun className="w-4 h-4" />}
-          title="Site visit · F-1024"
-          subtitle="Typhoon team · arriving 11 AM"
-          badgeText="Today"
+          title="Portal Applications Queue"
+          subtitle="Docs uploaded, SR No, Meter & Subsidy tracking"
+          badgeText="Open"
           onClick={() => router.push('/portal')}
-        />
-        <UpNextList
-          role="PORTAL_USER"
-          items={[
-            {
-              id: '1',
-              icon: <CheckSquare className="w-4 h-4" />,
-              title: 'Survey',
-              subtitle: 'Completed · 12 Nov',
-              badgeText: 'Done',
-              badgeType: 'bg',
-              onClick: () => router.push('/portal'),
-            },
-            {
-              id: '2',
-              icon: <FileText className="w-4 h-4" />,
-              title: 'Quotation',
-              subtitle: '6 kW · Review and accept',
-              badgeText: 'Action',
-              badgeType: 'bn',
-              onClick: () => router.push('/portal'),
-            },
-            {
-              id: '3',
-              icon: <Wrench className="w-4 h-4" />,
-              title: 'Installation',
-              subtitle: 'Scheduled · 20 Nov',
-              badgeText: 'Soon',
-              badgeType: 'bn',
-              onClick: () => router.push('/portal'),
-            },
-          ]}
         />
         <MainButton
           role="PORTAL_USER"
           icon={<Wallet className="w-4 h-4" />}
           onClick={() => router.push('/portal')}
         >
-          View project
+          Open Portal Projects
+        </MainButton>
+      </div>
+    );
+  }
+
+  if (user.role === 'FABRICATION_TEAM') {
+    return (
+      <div className="space-y-4">
+        <div className="lg:hidden">
+          <Header
+            role="FABRICATION_TEAM"
+            initials="FB"
+            roleTitle="Fabrication Team"
+            subtitle="Structure & mounting installation"
+          />
+        </div>
+        <div className="hidden lg:flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Fabrication Jobs</h1>
+            <p className="text-xs text-typhoon-muted">Mark arrived at location, upload structure proofs, and mark work done.</p>
+          </div>
+          <button
+            onClick={() => router.push('/fabrication')}
+            className="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold"
+          >
+            Open Fabrication Queue
+          </button>
+        </div>
+        <PriorityCard
+          role="FABRICATION_TEAM"
+          icon={<Wrench className="w-4 h-4" />}
+          title="Fabrication Installation Queue"
+          subtitle="Mark arrived, upload structure photos & complete"
+          badgeText="Jobs"
+          onClick={() => router.push('/fabrication')}
+        />
+        <MainButton
+          role="FABRICATION_TEAM"
+          icon={<Wrench className="w-4 h-4" />}
+          onClick={() => router.push('/fabrication')}
+        >
+          Open Fabrication Jobs
+        </MainButton>
+      </div>
+    );
+  }
+
+  if (user.role === 'WIRING_TEAM') {
+    return (
+      <div className="space-y-4">
+        <div className="lg:hidden">
+          <Header
+            role="WIRING_TEAM"
+            initials="WR"
+            roleTitle="Wiring Team"
+            subtitle="Panels, inverter, ACDB/DCDB & earthing"
+          />
+        </div>
+        <div className="hidden lg:flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Wiring Jobs</h1>
+            <p className="text-xs text-typhoon-muted">Mark arrived at location, upload wiring/earthing proofs, and mark work done.</p>
+          </div>
+          <button
+            onClick={() => router.push('/wiring')}
+            className="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold"
+          >
+            Open Wiring Queue
+          </button>
+        </div>
+        <PriorityCard
+          role="WIRING_TEAM"
+          icon={<Wrench className="w-4 h-4" />}
+          title="Wiring Installation Queue"
+          subtitle="Mark arrived, enter serials, upload proofs & complete"
+          badgeText="Jobs"
+          onClick={() => router.push('/wiring')}
+        />
+        <MainButton
+          role="WIRING_TEAM"
+          icon={<Wrench className="w-4 h-4" />}
+          onClick={() => router.push('/wiring')}
+        >
+          Open Wiring Jobs
         </MainButton>
       </div>
     );
@@ -1043,59 +1115,22 @@ function OtherRoleDashboards({ user }: { user: any }) {
 
   if (user.role === 'INSTALLATION_TEAM') {
     return (
-      <div className="lg:hidden">
-        <Header
-          role="INSTALLATION_TEAM"
-          initials="IT"
-          roleTitle="Install Team"
-          subtitle="Installation and commissioning"
-        />
-        <SummaryTiles
-          role="INSTALLATION_TEAM"
-          tiles={[
-            { icon: <Wrench className="w-4 h-4" />, value: '2', label: 'Installs today' },
-            { icon: <CheckSquare className="w-4 h-4" />, value: '3', label: 'Checklists open' },
-          ]}
-        />
+      <div className="space-y-4">
+        <div className="lg:hidden">
+          <Header
+            role="INSTALLATION_TEAM"
+            initials="IT"
+            roleTitle="Install Team"
+            subtitle="Installation and commissioning"
+          />
+        </div>
         <PriorityCard
           role="INSTALLATION_TEAM"
           icon={<Wrench className="w-4 h-4" />}
-          title="Installation · F-1024"
-          subtitle="Ramesh Patel · Vadodara · 6 kW"
-          badgeText="Today"
+          title="Installation Queue"
+          subtitle="View active rooftop installation jobs"
+          badgeText="Jobs"
           onClick={() => router.push('/installation')}
-        />
-        <UpNextList
-          role="INSTALLATION_TEAM"
-          items={[
-            {
-              id: '1',
-              icon: <Wrench className="w-4 h-4" />,
-              title: 'F-1024 · Ramesh Patel',
-              subtitle: '6 kW · Vadodara · Mount panels',
-              badgeText: 'Urgent',
-              badgeType: 'urgent',
-              onClick: () => router.push('/installation'),
-            },
-            {
-              id: '2',
-              icon: <CheckSquare className="w-4 h-4" />,
-              title: 'F-1026 · Test User',
-              subtitle: '7 kW · Vadodara · Safety check',
-              badgeText: 'New',
-              badgeType: 'bn',
-              onClick: () => router.push('/installation'),
-            },
-            {
-              id: '3',
-              icon: <CheckSquare className="w-4 h-4" />,
-              title: 'F-1025 · Qureshi Mohammed Zahid',
-              subtitle: '6 kW · Vadodara · Commissioning',
-              badgeText: 'New',
-              badgeType: 'bn',
-              onClick: () => router.push('/installation'),
-            },
-          ]}
         />
         <MainButton
           role="INSTALLATION_TEAM"
@@ -1110,53 +1145,41 @@ function OtherRoleDashboards({ user }: { user: any }) {
 
   if (user.role === 'SERVICE_TECH') {
     return (
-      <div className="lg:hidden">
-        <Header
-          role="SERVICE_TECH"
-          initials="ST"
-          roleTitle="Service technician"
-          subtitle="Warranty, cleaning and maintenance"
-        />
-        <SummaryTiles
-          tiles={[
-            { icon: <AlertTriangle className="w-4 h-4 text-[#facc15]" />, value: '3', label: 'Open tickets' },
-            { icon: <CheckCircle2 className="w-4 h-4 text-[#facc15]" />, value: '2', label: 'Cleaning visits' },
-          ]}
-        />
+      <div className="space-y-4">
+        <div className="lg:hidden">
+          <Header
+            role="SERVICE_TECH"
+            initials="ST"
+            roleTitle="Service technician"
+            subtitle="Warranty, cleaning and maintenance"
+          />
+        </div>
+        <div className="hidden lg:flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Service &amp; Maintenance</h1>
+            <p className="text-xs text-typhoon-muted">Log site visits, add problem descriptions &amp; costs, and upload repair proofs.</p>
+          </div>
+          <button
+            onClick={() => router.push('/service')}
+            className="px-4 py-2.5 rounded-xl bg-typhoon-navy text-white text-xs font-bold"
+          >
+            Open Service Tickets
+          </button>
+        </div>
         <PriorityCard
           role="SERVICE_TECH"
           icon={<AlertTriangle className="w-5 h-5 text-[#facc15]" />}
-          title="Warranty ticket · T-204"
-          subtitle="Inverter problem · visit today"
-          badgeText="Urgent"
-          onClick={() => router.push('/dashboard')}
-        />
-        <UpNextList
-          items={[
-            {
-              id: '1',
-              icon: <Camera className="w-4 h-4" />,
-              title: 'Inverter warranty · T-204',
-              subtitle: 'Upload photos',
-              badgeText: 'Urgent',
-              badgeType: 'due',
-            },
-            {
-              id: '2',
-              icon: <Clock className="w-4 h-4" />,
-              title: 'Solar cleaning · F-1010',
-              subtitle: 'Scheduled tomorrow',
-              badgeText: 'Next',
-              badgeType: 'active',
-            },
-          ]}
+          title="Active Service Tickets"
+          subtitle="Inspect breakdown tickets, log visit & upload proof"
+          badgeText="Open"
+          onClick={() => router.push('/service')}
         />
         <MainButton
           role="SERVICE_TECH"
           icon={<Plus className="w-4 h-4" />}
-          onClick={() => router.push('/dashboard')}
+          onClick={() => router.push('/service')}
         >
-          + New service ticket
+          Open Service Tickets
         </MainButton>
       </div>
     );
