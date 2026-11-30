@@ -62,10 +62,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       <div className="bg-white rounded-[32px] max-w-sm w-full p-6 shadow-2xl border border-typhoon-border relative overflow-hidden">
         {/* Top Decorative Role Band */}
         <div
-          style={{ backgroundColor: theme.hex.headerBg }}
-          className="h-20 -mx-6 -mt-6 p-4 flex items-center justify-between text-white relative"
+          style={{
+            background: theme.hex.navGradient || theme.hex.cardDarkGradient || theme.hex.cardDarkBg,
+          }}
+          className="h-24 -mx-6 -mt-6 px-5 pt-4 pb-8 flex items-start justify-between text-white relative"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pt-1">
             <span
               style={{ color: theme.hex.accentBg }}
               className="text-[10px] font-bold tracking-widest uppercase"
@@ -74,20 +76,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </span>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
+            aria-label="Close profile modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* User Avatar Circle */}
-        <div className="text-center -mt-10 relative z-10">
+        <div className="text-center -mt-11 relative z-10">
           <div
             style={{
-              backgroundColor: theme.hex.headerBg,
-              borderColor: theme.hex.accentBg,
-              color: theme.hex.accentBg,
+              background: theme.hex.accentGradient || theme.hex.accentBg,
+              borderColor: '#FFFFFF',
+              color: theme.hex.accentTextColor,
             }}
             className="w-20 h-20 rounded-full mx-auto flex items-center justify-center font-serif text-2xl font-bold shadow-lg border-4"
           >
@@ -95,23 +99,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
 
           <h3 className="text-xl font-serif font-bold text-typhoon-navy mt-3 tracking-tight">
-            {user.fullName || 'Staff User'}
+            {user?.fullName || 'Staff User'}
           </h3>
 
-          <div className="mt-1">
+          <div className="mt-1.5">
             <span
               style={{
                 backgroundColor: theme.hex.lightBg,
-                color: theme.hex.lightText,
-                borderColor: theme.hex.lightBorder,
+                color: theme.hex.cardDarkBg || theme.hex.lightText,
+                borderColor: theme.hex.headerBorder || theme.hex.lightBorder,
               }}
-              className="inline-block px-3 py-0.5 rounded-full text-xs font-bold border"
+              className="inline-block px-3.5 py-0.5 rounded-full text-xs font-bold border"
             >
               {theme.roleName}
             </span>
           </div>
 
-          {user.phone && (
+          {user?.phone && (
             <div className="flex items-center justify-center gap-1.5 text-xs text-typhoon-muted font-medium mt-2">
               <Phone className="w-3.5 h-3.5" />
               <span>+91 {user.phone.replace(/\D/g, '')}</span>

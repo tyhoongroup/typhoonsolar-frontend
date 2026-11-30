@@ -26,11 +26,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSignOut,
 }) => {
   const theme = getRoleTheme(roleName);
-  const brandNavy = '#0E2038';
-  const brandGold = '#F5A623';
+  const navBg = theme.hex.navGradient || theme.hex.navBg || theme.hex.cardDarkBg || '#0E2038';
+  const accentBg = theme.hex.accentBg || '#F5A623';
+  const accentText = theme.hex.accentTextColor || '#0E2038';
 
   const renderIcon = (name: string, isActive: boolean) => {
-    const cls = `w-4 h-4 ${isActive ? 'text-[#0E2038]' : 'text-white/70'}`;
+    const cls = `w-4 h-4 shrink-0 ${isActive ? '' : 'text-white/70'}`;
     switch (name) {
       case 'dashboard':
       case 'inquiries':
@@ -40,6 +41,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       case 'portal':
         return <FileText className={cls} />;
       case 'material':
+      case 'stock':
         return <Package className={cls} />;
       case 'install':
       case 'service':
@@ -54,25 +56,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       style={{
-        backgroundColor: brandNavy,
+        background: navBg,
       }}
       className="w-[240px] flex flex-col justify-between h-screen fixed left-0 top-0 text-white z-40 border-r border-white/10"
     >
       {/* Brand Header */}
       <div>
-        <div className="p-6 border-b border-white/10 flex items-center justify-between">
+        <div className="p-5 border-b border-white/10 flex items-center justify-between gap-2">
           <img
             src="/images/typhoon-logo-white.png"
             alt="Typhoon Solar"
-            className="h-8 w-auto object-contain"
+            className="h-8 w-auto object-contain shrink-0"
           />
           <span
             style={{
-              backgroundColor: 'rgba(245, 166, 35, 0.15)',
-              color: brandGold,
-              borderColor: 'rgba(245, 166, 35, 0.3)',
+              backgroundColor: 'rgba(255, 255, 255, 0.12)',
+              color: accentBg,
+              borderColor: 'rgba(255, 255, 255, 0.22)',
             }}
-            className="text-[10px] uppercase font-medium px-2 py-0.5 rounded-full border"
+            className="text-[10px] uppercase font-semibold px-2.5 py-0.5 rounded-full border truncate"
           >
             {theme.roleName}
           </span>
@@ -89,20 +91,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 style={
                   isActive
                     ? {
-                        backgroundColor: brandGold,
-                        color: '#0E2038',
-                        boxShadow: '0 4px 14px rgba(245, 166, 35, 0.35)',
+                        background: theme.hex.accentGradient || accentBg,
+                        color: accentText,
+                        boxShadow: theme.hex.accentShadow || '0 4px 14px rgba(0, 0, 0, 0.25)',
                       }
                     : undefined
                 }
                 className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   isActive
-                    ? 'font-medium'
-                    : 'text-white/70 hover:bg-white/10 hover:text-white'
+                    ? 'font-semibold'
+                    : 'text-white/75 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 {renderIcon(item.iconName, isActive)}
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
               </button>
             );
           })}

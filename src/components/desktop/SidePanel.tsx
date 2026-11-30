@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Clock, Phone, AlertCircle, MessageSquare, ChevronRight, User } from 'lucide-react';
+import { useCurrentUser } from '@/lib/use-current-user';
 
 export interface PriorityTask {
   title: string;
@@ -38,6 +39,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onFollowupClick,
   onMemberClick,
 }) => {
+  const { theme } = useCurrentUser();
   const handleClick = (id: string) => {
     if (onFollowupClick) onFollowupClick(id);
     else if (onMemberClick) onMemberClick(id);
@@ -45,24 +47,36 @@ export const SidePanel: React.FC<SidePanelProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 1. Navy Priority Card (Matches Web layout guide) */}
+      {/* 1. Role-Themed Priority Card */}
       {priorityTask && (
         <div
           onClick={priorityTask.onClick}
-          className="bg-typhoon-navy text-white rounded-2xl p-5 shadow-soft cursor-pointer hover:bg-typhoon-navy-light transition-all group"
+          style={{
+            background: theme.hex.cardDarkGradient || theme.hex.cardDarkBg || '#0E2038',
+          }}
+          className="text-white rounded-2xl p-5 shadow-soft cursor-pointer hover:opacity-95 transition-all group"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-bold tracking-widest text-typhoon-gold uppercase">
+            <span
+              style={{ color: theme.hex.accentBg }}
+              className="text-[10px] font-bold tracking-widest uppercase"
+            >
               PRIORITY
             </span>
-            <span className="bg-typhoon-gold text-typhoon-navy text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+            <span
+              style={{
+                backgroundColor: theme.hex.accentBg,
+                color: theme.hex.accentTextColor,
+              }}
+              className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+            >
               {priorityTask.badgeText}
             </span>
           </div>
-          <h3 className="text-sm font-bold text-white tracking-tight group-hover:text-typhoon-gold transition-colors">
+          <h3 className="text-sm font-bold text-white tracking-tight transition-colors">
             {priorityTask.title}
           </h3>
-          <p className="text-xs text-white/70 mt-1 leading-relaxed">
+          <p className="text-xs text-white/75 mt-1 leading-relaxed">
             {priorityTask.subtitle}
           </p>
         </div>

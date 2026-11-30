@@ -345,7 +345,19 @@ export default function DashboardLayout({
   const theme = getRoleTheme(user?.role);
 
   return (
-    <div className="min-h-screen bg-typhoon-sand w-full overflow-x-hidden">
+    <div
+      style={
+        {
+          backgroundColor: theme.hex.lightBg,
+          '--role-light-bg': theme.hex.lightBg,
+          '--role-dark-bg': theme.hex.cardDarkBg || '#0E2038',
+          '--role-accent': theme.hex.accentBg,
+          '--role-accent-text': theme.hex.accentTextColor,
+          '--role-border': theme.hex.headerBorder || theme.hex.lightBorder,
+        } as React.CSSProperties
+      }
+      className="min-h-screen w-full overflow-x-hidden"
+    >
       {/* 1. DESKTOP VIEW (Screens >= 1024px) */}
       <div className="hidden lg:flex min-h-screen w-full">
         <Sidebar
@@ -356,7 +368,10 @@ export default function DashboardLayout({
           onSignOut={handleSignOut}
         />
 
-        <div className="flex-1 ml-[240px] min-w-0 flex flex-col min-h-screen">
+        <div
+          style={{ backgroundColor: theme.hex.lightBg }}
+          className="flex-1 ml-[240px] min-w-0 flex flex-col min-h-screen"
+        >
           <TopBar
             roleName={user.role}
             userName={user.fullName}
@@ -364,7 +379,7 @@ export default function DashboardLayout({
             onSearchChange={setSearchQuery}
             onBellClick={() => setIsNotifOpen(true)}
           />
-          <main className="p-8 max-w-[1280px] w-full mx-auto flex-1">
+          <main className="desktop-main p-6 xl:p-8 max-w-[1360px] w-full mx-auto flex-1">
             {children}
           </main>
         </div>

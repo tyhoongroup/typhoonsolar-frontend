@@ -28,7 +28,13 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <div className="h-16 bg-white border-b border-typhoon-border px-4 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+      <div
+        style={{
+          borderTop: `3px solid ${aColor}`,
+          borderBottomColor: theme.hex.headerBorder,
+        }}
+        className="h-16 bg-white border-b px-4 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-2xs"
+      >
         {/* Left Search Bar */}
         <div className="relative w-full max-w-xs lg:max-w-sm">
           <Search className="w-4 h-4 text-typhoon-muted absolute left-3 top-1/2 -translate-y-1/2" />
@@ -37,7 +43,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search customer name, phone, or Follow-up ID..."
-            className="w-full pl-9 pr-4 py-2 bg-typhoon-sand rounded-xl text-xs text-typhoon-navy placeholder:text-typhoon-muted border border-transparent focus:border-typhoon-gold focus:outline-none transition-all font-sans"
+            style={{
+              backgroundColor: theme.hex.lightBg,
+            }}
+            className="w-full pl-9 pr-4 py-2 rounded-xl text-xs text-typhoon-navy placeholder:text-typhoon-muted border border-typhoon-border/60 focus:border-typhoon-gold focus:outline-none transition-all font-sans"
           />
         </div>
 
@@ -47,30 +56,37 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           <button
             onClick={onBellClick}
-            className="w-9 h-9 rounded-full bg-typhoon-sand hover:bg-typhoon-sand-dark flex items-center justify-center text-typhoon-navy transition-colors cursor-pointer"
+            style={{
+              backgroundColor: theme.hex.lightBg,
+              color: theme.hex.cardDarkBg,
+            }}
+            className="w-9 h-9 rounded-full hover:opacity-85 flex items-center justify-center transition-all cursor-pointer border border-typhoon-border/60"
           >
             <Bell className="w-4 h-4" />
           </button>
 
           <button
             onClick={() => setIsProfileOpen(true)}
-            className="flex items-center gap-3 pl-2 border-l border-typhoon-border hover:opacity-85 transition cursor-pointer text-left"
+            className="flex items-center gap-3 pl-3 border-l border-typhoon-border hover:opacity-85 transition cursor-pointer text-left"
             title="Click for Profile & Logout"
           >
             <div
               style={{
-                backgroundColor: aColor,
+                background: theme.hex.accentGradient || aColor,
                 color: onColor,
               }}
-              className="w-8 h-8 rounded-full font-medium text-xs flex items-center justify-center shadow-xs"
+              className="w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shadow-xs"
             >
               {userName.slice(0, 2).toUpperCase()}
             </div>
             <div>
-              <span className="text-xs font-medium text-typhoon-navy block leading-tight font-sans">
+              <span className="text-xs font-semibold text-typhoon-navy block leading-tight font-sans">
                 {userName}
               </span>
-              <span className="text-[10px] text-typhoon-muted block">
+              <span
+                style={{ color: theme.hex.cardDarkBg }}
+                className="text-[10px] font-medium opacity-75 block"
+              >
                 {theme.roleName}
               </span>
             </div>

@@ -69,3 +69,22 @@ b, strong, .font-bold {
   background: #F5A623;
 }
 
+/* Desktop Web Layout Guide Enhancements (lg: >= 1024px only; mobile untouched) */
+@media (min-width: 1024px) {
+  .desktop-main > div.min-h-screen {
+    min-height: auto !important;
+    background-color: transparent !important;
+    padding-bottom: 1.5rem !important;
+  }
+
+  .desktop-main .max-w-md {
+    max-width: 960px !important;
+  }
+
+  .desktop-main .rounded-b-\[32px\],
+  .desktop-main .rounded-b-\[34px\],
+  .desktop-main .rounded-b-\[36px\] {
+    border-radius: 24px !important;
+  }
+}
+

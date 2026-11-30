@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
+import { useCurrentUser } from '@/lib/use-current-user';
 
 export interface DataRowItem {
   id: string;
@@ -27,6 +28,8 @@ export const DataTable: React.FC<DataTableProps> = ({
   items,
   onRowClick,
 }) => {
+  const { theme } = useCurrentUser();
+
   return (
     <div className="bg-white rounded-2xl border border-typhoon-border shadow-soft p-5">
       {/* Filter Chips Bar */}
@@ -37,10 +40,19 @@ export const DataTable: React.FC<DataTableProps> = ({
             <button
               key={chip.id}
               onClick={() => onChipSelect(chip.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+              style={
                 isActive
-                  ? 'bg-typhoon-navy text-white shadow-soft'
-                  : 'bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy'
+                  ? {
+                      backgroundColor: theme.hex.cardDarkBg || '#0E2038',
+                      color: '#FFFFFF',
+                    }
+                  : {
+                      backgroundColor: theme.hex.lightBg,
+                      color: theme.hex.cardDarkBg || '#0E2038',
+                    }
+              }
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                isActive ? 'shadow-soft' : 'hover:opacity-85'
               }`}
             >
               {chip.label}
