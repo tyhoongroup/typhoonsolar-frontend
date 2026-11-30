@@ -686,7 +686,17 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                         </div>
                         <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 self-start sm:self-auto inline-flex items-center gap-1">
                           <ShieldCheck className="w-3.5 h-3.5" />
-                          <span>4 of 4 Proofs Verified</span>
+                          <span>
+                            {(() => {
+                              const j = inquiry?.installationJob;
+                              const count =
+                                (j?.structurePhotos?.length || 0) +
+                                (j?.wiringPhotos?.length || 0) +
+                                (j?.earthingPhotos?.length || 0) +
+                                (j?.inverterPhotos?.length || 0);
+                              return `${count} Proof Photo${count === 1 ? '' : 's'} Uploaded`;
+                            })()}
+                          </span>
                         </span>
                       </div>
 
@@ -699,15 +709,15 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                               Inverter Serial:
                             </span>
                             <span className="text-xs font-mono bg-white px-2 py-0.5 rounded border border-typhoon-border text-typhoon-navy font-medium">
-                              {inquiry?.installationJob?.installedInverterSerial || 'GW-6.0K-2026-99281'}
+                              {inquiry?.installationJob?.installedInverterSerial || 'Pending Serial'}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 text-xs text-typhoon-muted">
                             <span>Panel Barcodes:</span>
                             <span className="font-medium text-typhoon-navy">
                               {Array.isArray(inquiry?.installationJob?.installedPanelSerials) && inquiry.installationJob.installedPanelSerials.length > 0
-                                ? `${inquiry.installationJob.installedPanelSerials.length} Panels Verified`
-                                : '12x 550W DCR Modules (550W-TYP-001 to 012)'}
+                                ? `${inquiry.installationJob.installedPanelSerials.length} Panels (${inquiry.installationJob.installedPanelSerials.slice(0, 3).join(', ')}${inquiry.installationJob.installedPanelSerials.length > 3 ? '...' : ''})`
+                                : 'Pending Panel Serials'}
                             </span>
                           </div>
                         </div>
@@ -715,106 +725,105 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
                           <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                            <span>Elevated HDG 80µ</span>
+                            <span>Structure: {inquiry?.installationJob?.structureDone ? 'Done' : 'Pending'}</span>
                           </div>
                           <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                            <span>12x Panels Clamped</span>
+                            <span>Panels: {inquiry?.installationJob?.panelsMounted ? 'Mounted' : 'Pending'}</span>
                           </div>
                           <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                            <span>AC/DC Wiring Tested</span>
+                            <span>Wiring: {inquiry?.installationJob?.wiringDone ? 'Done' : 'Pending'}</span>
                           </div>
                           <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                            <span>Dual Earthing & LA OK</span>
+                            <span>Earthing: {inquiry?.installationJob?.earthingSystemCheck ? 'OK' : 'Pending'}</span>
                           </div>
                         </div>
                       </div>
 
-                      {/* 4-Angle Verified Project Proof Photos */}
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-medium text-typhoon-navy block">
-                            Rooftop Installation Photos of Proof:
-                          </span>
-                          <span className="text-[11px] text-typhoon-muted">
-                            Tap any photo to zoom & inspect
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                          {[
-                            {
-                              id: 'p1',
-                              title: '1. Elevated Structure',
-                              subtitle: 'HDG 4-leg on terrace',
-                              desc: 'Hot-dip galvanized elevated structure with chemical anchor fasteners on RCC roof slab. 80-micron zinc coating verified.',
-                              tag: 'Angle 1 · Structure',
-                              bgGradient: 'from-amber-500/20 to-orange-500/20',
-                              icon: Wrench,
-                            },
-                            {
-                              id: 'p2',
-                              title: '2. Solar Panel Array',
-                              subtitle: '12x 550W Mono-PERC',
-                              desc: '12 Tier-1 ALMM mono-PERC DCR solar modules mounted with stainless steel mid/end clamps and tilt angle verified at 22°.',
-                              tag: 'Angle 2 · Array',
-                              bgGradient: 'from-sky-500/20 to-blue-500/20',
-                              icon: Zap,
-                            },
-                            {
-                              id: 'p3',
-                              title: '3. Inverter & Wiring',
-                              subtitle: 'Growatt 6.0 kW Dual MPPT',
-                              desc: 'Grid-tie dual MPPT inverter with IP65 ACDB, DCDB, DC isolator switch, and surge protection devices (SPD) live testing OK.',
-                              tag: 'Angle 3 · Wiring',
-                              bgGradient: 'from-emerald-500/20 to-teal-500/20',
-                              icon: ShieldCheck,
-                            },
-                            {
-                              id: 'p4',
-                              title: '4. Chemical Earthing & LA',
-                              subtitle: 'Dual electrode + LA',
-                              desc: '3x copper-bonded chemical earthing electrodes and pure copper lightning arrester with test link chamber. Resistance < 2 ohms.',
-                              tag: 'Angle 4 · Earthing',
-                              bgGradient: 'from-purple-500/20 to-indigo-500/20',
-                              icon: CheckCircle2,
-                            },
-                          ].map((photo) => {
-                            const PhotoIcon = photo.icon;
-                            return (
-                              <div
-                                key={photo.id}
-                                onClick={() => setSelectedProofPhoto(photo)}
-                                className="group relative rounded-xl border border-typhoon-border overflow-hidden bg-white hover:border-typhoon-gold hover:shadow-soft transition-all cursor-pointer flex flex-col"
-                              >
-                                <div className={`h-28 bg-gradient-to-br ${photo.bgGradient} flex flex-col items-center justify-center p-3 relative overflow-hidden`}>
-                                  <div className="w-10 h-10 rounded-full bg-white/85 shadow-xs flex items-center justify-center text-typhoon-navy group-hover:scale-110 transition-transform">
-                                    <PhotoIcon className="w-5 h-5 text-typhoon-navy" />
-                                  </div>
-                                  <span className="absolute top-2 left-2 text-[9px] font-medium bg-black/60 text-white px-1.5 py-0.5 rounded backdrop-blur-xs">
-                                    {photo.tag}
-                                  </span>
-                                  <span className="absolute bottom-2 right-2 text-[9px] font-medium text-typhoon-navy bg-white/90 px-1.5 py-0.5 rounded shadow-2xs flex items-center gap-1 group-hover:bg-typhoon-navy group-hover:text-white transition">
-                                    <Eye className="w-3 h-3" />
-                                    <span>Inspect</span>
-                                  </span>
-                                </div>
-                                <div className="p-2.5 bg-white flex-1 flex flex-col justify-between">
-                                  <div>
-                                    <p className="text-xs font-medium text-typhoon-navy truncate">{photo.title}</p>
-                                    <p className="text-[10px] text-typhoon-muted truncate">{photo.subtitle}</p>
-                                  </div>
-                                  <span className="text-[9px] text-emerald-700 font-medium mt-1.5 flex items-center gap-1">
-                                    <CheckCircle2 className="w-3 h-3" />
-                                    <span>Verified Proof Attached</span>
-                                  </span>
-                                </div>
+                      {/* Real Uploaded Rooftop Installation Proof Photos */}
+                      {(() => {
+                        const j = inquiry?.installationJob;
+                        const realPhotos: Array<{ url: string; label: string; category: string }> = [
+                          ...(j?.structurePhotos || []).map((url: string, i: number) => ({
+                            url,
+                            label: `Structure Photo ${i + 1}`,
+                            category: 'Fabrication',
+                          })),
+                          ...(j?.wiringPhotos || []).map((url: string, i: number) => ({
+                            url,
+                            label: `Wiring Photo ${i + 1}`,
+                            category: 'Wiring',
+                          })),
+                          ...(j?.earthingPhotos || []).map((url: string, i: number) => ({
+                            url,
+                            label: `Earthing Photo ${i + 1}`,
+                            category: 'Earthing',
+                          })),
+                          ...(j?.inverterPhotos || []).map((url: string, i: number) => ({
+                            url,
+                            label: `Inverter Photo ${i + 1}`,
+                            category: 'Inverter',
+                          })),
+                        ];
+
+                        return (
+                          <div>
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-xs font-medium text-typhoon-navy block">
+                                Rooftop Installation Proof Photos ({realPhotos.length}):
+                              </span>
+                              {realPhotos.length > 0 && (
+                                <span className="text-[11px] text-typhoon-muted">
+                                  Tap any photo to inspect
+                                </span>
+                              )}
+                            </div>
+
+                            {realPhotos.length === 0 ? (
+                              <div className="p-4 rounded-xl bg-typhoon-sand/30 border border-dashed border-typhoon-border text-center text-xs text-typhoon-muted">
+                                No installation proof photos uploaded yet.
                               </div>
-                            );
-                          })}
-                        </div>
-                      </div>
+                            ) : (
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                {realPhotos.map((photo, idx) => (
+                                  <div
+                                    key={`${photo.category}-${idx}`}
+                                    onClick={() =>
+                                      setPreviewDoc({
+                                        title: photo.label,
+                                        description: `Uploaded by ${photo.category} Team`,
+                                        docType: photo.category.toUpperCase(),
+                                        filePath: photo.url,
+                                      })
+                                    }
+                                    className="group relative rounded-xl border border-typhoon-border overflow-hidden bg-white hover:border-typhoon-gold hover:shadow-soft transition-all cursor-pointer flex flex-col"
+                                  >
+                                    <div className="h-28 bg-slate-100 relative overflow-hidden">
+                                      <img
+                                        src={photo.url}
+                                        alt={photo.label}
+                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                      />
+                                      <span className="absolute top-2 left-2 text-[9px] font-medium bg-black/65 text-white px-1.5 py-0.5 rounded backdrop-blur-xs">
+                                        {photo.category}
+                                      </span>
+                                      <span className="absolute bottom-2 right-2 text-[9px] font-medium text-typhoon-navy bg-white/90 px-1.5 py-0.5 rounded shadow-2xs flex items-center gap-1">
+                                        <Eye className="w-3 h-3" />
+                                        <span>View</span>
+                                      </span>
+                                    </div>
+                                    <div className="p-2 bg-white">
+                                      <p className="text-[11px] font-medium text-typhoon-navy truncate">{photo.label}</p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* 3B. CEI Net Meter File Submission Card */}
@@ -1065,6 +1074,60 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                             Upload Doc
                           </button>
                         </div>
+
+                        {realDocs.length > 0 && (
+                          <div className="pt-2 border-t border-typhoon-border/60 space-y-1.5">
+                            <p className="text-[11px] font-semibold text-typhoon-navy">
+                              Uploaded Portal &amp; Project Documents ({realDocs.length})
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {realDocs.map((d) => (
+                                <div
+                                  key={`step3-${d.id}`}
+                                  className="p-2.5 rounded-xl bg-white border border-typhoon-border flex items-center justify-between gap-2"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-semibold text-typhoon-navy truncate">
+                                      {d.title || d.docType}
+                                    </p>
+                                    {d.description && (
+                                      <p className="text-[10px] text-typhoon-muted truncate">
+                                        {d.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setPreviewDoc({
+                                          title: d.title || d.docType,
+                                          description: d.description,
+                                          docType: d.docType,
+                                          filePath: d.filePath,
+                                          uploadedAt: d.uploadedAt,
+                                        })
+                                      }
+                                      className="px-2 py-1 rounded-lg bg-typhoon-sand/60 hover:bg-typhoon-sand text-typhoon-navy text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Eye className="w-3 h-3" />
+                                      <span>View</span>
+                                    </button>
+                                    <a
+                                      href={d.filePath}
+                                      download
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-2 py-1 rounded-lg bg-typhoon-sand/60 hover:bg-typhoon-sand text-typhoon-navy text-[10px] font-medium inline-flex items-center gap-1"
+                                    >
+                                      <Download className="w-3 h-3" />
+                                    </a>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap gap-2 pt-2">

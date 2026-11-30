@@ -37,8 +37,8 @@ export default function WiringProjectDetailPage() {
         setProject(data);
         setInverterSerial(
           data?.installationJob?.installedInverterSerial ||
-            data?.materialDispatch?.inverterSerialNo ||
-            '',
+          data?.materialDispatch?.inverterSerialNo ||
+          '',
         );
         const serials =
           data?.installationJob?.installedPanelSerials ||
