@@ -63,8 +63,9 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [isFollowupSaved, setIsFollowupSaved] = useState(false);
 
-  // Section Selector Tab (all, bom, delivery, unload, install)
-  const [activeSection, setActiveSection] = useState<'all' | 'bom' | 'delivery' | 'unload' | 'install'>('all');
+  // Section Selector Tab (bom, delivery, unload, install)
+  const [activeSection, setActiveSection] = useState<'bom' | 'delivery' | 'unload' | 'install'>('bom');
+  const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
 
   // BOM Search Filter & Stock Catalog
   const [bomSearch, setBomSearch] = useState('');
@@ -159,17 +160,61 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
           const data = raw?.data || raw;
           setInquiry(data);
 
+          let bomSaved = false;
+          let callSaved = false;
+          let unloadedDone = false;
+
           if (data?.materialDispatch) {
+            if (Array.isArray(data.materialDispatch.bomItems) && data.materialDispatch.bomItems.length > 0) {
+              bomSaved = true;
+              setIsMaterialPlanned(true);
+            }
             if (data.materialDispatch.scheduledUnloadDate) {
               setDeliveryDate(data.materialDispatch.scheduledUnloadDate.split('T')[0]);
-              setIsFollowupSaved(true);
             }
             if (data.materialDispatch.actualUnloadedDate) {
+              unloadedDone = true;
               setIsUnloaded(true);
+            }
+            if (data.materialDispatch.isInstallVerified) {
+              setIsInstallVerified(true);
             }
             if (data.materialDispatch.unloadPhotos && data.materialDispatch.unloadPhotos.length > 0) {
               setUploadedPhotos(data.materialDispatch.unloadPhotos);
             }
+          }
+
+          const callLog = Array.isArray(data?.followups)
+            ? data.followups.find((f: any) => f.stage === 'MATERIAL_PLANNED' && f.status === 'CALL_DONE')
+            : null;
+          if (callLog) {
+            callSaved = true;
+            setIsFollowupSaved(true);
+            if (callLog.description) setDeliveryNotes(callLog.description);
+          }
+
+          const job = data?.installationJob;
+          const fabUploaded = !!(
+            job?.structureDone ||
+            job?.fabricationCompletedAt ||
+            (Array.isArray(job?.structurePhotos) && job.structurePhotos.length > 0)
+          );
+          const wiringUploaded = !!(
+            job?.wiringDone ||
+            job?.wiringCompletedAt ||
+            (Array.isArray(job?.wiringPhotos) && job.wiringPhotos.length > 0)
+          );
+
+          if (!bomSaved) {
+            setActiveSection('bom');
+          } else if (!callSaved) {
+            setActiveSection('delivery');
+          } else if (!unloadedDone) {
+            setActiveSection('unload');
+          } else if (fabUploaded && wiringUploaded) {
+            setActiveSection('install');
+          } else {
+            setActiveSection('unload');
           }
 
           // Hydrate Staged BOM: prefer saved materialDispatch.bomItems, else salesperson's quotation.bomItems
@@ -289,9 +334,8 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          inquiryId: params.id,
-          inverterSerialNo: 'GROWATT-MIN-6000TL-X',
-          panelSerialNumbers: ['TYP-550-01', 'TYP-550-02'],
+          inquiryId: inquiry?.id || params.id,
+          bomItems: activeCartItems,
           scheduledUnloadDate: new Date(deliveryDate).toISOString(),
           amountDueOnUnload: inquiry?.dealAmount ? Math.round(Number(inquiry.dealAmount) * 0.8) : 160000,
         }),
@@ -302,7 +346,7 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          inquiryId: params.id,
+          inquiryId: inquiry?.id || params.id,
           stage: 'MATERIAL_PLANNED',
           status: 'CALL_DONE',
           description: deliveryNotes,
@@ -311,7 +355,8 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
       });
 
       setIsFollowupSaved(true);
-      toast.success('Customer delivery call remarks & committed date saved to database!');
+      toast.success('Delivery call saved! Step 3 (Unload Proofs) unlocked.');
+      setActiveSection('unload');
     } catch (err: any) {
       toast.error(err.message || 'Error saving delivery details');
     } finally {
@@ -334,8 +379,9 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
         }),
       });
       if (!res.ok) throw new Error('Failed to save Challan/BOM');
-      toast.success('Challan & BOM saved to database!');
+      toast.success('Staged BOM saved! Step 2 (Delivery Call) unlocked.');
       setIsMaterialPlanned(true);
+      setActiveSection('delivery');
     } catch (err: any) {
       toast.error(err?.message || 'Error saving BOM');
     } finally {
@@ -367,10 +413,10 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
       if (!res.ok) throw new Error('Failed to record unload proof');
 
       setIsUnloaded(true);
+      setUploadedPhotos(finalPhotos);
       toast.success(
-        'Material marked UNLOADED in database! Accountant, Fabrication & Wiring teams notified.'
+        'Material marked UNLOADED! Accountant, Fabrication & Wiring teams notified.'
       );
-      router.push(`/projects/${params.id}`);
     } catch (err: any) {
       toast.error(err.message || 'Error marking material unloaded');
     } finally {
@@ -434,6 +480,19 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
   const customerAddress = [inquiry?.address, inquiry?.city].filter(Boolean).join(', ') || 'Gujarat';
   const requestedKw = inquiry?.requestedKw || '6.0';
 
+  const job = inquiry?.installationJob;
+  const isFabUploaded = !!(
+    job?.structureDone ||
+    job?.fabricationCompletedAt ||
+    (Array.isArray(job?.structurePhotos) && job.structurePhotos.length > 0)
+  );
+  const isWiringUploaded = !!(
+    job?.wiringDone ||
+    job?.wiringCompletedAt ||
+    (Array.isArray(job?.wiringPhotos) && job.wiringPhotos.length > 0)
+  );
+  const isInstallReady = isUnloaded && isFabUploaded && isWiringUploaded;
+
   return (
     <div className="min-h-screen bg-typhoon-sand pb-28 font-sans">
       {/* Top Header with Dark Green Card & Real Logo Capsule (Matching Image 2) */}
@@ -486,32 +545,39 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
 
       {/* Main Container */}
       <div className="max-w-4xl mx-auto px-4 -mt-4 space-y-4 relative z-10">
-        {/* Section Navigation Tabs */}
+        {/* Section Navigation Tabs (Sequential Wizard Steps) */}
         <div className="bg-white p-2 rounded-2xl border border-typhoon-border shadow-soft flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth flex-nowrap shrink-0">
           {[
-            { id: 'all', label: 'All Sections' },
-            { id: 'bom', label: '1. Staged BOM' },
-            { id: 'delivery', label: '2. Delivery Call' },
-            { id: 'unload', label: '3. Unload Proofs' },
-            { id: 'install', label: '4. Verify Install' },
+            { id: 'bom', label: '1. Staged BOM', unlocked: true, done: isMaterialPlanned },
+            { id: 'delivery', label: '2. Delivery Call', unlocked: isMaterialPlanned, done: isFollowupSaved },
+            { id: 'unload', label: '3. Unload Proofs', unlocked: isFollowupSaved, done: isUnloaded },
+            ...(isInstallReady
+              ? [{ id: 'install', label: '4. Verify Install', unlocked: true, done: isInstallVerified }]
+              : []),
           ].map((sec) => (
             <button
               key={sec.id}
-              onClick={() => setActiveSection(sec.id as any)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer shrink-0 ${activeSection === sec.id
-                ? 'bg-typhoon-navy text-white shadow-soft'
-                : 'bg-typhoon-sand/40 text-typhoon-navy/80 hover:bg-typhoon-sand border border-typhoon-border/60'
-                }`}
+              type="button"
+              disabled={!sec.unlocked}
+              onClick={() => sec.unlocked && setActiveSection(sec.id as any)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition shrink-0 inline-flex items-center gap-1.5 ${
+                activeSection === sec.id
+                  ? 'bg-typhoon-navy text-white shadow-soft cursor-pointer'
+                  : sec.unlocked
+                  ? 'bg-typhoon-sand/40 text-typhoon-navy/80 hover:bg-typhoon-sand border border-typhoon-border/60 cursor-pointer'
+                  : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+              }`}
             >
-              {sec.label}
+              <span>{sec.label}</span>
+              {sec.done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
             </button>
           ))}
         </div>
 
         {/* ========================================================================= */}
-        {/* SECTION 1: INTERACTIVE STAGED BOM BUILDER (MATCHING IMAGE 2 SHARED BY USER) */}
+        {/* SECTION 1: INTERACTIVE STAGED BOM BUILDER                                 */}
         {/* ========================================================================= */}
-        {(activeSection === 'all' || activeSection === 'bom') && (
+        {activeSection === 'bom' && (
           <div className="space-y-4">
             {/* Search Input */}
             <div className="relative">
@@ -582,9 +648,10 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                               <input
                                 type="number"
                                 min="0"
+                                disabled={isMaterialPlanned}
                                 value={item.unitPrice}
                                 onChange={(e) => handleUpdatePrice(item.id, Number(e.target.value))}
-                                className="w-20 px-2 py-1 rounded-lg border border-typhoon-border bg-[#FAF7F2] text-right text-xs font-semibold text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
+                                className="w-20 px-2 py-1 rounded-lg border border-typhoon-border bg-[#FAF7F2] text-right text-xs font-semibold text-typhoon-navy focus:border-typhoon-gold focus:outline-none disabled:opacity-70 disabled:cursor-not-allowed"
                               />
                             </div>
                           </div>
@@ -611,8 +678,9 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                                 <div className="flex items-center gap-2 bg-[#FAF7F2] border border-typhoon-border rounded-full px-2.5 py-1">
                                   <button
                                     type="button"
+                                    disabled={isMaterialPlanned}
                                     onClick={() => handleUpdateQuantity(item.id, -1)}
-                                    className="w-5 h-5 rounded-full flex items-center justify-center text-typhoon-navy hover:bg-white transition cursor-pointer"
+                                    className="w-5 h-5 rounded-full flex items-center justify-center text-typhoon-navy hover:bg-white transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                   >
                                     <Minus className="w-3 h-3" />
                                   </button>
@@ -621,8 +689,9 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                                   </span>
                                   <button
                                     type="button"
+                                    disabled={isMaterialPlanned}
                                     onClick={() => handleUpdateQuantity(item.id, 1)}
-                                    className="w-5 h-5 rounded-full flex items-center justify-center text-typhoon-navy hover:bg-white transition cursor-pointer"
+                                    className="w-5 h-5 rounded-full flex items-center justify-center text-typhoon-navy hover:bg-white transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                   >
                                     <Plus className="w-3 h-3" />
                                   </button>
@@ -640,8 +709,9 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                             ) : (
                               <button
                                 type="button"
+                                disabled={isMaterialPlanned}
                                 onClick={() => handleSetInitialQty(item.id, 1)}
-                                className="bg-[#84CC16] hover:bg-[#65A30D] text-[#1E3A1A] text-xs font-medium px-3.5 py-1.5 rounded-full transition cursor-pointer flex items-center gap-1 shadow-xs"
+                                className="bg-[#84CC16] hover:bg-[#65A30D] text-[#1E3A1A] text-xs font-medium px-3.5 py-1.5 rounded-full transition cursor-pointer flex items-center gap-1 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                                 <span>Add to BOM</span>
@@ -681,14 +751,16 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                       <span className="text-xs font-medium text-typhoon-navy">
                         Rs {(cItem.unitPrice * cItem.quantity).toLocaleString('en-IN')}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateQuantity(cItem.id, -cItem.quantity)}
-                        className="text-rose-500 hover:text-rose-700 transition cursor-pointer p-1"
-                        title="Remove item"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {!isMaterialPlanned && (
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateQuantity(cItem.id, -cItem.quantity)}
+                          className="text-rose-500 hover:text-rose-700 transition cursor-pointer p-1"
+                          title="Remove item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -715,10 +787,15 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                 <button
                   type="button"
                   onClick={handleSaveBOM}
-                  className="px-3 py-2.5 bg-[#84CC16] hover:bg-[#65A30D] text-[#1E3A1A] rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer shadow-soft"
+                  disabled={loading || isMaterialPlanned}
+                  className={`px-3 py-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition ${
+                    isMaterialPlanned
+                      ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                      : 'bg-[#84CC16] hover:bg-[#65A30D] text-[#1E3A1A] cursor-pointer shadow-soft'
+                  }`}
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Save Staged BOM</span>
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isMaterialPlanned ? 'Staged BOM Saved' : 'Save Staged BOM'}</span>
                 </button>
               </div>
             </div>
@@ -728,7 +805,7 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
         {/* ========================================================================= */}
         {/* SECTION 2: CUSTOMER DELIVERY CALL & REMARKS                                */}
         {/* ========================================================================= */}
-        {(activeSection === 'all' || activeSection === 'delivery') && (
+        {activeSection === 'delivery' && (
           <div className="bg-white rounded-2xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -757,8 +834,9 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                   <input
                     type="date"
                     value={deliveryDate}
+                    disabled={isFollowupSaved}
                     onChange={(e) => setDeliveryDate(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 bg-[#FAF7F2] rounded-xl text-xs font-medium text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none"
+                    className="w-full pl-9 pr-3 py-2.5 bg-[#FAF7F2] rounded-xl text-xs font-medium text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none disabled:opacity-70 disabled:cursor-not-allowed"
                     required
                   />
                 </div>
@@ -770,21 +848,32 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                 </label>
                 <textarea
                   value={deliveryNotes}
+                  disabled={isFollowupSaved}
                   onChange={(e) => setDeliveryNotes(e.target.value)}
                   placeholder="e.g. Spoke with customer. Confirmed morning delivery. Customer requested delivery truck arrival before 11 AM."
                   rows={3}
-                  className="w-full p-3 bg-[#FAF7F2] rounded-xl text-xs font-medium text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none leading-relaxed"
+                  className="w-full p-3 bg-[#FAF7F2] rounded-xl text-xs font-medium text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none leading-relaxed disabled:opacity-70 disabled:cursor-not-allowed"
                   required
                 />
               </div>
 
               <button
                 type="submit"
-                disabled={loading}
-                className="w-full bg-[#E08A1E] hover:bg-[#C97715] text-white font-medium py-2.5 rounded-xl text-xs shadow-soft transition flex items-center justify-center gap-2 cursor-pointer"
+                disabled={loading || isFollowupSaved}
+                className={`w-full font-medium py-2.5 rounded-xl text-xs shadow-soft transition flex items-center justify-center gap-2 ${
+                  isFollowupSaved
+                    ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
+                    : 'bg-[#E08A1E] hover:bg-[#C97715] text-white cursor-pointer'
+                }`}
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>{loading ? 'Saving to Database...' : 'Save Customer Delivery Call'}</span>
+                {isFollowupSaved ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <Send className="w-3.5 h-3.5 shrink-0" />}
+                <span>
+                  {isFollowupSaved
+                    ? 'Delivery Call Saved'
+                    : loading
+                    ? 'Saving to Database...'
+                    : 'Save Customer Delivery Call'}
+                </span>
               </button>
             </form>
           </div>
@@ -793,7 +882,7 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
         {/* ========================================================================= */}
         {/* SECTION 3: UNLOAD PROOFS & PHOTO UPLOAD                                   */}
         {/* ========================================================================= */}
-        {(activeSection === 'all' || activeSection === 'unload') && (
+        {activeSection === 'unload' && (
           <div className="bg-white rounded-2xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="min-w-0">
@@ -812,13 +901,18 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
               )}
             </div>
 
-            <div className="border-2 border-dashed border-typhoon-border/80 rounded-2xl p-5 text-center bg-[#FAF7F2] hover:border-typhoon-gold transition cursor-pointer relative">
+            <div
+              className={`border-2 border-dashed border-typhoon-border/80 rounded-2xl p-5 text-center bg-[#FAF7F2] transition relative ${
+                isUnloaded ? 'opacity-60 cursor-not-allowed' : 'hover:border-typhoon-gold cursor-pointer'
+              }`}
+            >
               <input
                 type="file"
                 multiple
+                disabled={isUnloaded}
                 accept="image/*"
                 onChange={handlePhotoUpload}
-                className="absolute inset-0 opacity-0 cursor-pointer"
+                className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed"
               />
               <Camera className="w-8 h-8 text-typhoon-muted mx-auto mb-2" />
               <span className="text-xs font-medium text-typhoon-navy block">
@@ -893,80 +987,132 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                   : 'Mark Material Unloaded (Notify Teams)'}
               </span>
             </button>
+
+            {isUnloaded && !isInstallReady && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                <p className="font-semibold">Awaiting Fabrication &amp; Wiring Installation Photos</p>
+                <p className="text-[11px] text-amber-800">
+                  Step 4 (Verify Install) will unlock once both teams upload their rooftop photos:
+                </p>
+                <div className="flex flex-wrap gap-2 pt-0.5">
+                  <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${isFabUploaded ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-amber-800 border-amber-200'}`}>
+                    Fabrication: {isFabUploaded ? '✓ Uploaded' : 'Pending'}
+                  </span>
+                  <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${isWiringUploaded ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-amber-800 border-amber-200'}`}>
+                    Wiring: {isWiringUploaded ? '✓ Uploaded' : 'Pending'}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {(activeSection === 'all' || activeSection === 'install') && (
+        {activeSection === 'install' && isInstallReady && (
           <div className="bg-white rounded-2xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <h3 className="font-serif text-base font-normal text-typhoon-navy">
                   Verify Installation Photos
                 </h3>
                 <p className="text-xs text-typhoon-muted">
-                  Review uploaded structure &amp; wiring photos from Fabrication/Wiring teams
+                  Open &amp; inspect all uploaded photos from Fabrication and Wiring teams, then approve
                 </p>
               </div>
               {isInstallVerified && (
-                <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                  Verified
+                <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Approved</span>
                 </span>
               )}
             </div>
 
-            {(() => {
-              const job = inquiry?.installationJob;
-              const photos = [
-                ...(job?.structurePhotos || []),
-                ...(job?.wiringPhotos || []),
-                ...(job?.earthingPhotos || []),
-              ];
-              return photos.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {photos.map((url: string, idx: number) => (
-                    <a key={idx} href={url} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden border border-typhoon-border">
-                      <img src={url} alt={`Install proof ${idx + 1}`} className="w-full h-24 object-cover" />
-                    </a>
-                  ))}
+            {[
+              { label: 'Fabrication (Structure Photos)', list: job?.structurePhotos || [] },
+              { label: 'Wiring Photos', list: job?.wiringPhotos || [] },
+              { label: 'Earthing Photos', list: job?.earthingPhotos || [] },
+              { label: 'Inverter Photos', list: job?.inverterPhotos || [] },
+            ]
+              .filter((grp) => Array.isArray(grp.list) && grp.list.length > 0)
+              .map((grp) => (
+                <div key={grp.label} className="space-y-2">
+                  <p className="text-xs font-semibold text-typhoon-navy">{grp.label} ({grp.list.length})</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {grp.list.map((url: string, idx: number) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setPreviewPhotoUrl(url)}
+                        className="group relative block rounded-xl overflow-hidden border border-typhoon-border bg-slate-100 cursor-pointer text-left"
+                      >
+                        <img
+                          src={url}
+                          alt={`${grp.label} ${idx + 1}`}
+                          className="w-full h-28 object-cover group-hover:scale-105 transition-transform"
+                        />
+                        <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-medium inline-flex items-center gap-1">
+                          <Eye className="w-3 h-3" />
+                          <span>Open</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              ) : (
-                <p className="text-xs text-typhoon-muted">No installation proof photos uploaded yet.</p>
-              );
-            })()}
+              ))}
 
             <button
               type="button"
               onClick={handleVerifyInstallation}
               disabled={loading || isInstallVerified}
-              className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+              className={`w-full py-3 px-4 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 ${
+                isInstallVerified
+                  ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                  : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-soft'
+              }`}
             >
-              {isInstallVerified ? '✓ Installation Photos Verified' : 'Verify Installation Images'}
-            </button>
-          </div>
-        )}
-
-        {/* ========================================================================= */}
-        {/* SECTION 4: VERIFY INSTALL (CROSS-DEPARTMENT LINK)                          */}
-        {/* ========================================================================= */}
-        {(activeSection === 'all' || activeSection === 'install') && (
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-3">
-            <h3 className="font-serif text-base font-normal text-typhoon-navy">
-              Cross-Department Installation Link
-            </h3>
-            <p className="text-xs text-typhoon-muted">
-              Once materials are unloaded, Irfan (Installation Lead) conducts rooftop fabrication and serial logging.
-            </p>
-            <button
-              type="button"
-              onClick={() => router.push(`/installation/projects/${params.id}`)}
-              className="w-full bg-[#FAF7F2] hover:bg-typhoon-sand border border-typhoon-border text-typhoon-navy text-xs font-medium py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>View Installation Workspace ({projectId})</span>
-              <ChevronRight className="w-4 h-4" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{isInstallVerified ? '✓ Approved' : loading ? 'Approving...' : 'Approve'}</span>
             </button>
           </div>
         )}
       </div>
+
+      {/* Fullscreen Installation Photo Inspector */}
+      {previewPhotoUrl && (
+        <div
+          onClick={() => setPreviewPhotoUrl(null)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-typhoon-border"
+          >
+            <div className="p-3 bg-slate-100 flex items-center justify-center max-h-[75vh] overflow-auto">
+              <img
+                src={previewPhotoUrl}
+                alt="Installation proof"
+                className="max-w-full max-h-[70vh] object-contain rounded-xl"
+              />
+            </div>
+            <div className="px-4 py-3 bg-white border-t border-typhoon-border flex items-center justify-between gap-2">
+              <a
+                href={previewPhotoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-semibold text-typhoon-navy hover:underline"
+              >
+                Open Original
+              </a>
+              <button
+                type="button"
+                onClick={() => setPreviewPhotoUrl(null)}
+                className="px-4 py-1.5 rounded-xl bg-typhoon-navy text-white text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Follow-up Modal */}
       <FollowUpModal
