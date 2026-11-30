@@ -248,7 +248,7 @@ export default function WiringProjectDetailPage() {
                 <span>Add Document / Site Note</span>
               </h3>
               <span className="text-[11px] text-typhoon-muted">
-                {(project?.documents || []).length} saved
+                {(project?.documents || []).filter((d: any) => d.docType === 'WIRING_DOC').length} saved
               </span>
             </div>
 
@@ -290,26 +290,29 @@ export default function WiringProjectDetailPage() {
               </button>
             </div>
 
-            {Array.isArray(project?.documents) && project.documents.length > 0 && (
-              <div className="space-y-1.5 pt-2 border-t border-typhoon-border/60">
-                {project.documents.map((d: any) => (
-                  <div key={d.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-typhoon-sand/40 text-xs">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-typhoon-navy truncate">{d.title || d.docType}</p>
-                      {d.description && <p className="text-[11px] text-typhoon-muted truncate">{d.description}</p>}
+            {(() => {
+              const wiringDocs = (project?.documents || []).filter((d: any) => d.docType === 'WIRING_DOC');
+              return wiringDocs.length > 0 ? (
+                <div className="space-y-1.5 pt-2 border-t border-typhoon-border/60">
+                  {wiringDocs.map((d: any) => (
+                    <div key={d.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-typhoon-sand/40 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-typhoon-navy truncate">{d.title || d.docType}</p>
+                        {d.description && <p className="text-[11px] text-typhoon-muted truncate">{d.description}</p>}
+                      </div>
+                      <a
+                        href={d.filePath}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-teal-700 font-semibold text-[11px] inline-flex items-center gap-1 shrink-0"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> View
+                      </a>
                     </div>
-                    <a
-                      href={d.filePath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-teal-700 font-semibold text-[11px] inline-flex items-center gap-1 shrink-0"
-                    >
-                      <Eye className="w-3.5 h-3.5" /> View
-                    </a>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              ) : null;
+            })()}
           </form>
 
           <form onSubmit={handleWorkDone} className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border space-y-4">

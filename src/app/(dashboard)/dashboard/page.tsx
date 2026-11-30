@@ -1289,8 +1289,16 @@ function OtherRoleDashboards({ user }: { user: any }) {
   }
 
   if (user.role === 'WIRING_TEAM') {
+    const isWiringComplete = (j: any) =>
+      Boolean(
+        j?.installationJob?.wiringCompletedAt ||
+          (j?.installationJob?.wiringDone &&
+            j?.installationJob?.panelsMounted &&
+            j?.installationJob?.earthingSystemCheck)
+      );
+
     const wiringUpNext: UpNextItem[] = allocatedJobs.map((j: any) => {
-      const done = Boolean(j?.installationJob?.wiringDone);
+      const done = isWiringComplete(j);
       const arrived = Boolean(j?.installationJob?.wiringArrivedAt);
       const code = j.followupId || j.id;
       return {
@@ -1305,7 +1313,7 @@ function OtherRoleDashboards({ user }: { user: any }) {
     });
 
     const wiringDesktopRows: DataRowItem[] = allocatedJobs.map((j: any) => {
-      const done = Boolean(j?.installationJob?.wiringDone);
+      const done = isWiringComplete(j);
       const arrived = Boolean(j?.installationJob?.wiringArrivedAt);
       const code = j.followupId || j.id;
       return {
