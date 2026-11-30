@@ -670,21 +670,21 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                   <div className="space-y-4">
                     {/* 3A. Installation Team Proof Photos & Quality Verification Card */}
                     <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-typhoon-border/60">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-medium flex items-center justify-center border border-emerald-200">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-typhoon-border/60">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="w-5 h-5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-medium flex items-center justify-center border border-emerald-200 shrink-0 mt-0.5">
                             ✓
                           </span>
-                          <div>
-                            <h3 className="text-sm font-medium text-typhoon-navy">
-                              Rooftop Installation Site Proofs & Hardware Verification
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-medium text-typhoon-navy leading-snug">
+                              Rooftop Installation Site Proofs &amp; Hardware Verification
                             </h3>
-                            <p className="text-xs text-typhoon-muted font-normal mt-0.5">
-                              Verified on-site by Irfan Bhai (Installation Lead) · Ready for CEI Net-Metering File
+                            <p className="text-xs text-typhoon-muted font-normal mt-0.5 leading-snug">
+                              Verified on-site by Installation Teams · Ready for CEI Net-Metering File
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 self-start sm:self-auto inline-flex items-center gap-1">
+                        <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 self-start sm:self-auto inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                           <ShieldCheck className="w-3.5 h-3.5" />
                           <span>
                             {(() => {
@@ -770,8 +770,8 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
 
                         return (
                           <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="text-xs font-medium text-typhoon-navy block">
+                            <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
+                              <span className="text-xs font-medium text-typhoon-navy">
                                 Rooftop Installation Proof Photos ({realPhotos.length}):
                               </span>
                               {realPhotos.length > 0 && (
@@ -786,7 +786,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                                 No installation proof photos uploaded yet.
                               </div>
                             ) : (
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                                 {realPhotos.map((photo, idx) => (
                                   <div
                                     key={`${photo.category}-${idx}`}
@@ -800,16 +800,20 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                                     }
                                     className="group relative rounded-xl border border-typhoon-border overflow-hidden bg-white hover:border-typhoon-gold hover:shadow-soft transition-all cursor-pointer flex flex-col"
                                   >
-                                    <div className="h-28 bg-slate-100 relative overflow-hidden">
+                                    <div className="h-28 bg-slate-100 relative overflow-hidden flex items-center justify-center">
                                       <img
                                         src={photo.url}
-                                        alt={photo.label}
+                                        alt=""
+                                        onError={(e) => {
+                                          e.currentTarget.style.display = 'none';
+                                        }}
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                                       />
-                                      <span className="absolute top-2 left-2 text-[9px] font-medium bg-black/65 text-white px-1.5 py-0.5 rounded backdrop-blur-xs">
+                                      <Camera className="w-6 h-6 text-slate-300 absolute pointer-events-none" />
+                                      <span className="absolute top-2 left-2 text-[9px] font-medium bg-black/65 text-white px-1.5 py-0.5 rounded backdrop-blur-xs z-10">
                                         {photo.category}
                                       </span>
-                                      <span className="absolute bottom-2 right-2 text-[9px] font-medium text-typhoon-navy bg-white/90 px-1.5 py-0.5 rounded shadow-2xs flex items-center gap-1">
+                                      <span className="absolute bottom-2 right-2 text-[9px] font-medium text-typhoon-navy bg-white/90 px-1.5 py-0.5 rounded shadow-2xs flex items-center gap-1 z-10">
                                         <Eye className="w-3 h-3" />
                                         <span>View</span>
                                       </span>
@@ -828,42 +832,42 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
 
                     {/* 3B. CEI Net Meter File Submission Card */}
                     <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span className="w-5 h-5 rounded-full bg-typhoon-sand text-typhoon-navy text-[11px] font-medium flex items-center justify-center shrink-0">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                          <span className="w-5 h-5 rounded-full bg-typhoon-sand text-typhoon-navy text-[11px] font-medium flex items-center justify-center shrink-0 mt-0.5">
                             3
                           </span>
                           <div className="min-w-0">
-                            <h3 className="text-sm font-medium text-typhoon-navy">
-                              CEI Meter File & Net Meter Commissioning
+                            <h3 className="text-sm font-medium text-typhoon-navy leading-snug">
+                              CEI Meter File &amp; Net Meter Commissioning
                             </h3>
-                            <p className="text-xs text-typhoon-muted font-normal mt-0.5">
-                              File electrical work completion report with CEI & schedule net meter installation with DISCOM
+                            <p className="text-xs text-typhoon-muted font-normal mt-0.5 leading-snug">
+                              File electrical work completion report with CEI &amp; schedule net meter installation with DISCOM
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-medium text-typhoon-navy bg-typhoon-sand px-3 py-1 rounded-full border border-typhoon-border shrink-0 whitespace-nowrap">
+                        <span className="text-xs font-medium text-typhoon-navy bg-typhoon-sand px-3 py-1 rounded-full border border-typhoon-border self-start shrink-0 whitespace-nowrap">
                           MGVCL Sub-Division
                         </span>
                       </div>
 
                       {/* Work Completion Report Attachment pill */}
-                      <div className="p-3 bg-typhoon-sand/40 border border-typhoon-border/80 rounded-xl flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <FileText className="w-4 h-4 text-typhoon-gold shrink-0" />
+                      <div className="p-3 bg-typhoon-sand/40 border border-typhoon-border/80 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+                          <FileText className="w-4 h-4 text-typhoon-gold shrink-0 mt-0.5 sm:mt-0" />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-typhoon-navy truncate">
+                            <p className="text-xs font-medium text-typhoon-navy break-all sm:truncate">
                               CEI_Work_Completion_Form_A_{projectId}.pdf
                             </p>
-                            <p className="text-[10px] text-typhoon-muted truncate">
-                              Includes Inverter test certificate, panel serials, earthing test report & 4 proof photos
+                            <p className="text-[10px] text-typhoon-muted leading-snug">
+                              Includes Inverter test certificate, panel serials, earthing test report &amp; proof photos
                             </p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => toast.info('Downloading CEI Work Completion Report PDF...')}
-                          className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-typhoon-sand text-typhoon-navy border border-typhoon-border text-xs font-medium flex items-center gap-1 shrink-0 cursor-pointer"
+                          className="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-lg bg-white hover:bg-typhoon-sand text-typhoon-navy border border-typhoon-border text-xs font-medium flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>Download Report</span>
@@ -1084,19 +1088,19 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                               {realDocs.map((d) => (
                                 <div
                                   key={`step3-${d.id}`}
-                                  className="p-2.5 rounded-xl bg-white border border-typhoon-border flex items-center justify-between gap-2"
+                                  className="p-3 rounded-xl bg-white border border-typhoon-border flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                                 >
                                   <div className="min-w-0 flex-1">
-                                    <p className="text-xs font-semibold text-typhoon-navy truncate">
+                                    <p className="text-xs font-semibold text-typhoon-navy break-words">
                                       {d.title || d.docType}
                                     </p>
                                     {d.description && (
-                                      <p className="text-[10px] text-typhoon-muted truncate">
+                                      <p className="text-[11px] text-typhoon-muted mt-0.5 line-clamp-2 break-words">
                                         {d.description}
                                       </p>
                                     )}
                                   </div>
-                                  <div className="flex items-center gap-1 shrink-0">
+                                  <div className="flex items-center justify-end gap-1.5 shrink-0">
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -1108,7 +1112,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                                           uploadedAt: d.uploadedAt,
                                         })
                                       }
-                                      className="px-2 py-1 rounded-lg bg-typhoon-sand/60 hover:bg-typhoon-sand text-typhoon-navy text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                                      className="px-2.5 py-1.5 rounded-lg bg-typhoon-sand/60 hover:bg-typhoon-sand text-typhoon-navy text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer"
                                     >
                                       <Eye className="w-3 h-3" />
                                       <span>View</span>
@@ -1118,9 +1122,10 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                                       download
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="px-2 py-1 rounded-lg bg-typhoon-sand/60 hover:bg-typhoon-sand text-typhoon-navy text-[10px] font-medium inline-flex items-center gap-1"
+                                      className="px-2.5 py-1.5 rounded-lg bg-typhoon-sand/60 hover:bg-typhoon-sand text-typhoon-navy text-[10px] font-medium inline-flex items-center gap-1"
                                     >
                                       <Download className="w-3 h-3" />
+                                      <span>Download</span>
                                     </a>
                                   </div>
                                 </div>
@@ -1130,22 +1135,22 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                         )}
                       </div>
 
-                      <div className="flex flex-wrap gap-2 pt-2">
+                      <div className="flex flex-col sm:flex-row gap-2 pt-2">
                         <button
                           onClick={handleSubmitMeterFile}
                           disabled={loading}
-                          className="py-2.5 px-4 rounded-xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white font-medium text-xs shadow-soft transition inline-flex items-center gap-1.5 cursor-pointer"
+                          className="w-full sm:w-auto py-3 sm:py-2.5 px-4 rounded-xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white font-medium text-xs shadow-soft transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Send className="w-3.5 h-3.5" />
+                          <Send className="w-3.5 h-3.5 shrink-0" />
                           <span>{isMeterFileSubmitted ? 'Update CEI Meter File' : 'Submit CEI Meter File to DISCOM'}</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setIsFollowupOpen(true)}
-                          className="py-2.5 px-4 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-medium text-xs border border-typhoon-border transition inline-flex items-center gap-1.5 cursor-pointer"
+                          className="w-full sm:w-auto py-3 sm:py-2.5 px-4 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-medium text-xs border border-typhoon-border transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Clock className="w-3.5 h-3.5 text-typhoon-gold" />
+                          <Clock className="w-3.5 h-3.5 text-typhoon-gold shrink-0" />
                           <span>Add Follow-up</span>
                         </button>
                       </div>
