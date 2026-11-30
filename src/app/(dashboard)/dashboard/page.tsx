@@ -1113,6 +1113,30 @@ export default function DashboardPage() {
 // Support for other roles if they open Dashboard (works on both Desktop & Mobile)
 function OtherRoleDashboards({ user }: { user: any }) {
   const router = useRouter();
+  const [allocatedJobs, setAllocatedJobs] = useState<any[]>([]);
+  const [jobsLoading, setJobsLoading] = useState(false);
+
+  useEffect(() => {
+    if (
+      user?.role === 'FABRICATION_TEAM' ||
+      user?.role === 'WIRING_TEAM' ||
+      user?.role === 'INSTALLATION_TEAM'
+    ) {
+      const token = localStorage.getItem('accessToken');
+      if (!token) return;
+      setJobsLoading(true);
+      fetch('/api/v1/jobs/today', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          const list = Array.isArray(res) ? res : res?.data || [];
+          setAllocatedJobs(Array.isArray(list) ? list : []);
+        })
+        .catch(() => setAllocatedJobs([]))
+        .finally(() => setJobsLoading(false));
+    }
+  }, [user?.role]);
   if (user.role === 'PORTAL_USER') {
     return (
       <div className="space-y-4">
@@ -1165,6 +1189,39 @@ function OtherRoleDashboards({ user }: { user: any }) {
   }
 
   if (user.role === 'FABRICATION_TEAM') {
+    const fabUpNext: UpNextItem[] = allocatedJobs.map((j: any) => {
+      const done = Boolean(j?.installationJob?.structureDone);
+      const arrived = Boolean(j?.installationJob?.fabricationArrivedAt);
+      const code = j.followupId || j.id;
+      return {
+        id: code,
+        icon: <Wrench className="w-4 h-4" />,
+        title: `${code} · ${j.customerName}`,
+        subtitle: `${j.requestedKw || 6} kW · ${j.city || j.address || 'Site'}`,
+        badgeText: done ? 'Done' : arrived ? 'Arrived' : 'Pending',
+        badgeType: done ? 'docs' : arrived ? 'today' : 'urgent',
+        onClick: () => router.push(`/fabrication/projects/${code}`),
+      };
+    });
+
+    const fabDesktopRows: DataRowItem[] = allocatedJobs.map((j: any) => {
+      const done = Boolean(j?.installationJob?.structureDone);
+      const arrived = Boolean(j?.installationJob?.fabricationArrivedAt);
+      const code = j.followupId || j.id;
+      return {
+        id: code,
+        icon: <Wrench className="w-4 h-4 text-sky-600" />,
+        title: `${code} · ${j.customerName}`,
+        subtitle: `${j.requestedKw || 6} kW · ${j.address || ''}, ${j.city || ''}`,
+        badgeText: done ? 'Work Done' : arrived ? 'Arrived' : 'Allocated',
+        badgeStyle: done
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : arrived
+          ? 'bg-sky-50 text-sky-700 border-sky-200'
+          : 'bg-amber-50 text-amber-800 border-amber-200',
+      };
+    });
+
     return (
       <div className="space-y-4">
         <div className="lg:hidden">
@@ -1174,28 +1231,29 @@ function OtherRoleDashboards({ user }: { user: any }) {
             roleTitle="Fabrication Team"
             subtitle="Structure & mounting installation"
           />
-        </div>
-        <div className="hidden lg:flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Fabrication Jobs</h1>
-            <p className="text-xs text-typhoon-muted">Mark arrived at location, upload structure proofs, and mark work done.</p>
-          </div>
-          <button
-            onClick={() => router.push('/fabrication')}
-            className="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold"
-          >
-            Open Fabrication Queue
-          </button>
-        </div>
-        <div className="lg:hidden space-y-4">
-          <PriorityCard
+          <SummaryTiles
             role="FABRICATION_TEAM"
-            icon={<Wrench className="w-4 h-4" />}
-            title="Fabrication Installation Queue"
-            subtitle="Mark arrived, upload structure photos & complete"
-            badgeText="Jobs"
-            onClick={() => router.push('/fabrication')}
+            tiles={[
+              { icon: <Wrench className="w-4 h-4" />, value: String(allocatedJobs.length), label: 'Allocated jobs' },
+              {
+                icon: <CheckCircle2 className="w-4 h-4" />,
+                value: String(allocatedJobs.filter((j) => j?.installationJob?.structureDone).length),
+                label: 'Completed',
+              },
+            ]}
           />
+          {fabUpNext.length > 0 ? (
+            <UpNextList role="FABRICATION_TEAM" items={fabUpNext} />
+          ) : (
+            <PriorityCard
+              role="FABRICATION_TEAM"
+              icon={<Wrench className="w-4 h-4" />}
+              title={jobsLoading ? 'Loading allocated tasks...' : 'No Fabrication Tasks Yet'}
+              subtitle="Tasks appear here once Material team marks unloaded"
+              badgeText="Queue"
+              onClick={() => router.push('/fabrication')}
+            />
+          )}
           <MainButton
             role="FABRICATION_TEAM"
             icon={<Wrench className="w-4 h-4" />}
@@ -1204,11 +1262,66 @@ function OtherRoleDashboards({ user }: { user: any }) {
             Open Fabrication Jobs
           </MainButton>
         </div>
+
+        <div className="hidden lg:block space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Allocated Fabrication Tasks</h1>
+              <p className="text-xs text-typhoon-muted">Mark arrived at location, upload structure proofs &amp; documents, and mark work done.</p>
+            </div>
+            <button
+              onClick={() => router.push('/fabrication')}
+              className="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer"
+            >
+              Open Fabrication Queue ({allocatedJobs.length})
+            </button>
+          </div>
+          <DataTable
+            filterChips={[{ id: 'all', label: `Allocated Tasks (${allocatedJobs.length})` }]}
+            activeChip="all"
+            onChipSelect={() => {}}
+            items={fabDesktopRows}
+            onRowClick={(id) => router.push(`/fabrication/projects/${id}`)}
+          />
+        </div>
       </div>
     );
   }
 
   if (user.role === 'WIRING_TEAM') {
+    const wiringUpNext: UpNextItem[] = allocatedJobs.map((j: any) => {
+      const done = Boolean(j?.installationJob?.wiringDone);
+      const arrived = Boolean(j?.installationJob?.wiringArrivedAt);
+      const code = j.followupId || j.id;
+      return {
+        id: code,
+        icon: <Wrench className="w-4 h-4" />,
+        title: `${code} · ${j.customerName}`,
+        subtitle: `${j.requestedKw || 6} kW · ${j.city || j.address || 'Site'}`,
+        badgeText: done ? 'Done' : arrived ? 'Arrived' : 'Pending',
+        badgeType: done ? 'docs' : arrived ? 'today' : 'urgent',
+        onClick: () => router.push(`/wiring/projects/${code}`),
+      };
+    });
+
+    const wiringDesktopRows: DataRowItem[] = allocatedJobs.map((j: any) => {
+      const done = Boolean(j?.installationJob?.wiringDone);
+      const arrived = Boolean(j?.installationJob?.wiringArrivedAt);
+      const code = j.followupId || j.id;
+      return {
+        id: code,
+        icon: <Wrench className="w-4 h-4 text-teal-600" />,
+        title: `${code} · ${j.customerName}`,
+        subtitle: `${j.requestedKw || 6} kW · ${j.address || ''}, ${j.city || ''}`,
+        badgeText: done ? 'Work Done' : arrived ? 'Arrived' : 'Allocated',
+        badgeStyle: done
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : arrived
+          ? 'bg-teal-50 text-teal-700 border-teal-200'
+          : 'bg-amber-50 text-amber-800 border-amber-200',
+      };
+    });
+
     return (
       <div className="space-y-4">
         <div className="lg:hidden">
@@ -1218,28 +1331,29 @@ function OtherRoleDashboards({ user }: { user: any }) {
             roleTitle="Wiring Team"
             subtitle="Panels, inverter, ACDB/DCDB & earthing"
           />
-        </div>
-        <div className="hidden lg:flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Wiring Jobs</h1>
-            <p className="text-xs text-typhoon-muted">Mark arrived at location, upload wiring/earthing proofs, and mark work done.</p>
-          </div>
-          <button
-            onClick={() => router.push('/wiring')}
-            className="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold"
-          >
-            Open Wiring Queue
-          </button>
-        </div>
-        <div className="lg:hidden space-y-4">
-          <PriorityCard
+          <SummaryTiles
             role="WIRING_TEAM"
-            icon={<Wrench className="w-4 h-4" />}
-            title="Wiring Installation Queue"
-            subtitle="Mark arrived, enter serials, upload proofs & complete"
-            badgeText="Jobs"
-            onClick={() => router.push('/wiring')}
+            tiles={[
+              { icon: <Wrench className="w-4 h-4" />, value: String(allocatedJobs.length), label: 'Allocated jobs' },
+              {
+                icon: <CheckCircle2 className="w-4 h-4" />,
+                value: String(allocatedJobs.filter((j) => j?.installationJob?.wiringDone).length),
+                label: 'Completed',
+              },
+            ]}
           />
+          {wiringUpNext.length > 0 ? (
+            <UpNextList role="WIRING_TEAM" items={wiringUpNext} />
+          ) : (
+            <PriorityCard
+              role="WIRING_TEAM"
+              icon={<Wrench className="w-4 h-4" />}
+              title={jobsLoading ? 'Loading allocated tasks...' : 'No Wiring Tasks Yet'}
+              subtitle="Tasks appear here once Material team marks unloaded"
+              badgeText="Queue"
+              onClick={() => router.push('/wiring')}
+            />
+          )}
           <MainButton
             role="WIRING_TEAM"
             icon={<Wrench className="w-4 h-4" />}
@@ -1248,11 +1362,62 @@ function OtherRoleDashboards({ user }: { user: any }) {
             Open Wiring Jobs
           </MainButton>
         </div>
+
+        <div className="hidden lg:block space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Allocated Wiring Tasks</h1>
+              <p className="text-xs text-typhoon-muted">Mark arrived at location, enter serials, upload proofs &amp; documents, and mark work done.</p>
+            </div>
+            <button
+              onClick={() => router.push('/wiring')}
+              className="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold cursor-pointer"
+            >
+              Open Wiring Queue ({allocatedJobs.length})
+            </button>
+          </div>
+          <DataTable
+            filterChips={[{ id: 'all', label: `Allocated Tasks (${allocatedJobs.length})` }]}
+            activeChip="all"
+            onChipSelect={() => {}}
+            items={wiringDesktopRows}
+            onRowClick={(id) => router.push(`/wiring/projects/${id}`)}
+          />
+        </div>
       </div>
     );
   }
 
   if (user.role === 'INSTALLATION_TEAM') {
+    const instUpNext: UpNextItem[] = allocatedJobs.map((j: any) => {
+      const done = Boolean(j?.installationJob?.completedAt);
+      const code = j.followupId || j.id;
+      return {
+        id: code,
+        icon: <Wrench className="w-4 h-4" />,
+        title: `${code} · ${j.customerName}`,
+        subtitle: `${j.requestedKw || 6} kW · ${j.city || j.address || 'Site'}`,
+        badgeText: done ? 'Done' : 'Active',
+        badgeType: done ? 'docs' : 'today',
+        onClick: () => router.push(`/installation/projects/${code}`),
+      };
+    });
+
+    const instDesktopRows: DataRowItem[] = allocatedJobs.map((j: any) => {
+      const done = Boolean(j?.installationJob?.completedAt);
+      const code = j.followupId || j.id;
+      return {
+        id: code,
+        icon: <Wrench className="w-4 h-4 text-cyan-600" />,
+        title: `${code} · ${j.customerName}`,
+        subtitle: `${j.requestedKw || 6} kW · ${j.address || ''}, ${j.city || ''}`,
+        badgeText: done ? 'Completed' : 'Allocated',
+        badgeStyle: done
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-cyan-50 text-cyan-700 border-cyan-200',
+      };
+    });
+
     return (
       <div className="space-y-4">
         <div className="lg:hidden">
@@ -1262,22 +1427,59 @@ function OtherRoleDashboards({ user }: { user: any }) {
             roleTitle="Install Team"
             subtitle="Installation and commissioning"
           />
+          <SummaryTiles
+            role="INSTALLATION_TEAM"
+            tiles={[
+              { icon: <Wrench className="w-4 h-4" />, value: String(allocatedJobs.length), label: 'Allocated jobs' },
+              {
+                icon: <CheckCircle2 className="w-4 h-4" />,
+                value: String(allocatedJobs.filter((j) => j?.installationJob?.completedAt).length),
+                label: 'Completed',
+              },
+            ]}
+          />
+          {instUpNext.length > 0 ? (
+            <UpNextList role="INSTALLATION_TEAM" items={instUpNext} />
+          ) : (
+            <PriorityCard
+              role="INSTALLATION_TEAM"
+              icon={<Wrench className="w-4 h-4" />}
+              title={jobsLoading ? 'Loading allocated tasks...' : 'Installation Queue'}
+              subtitle="View active rooftop installation jobs"
+              badgeText="Jobs"
+              onClick={() => router.push('/installation')}
+            />
+          )}
+          <MainButton
+            role="INSTALLATION_TEAM"
+            icon={<Wrench className="w-4 h-4" />}
+            onClick={() => router.push('/installation')}
+          >
+            Start installation
+          </MainButton>
         </div>
-        <PriorityCard
-          role="INSTALLATION_TEAM"
-          icon={<Wrench className="w-4 h-4" />}
-          title="Installation Queue"
-          subtitle="View active rooftop installation jobs"
-          badgeText="Jobs"
-          onClick={() => router.push('/installation')}
-        />
-        <MainButton
-          role="INSTALLATION_TEAM"
-          icon={<Wrench className="w-4 h-4" />}
-          onClick={() => router.push('/installation')}
-        >
-          Start installation
-        </MainButton>
+
+        <div className="hidden lg:block space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Allocated Installation Tasks</h1>
+              <p className="text-xs text-typhoon-muted">Open any allocated project to mark arrived, enter serial numbers, and upload photos.</p>
+            </div>
+            <button
+              onClick={() => router.push('/installation')}
+              className="px-4 py-2.5 rounded-xl bg-cyan-600 text-white text-xs font-bold cursor-pointer"
+            >
+              Open Installation Queue ({allocatedJobs.length})
+            </button>
+          </div>
+          <DataTable
+            filterChips={[{ id: 'all', label: `Allocated Tasks (${allocatedJobs.length})` }]}
+            activeChip="all"
+            onChipSelect={() => {}}
+            items={instDesktopRows}
+            onRowClick={(id) => router.push(`/installation/projects/${id}`)}
+          />
+        </div>
       </div>
     );
   }

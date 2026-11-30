@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, MapPin, Phone, Upload, CheckCircle2, Clock, Plus } from 'lucide-react';
+import { ArrowLeft, MapPin, Phone, Upload, CheckCircle2, Clock, Plus, Camera, FileText, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/lib/use-current-user';
-import { fetchWithAuth, uploadMultipleFilesToServer } from '@/lib/api';
+import { fetchWithAuth, uploadFileToServer, uploadMultipleFilesToServer } from '@/lib/api';
 import { FollowUpModal } from '@/components/FollowUpModal';
 
 export default function FabricationProjectDetailPage() {
@@ -18,6 +18,12 @@ export default function FabricationProjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [inverterSerial, setInverterSerial] = useState('');
+  const [panelSerialsText, setPanelSerialsText] = useState('');
+  const [docTitle, setDocTitle] = useState('');
+  const [docDescription, setDocDescription] = useState('');
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [savingDoc, setSavingDoc] = useState(false);
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
 
   const loadJob = async () => {
@@ -26,7 +32,18 @@ export default function FabricationProjectDetailPage() {
       const res = await fetchWithAuth(`/api/v1/jobs/${projectId}`);
       if (res.ok) {
         const json = await res.json();
-        setProject(json?.data || json);
+        const data = json?.data || json;
+        setProject(data);
+        setInverterSerial(
+          data?.installationJob?.installedInverterSerial ||
+            data?.materialDispatch?.inverterSerialNo ||
+            ''
+        );
+        const serials =
+          data?.installationJob?.installedPanelSerials ||
+          data?.materialDispatch?.panelSerialNumbers ||
+          [];
+        setPanelSerialsText(Array.isArray(serials) ? serials.join(', ') : '');
       }
     } catch (e) {
       console.error(e);
@@ -72,22 +89,64 @@ export default function FabricationProjectDetailPage() {
         return;
       }
 
+      const panelSerials = panelSerialsText
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
       const res = await fetchWithAuth(`/api/v1/jobs/${projectId}/proof`, {
         method: 'POST',
         body: JSON.stringify({
           type: 'fabrication',
           structureDone: true,
           structurePhotos: uploadedPaths,
+          installedInverterSerial: inverterSerial.trim() || undefined,
+          installedPanelSerials: panelSerials.length > 0 ? panelSerials : undefined,
         }),
       });
       if (!res.ok) throw new Error('Failed to submit fabrication proof');
-      toast.success('Fabrication work marked DONE & Ops Manager notified!');
+      toast.success('Fabrication work marked DONE! Material & Wiring teams notified.');
       setSelectedFiles([]);
       await loadJob();
     } catch (e: any) {
       toast.error(e?.message || 'Error saving proof');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSaveDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!docTitle.trim() || !docFile) {
+      toast.error('Please enter a Document Title and select/capture a file.');
+      return;
+    }
+    try {
+      setSavingDoc(true);
+      const filePath = await uploadFileToServer(docFile, 'fabrication');
+      const res = await fetchWithAuth(`/api/v1/inquiries/${project?.id || projectId}/documents`, {
+        method: 'POST',
+        body: JSON.stringify({
+          documents: [
+            {
+              docType: 'FABRICATION_DOC',
+              title: docTitle.trim(),
+              description: docDescription.trim() || undefined,
+              filePath,
+            },
+          ],
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to save document');
+      toast.success('Document uploaded & saved!');
+      setDocTitle('');
+      setDocDescription('');
+      setDocFile(null);
+      await loadJob();
+    } catch (err: any) {
+      toast.error(err?.message || 'Error uploading document');
+    } finally {
+      setSavingDoc(false);
     }
   };
 
@@ -174,15 +233,110 @@ export default function FabricationProjectDetailPage() {
             )}
           </div>
 
-          {/* Step 2 & 3: Upload Proof & Work Done */}
+          {/* Add Document with Title & Description */}
+          <form onSubmit={handleSaveDocument} className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-typhoon-navy flex items-center gap-1.5">
+                <FileText className="w-4 h-4 text-sky-600" />
+                <span>Add Document / Site Note</span>
+              </h3>
+              <span className="text-[11px] text-typhoon-muted">
+                {(project?.documents || []).length} saved
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                value={docTitle}
+                onChange={(e) => setDocTitle(e.target.value)}
+                placeholder="Document Title *"
+                className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-typhoon-sand/30"
+              />
+              <input
+                type="text"
+                value={docDescription}
+                onChange={(e) => setDocDescription(e.target.value)}
+                placeholder="Description (optional)"
+                className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-typhoon-sand/30"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <label className="flex-1 px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-typhoon-sand/30 cursor-pointer truncate flex items-center gap-2">
+                <Camera className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                <span className="truncate">{docFile ? docFile.name : 'Choose File or Click Photo'}</span>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(e) => setDocFile(e.target.files?.[0] || null)}
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={savingDoc}
+                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                {savingDoc ? 'Saving...' : 'Upload Document'}
+              </button>
+            </div>
+
+            {Array.isArray(project?.documents) && project.documents.length > 0 && (
+              <div className="space-y-1.5 pt-2 border-t border-typhoon-border/60">
+                {project.documents.map((d: any) => (
+                  <div key={d.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-typhoon-sand/40 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-typhoon-navy truncate">{d.title || d.docType}</p>
+                      {d.description && <p className="text-[11px] text-typhoon-muted truncate">{d.description}</p>}
+                    </div>
+                    <a
+                      href={d.filePath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sky-700 font-semibold text-[11px] inline-flex items-center gap-1 shrink-0"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> View
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </form>
+
+          {/* Step 2 & 3: Upload Proof, Serials & Work Done */}
           <form onSubmit={handleWorkDone} className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-typhoon-navy">2. Structure Proof &amp; Work Done</h3>
+              <h3 className="text-sm font-bold text-typhoon-navy">2. Structure Proof, Serials &amp; Work Done</h3>
               {isDone && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Work Done
                 </span>
               )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-typhoon-navy block mb-1">Inverter Serial No</label>
+                <input
+                  type="text"
+                  value={inverterSerial}
+                  onChange={(e) => setInverterSerial(e.target.value)}
+                  placeholder="e.g. GROWATT-MIN-6000TL-X"
+                  className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-typhoon-navy block mb-1">Panel Serial Numbers</label>
+                <input
+                  type="text"
+                  value={panelSerialsText}
+                  onChange={(e) => setPanelSerialsText(e.target.value)}
+                  placeholder="TYP-580-01, TYP-580-02..."
+                  className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs"
+                />
+              </div>
             </div>
 
             {job?.structurePhotos?.length > 0 && (
@@ -195,21 +349,40 @@ export default function FabricationProjectDetailPage() {
               </div>
             )}
 
-            <label className="block border-2 border-dashed border-typhoon-border rounded-2xl p-4 text-center cursor-pointer hover:border-sky-400 transition">
-              <Upload className="w-5 h-5 mx-auto mb-1 text-typhoon-muted" />
-              <span className="text-xs font-semibold text-typhoon-navy block">
-                {selectedFiles.length > 0
-                  ? `${selectedFiles.length} photo(s) selected`
-                  : 'Select Structure Proof Photos (JPG/PNG)'}
-              </span>
-              <input
-                type="file"
-                multiple
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
-              />
-            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label className="block border-2 border-dashed border-typhoon-border rounded-2xl p-4 text-center cursor-pointer hover:border-sky-400 transition">
+                <Upload className="w-5 h-5 mx-auto mb-1 text-typhoon-muted" />
+                <span className="text-xs font-semibold text-typhoon-navy block">
+                  {selectedFiles.length > 0
+                    ? `${selectedFiles.length} photo(s) selected`
+                    : 'Upload Structure Photos'}
+                </span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => setSelectedFiles((prev) => [...prev, ...Array.from(e.target.files || [])])}
+                />
+              </label>
+
+              <label className="block border-2 border-dashed border-typhoon-border rounded-2xl p-4 text-center cursor-pointer hover:border-sky-400 transition">
+                <Camera className="w-5 h-5 mx-auto mb-1 text-sky-600" />
+                <span className="text-xs font-semibold text-typhoon-navy block">
+                  Click Image (Camera)
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files || []);
+                    if (files.length > 0) setSelectedFiles((prev) => [...prev, ...files]);
+                  }}
+                />
+              </label>
+            </div>
 
             <button
               type="submit"
