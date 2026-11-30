@@ -77,14 +77,34 @@ b, strong, .font-bold {
     padding-bottom: 1.5rem !important;
   }
 
-  .desktop-main .max-w-md {
-    max-width: 960px !important;
+  /* Expand narrow mobile-first page containers to full desktop web width (excluding fixed modals) */
+  .desktop-main > div > .max-w-md,
+  .desktop-main > div > .max-w-xl,
+  .desktop-main > div > .max-w-2xl,
+  .desktop-main > div > .max-w-3xl,
+  .desktop-main > div > .max-w-4xl,
+  .desktop-main > div > .max-w-5xl,
+  .desktop-main > div > .max-w-6xl,
+  .desktop-main > div > div > .max-w-md,
+  .desktop-main > div > div > .max-w-xl,
+  .desktop-main > div > div > .max-w-2xl,
+  .desktop-main > div > div > .max-w-3xl,
+  .desktop-main > div > div > .max-w-4xl {
+    max-width: 100% !important;
   }
 
+  /* Turn mobile curved bottom headers into clean web banner cards on desktop */
   .desktop-main .rounded-b-\[32px\],
   .desktop-main .rounded-b-\[34px\],
   .desktop-main .rounded-b-\[36px\] {
-    border-radius: 24px !important;
+    border-radius: 20px !important;
+    margin-bottom: 1.25rem;
+  }
+
+  /* Consistent web card border & subtle surface polish inside desktop main */
+  .desktop-main .bg-white.rounded-2xl,
+  .desktop-main .bg-white.rounded-3xl {
+    border-color: var(--role-border, #EAE5DD);
   }
 }
 
