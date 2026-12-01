@@ -21,6 +21,8 @@ export default function WiringProjectDetailPage() {
   const [panelSerialsText, setPanelSerialsText] = useState('');
   const [wiringFiles, setWiringFiles] = useState<File[]>([]);
   const [earthingFiles, setEarthingFiles] = useState<File[]>([]);
+  const [inverterFiles, setInverterFiles] = useState<File[]>([]);
+  const [gpsFiles, setGpsFiles] = useState<File[]>([]);
   const [docTitle, setDocTitle] = useState('');
   const [docDescription, setDocDescription] = useState('');
   const [docFile, setDocFile] = useState<File | null>(null);
@@ -80,17 +82,22 @@ export default function WiringProjectDetailPage() {
     try {
       const existingWiring: string[] = project?.installationJob?.wiringPhotos || [];
       const existingEarthing: string[] = project?.installationJob?.earthingPhotos || [];
+      const existingInverter: string[] = project?.installationJob?.inverterPhotos || [];
 
       const newWiring =
         wiringFiles.length > 0 ? await uploadMultipleFilesToServer(wiringFiles, 'wiring') : [];
       const newEarthing =
         earthingFiles.length > 0 ? await uploadMultipleFilesToServer(earthingFiles, 'wiring') : [];
+      const invAndGps = [...inverterFiles, ...gpsFiles];
+      const newInverter =
+        invAndGps.length > 0 ? await uploadMultipleFilesToServer(invAndGps, 'wiring') : [];
 
       const wiringPhotos = [...existingWiring, ...newWiring];
       const earthingPhotos = [...existingEarthing, ...newEarthing];
+      const inverterPhotos = [...existingInverter, ...newInverter];
 
-      if (wiringPhotos.length === 0) {
-        toast.error('Please upload at least one wiring/inverter proof photo.');
+      if (wiringPhotos.length === 0 && inverterPhotos.length === 0) {
+        toast.error('Please upload at least one wiring, inverter, or GPS proof photo.');
         setSubmitting(false);
         return;
       }
@@ -109,6 +116,7 @@ export default function WiringProjectDetailPage() {
           earthingSystemCheck: true,
           wiringPhotos,
           earthingPhotos,
+          inverterPhotos,
           installedInverterSerial: inverterSerial.trim() || undefined,
           installedPanelSerials: panelSerials.length > 0 ? panelSerials : undefined,
         }),
@@ -117,6 +125,8 @@ export default function WiringProjectDetailPage() {
       toast.success('Wiring work marked DONE! Portal User, Material & Ops Manager notified.');
       setWiringFiles([]);
       setEarthingFiles([]);
+      setInverterFiles([]);
+      setGpsFiles([]);
       await loadJob();
     } catch (e: any) {
       toast.error(e?.message || 'Error saving wiring proof');
@@ -349,9 +359,9 @@ export default function WiringProjectDetailPage() {
               />
             </div>
 
-            {job?.wiringPhotos?.length > 0 && (
+            {(job?.wiringPhotos?.length > 0 || job?.inverterPhotos?.length > 0 || job?.earthingPhotos?.length > 0) && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {job.wiringPhotos.map((url: string, idx: number) => (
+                {[...(job?.wiringPhotos || []), ...(job?.inverterPhotos || []), ...(job?.earthingPhotos || [])].map((url: string, idx: number) => (
                   <a key={idx} href={url} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden border border-typhoon-border">
                     <img src={url} alt={`Wiring proof ${idx + 1}`} className="w-full h-24 object-cover" />
                   </a>
@@ -360,37 +370,30 @@ export default function WiringProjectDetailPage() {
             )}
 
             <div className="grid sm:grid-cols-2 gap-3">
-              <label className="block border-2 border-dashed border-typhoon-border rounded-2xl p-4 text-center cursor-pointer hover:border-teal-400 transition">
-                <Upload className="w-5 h-5 mx-auto mb-1 text-typhoon-muted" />
-                <span className="text-xs font-semibold text-typhoon-navy block">
-                  {wiringFiles.length > 0
-                    ? `${wiringFiles.length} wiring photo(s)`
-                    : 'Wiring & Inverter Photos'}
-                </span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => setWiringFiles(Array.from(e.target.files || []))}
-                />
-              </label>
-
-              <label className="block border-2 border-dashed border-typhoon-border rounded-2xl p-4 text-center cursor-pointer hover:border-teal-400 transition">
-                <Upload className="w-5 h-5 mx-auto mb-1 text-typhoon-muted" />
-                <span className="text-xs font-semibold text-typhoon-navy block">
-                  {earthingFiles.length > 0
-                    ? `${earthingFiles.length} earthing photo(s)`
-                    : 'Earthing & ACDB/DCDB Photos'}
-                </span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => setEarthingFiles(Array.from(e.target.files || []))}
-                />
-              </label>
+              {[
+                { label: 'Wiring & ACDB/DCDB Photos', files: wiringFiles, setter: setWiringFiles },
+                { label: 'Earthing Photos', files: earthingFiles, setter: setEarthingFiles },
+                { label: 'Inverter Photo', files: inverterFiles, setter: setInverterFiles },
+                { label: 'GPS Site Photo', files: gpsFiles, setter: setGpsFiles },
+              ].map((slot) => (
+                <label
+                  key={slot.label}
+                  className="block border-2 border-dashed border-typhoon-border rounded-2xl p-3.5 text-center cursor-pointer hover:border-teal-400 transition"
+                >
+                  <Camera className="w-5 h-5 mx-auto mb-1 text-teal-600" />
+                  <span className="text-xs font-semibold text-typhoon-navy block">
+                    {slot.files.length > 0 ? `${slot.label}: ${slot.files.length} selected` : slot.label}
+                  </span>
+                  <span className="text-[10px] text-typhoon-muted">Tap to capture or choose photo</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => slot.setter((prev) => [...prev, ...Array.from(e.target.files || [])])}
+                  />
+                </label>
+              ))}
             </div>
 
             <button

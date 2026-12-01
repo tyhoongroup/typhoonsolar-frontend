@@ -17,7 +17,11 @@ export default function FabricationProjectDetailPage() {
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [noOfBlocks, setNoOfBlocks] = useState('');
+  const [fullStructureFiles, setFullStructureFiles] = useState<File[]>([]);
+  const [legFiles, setLegFiles] = useState<File[]>([]);
+  const [purlinFiles, setPurlinFiles] = useState<File[]>([]);
+  const [supportFiles, setSupportFiles] = useState<File[]>([]);
   const [inverterSerial, setInverterSerial] = useState('');
   const [panelSerialsText, setPanelSerialsText] = useState('');
   const [docTitle, setDocTitle] = useState('');
@@ -34,6 +38,9 @@ export default function FabricationProjectDetailPage() {
         const json = await res.json();
         const data = json?.data || json;
         setProject(data);
+        if (data?.installationJob?.noOfBlocks) {
+          setNoOfBlocks(String(data.installationJob.noOfBlocks));
+        }
         setInverterSerial(
           data?.installationJob?.installedInverterSerial ||
             data?.materialDispatch?.inverterSerialNo ||
@@ -78,9 +85,10 @@ export default function FabricationProjectDetailPage() {
     setSubmitting(true);
     try {
       const existingPhotos: string[] = project?.installationJob?.structurePhotos || [];
+      const allNewFiles = [...fullStructureFiles, ...legFiles, ...purlinFiles, ...supportFiles];
       let uploadedPaths = existingPhotos;
-      if (selectedFiles.length > 0) {
-        const newPaths = await uploadMultipleFilesToServer(selectedFiles, 'fabrication');
+      if (allNewFiles.length > 0) {
+        const newPaths = await uploadMultipleFilesToServer(allNewFiles, 'fabrication');
         uploadedPaths = [...existingPhotos, ...newPaths];
       }
       if (uploadedPaths.length === 0) {
@@ -99,6 +107,7 @@ export default function FabricationProjectDetailPage() {
         body: JSON.stringify({
           type: 'fabrication',
           structureDone: true,
+          noOfBlocks: noOfBlocks ? Number(noOfBlocks) : undefined,
           structurePhotos: uploadedPaths,
           installedInverterSerial: inverterSerial.trim() || undefined,
           installedPanelSerials: panelSerials.length > 0 ? panelSerials : undefined,
@@ -106,7 +115,10 @@ export default function FabricationProjectDetailPage() {
       });
       if (!res.ok) throw new Error('Failed to submit fabrication proof');
       toast.success('Fabrication work marked DONE! Material & Wiring teams notified.');
-      setSelectedFiles([]);
+      setFullStructureFiles([]);
+      setLegFiles([]);
+      setPurlinFiles([]);
+      setSupportFiles([]);
       await loadJob();
     } catch (e: any) {
       toast.error(e?.message || 'Error saving proof');
@@ -319,7 +331,18 @@ export default function FabricationProjectDetailPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-typhoon-navy block mb-1">No. of Blocks</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={noOfBlocks}
+                  onChange={(e) => setNoOfBlocks(e.target.value)}
+                  placeholder="e.g. 4"
+                  className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs"
+                />
+              </div>
               <div>
                 <label className="text-xs font-semibold text-typhoon-navy block mb-1">Inverter Serial No</label>
                 <input
@@ -353,38 +376,30 @@ export default function FabricationProjectDetailPage() {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <label className="block border-2 border-dashed border-typhoon-border rounded-2xl p-4 text-center cursor-pointer hover:border-sky-400 transition">
-                <Upload className="w-5 h-5 mx-auto mb-1 text-typhoon-muted" />
-                <span className="text-xs font-semibold text-typhoon-navy block">
-                  {selectedFiles.length > 0
-                    ? `${selectedFiles.length} photo(s) selected`
-                    : 'Upload Structure Photos'}
-                </span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => setSelectedFiles((prev) => [...prev, ...Array.from(e.target.files || [])])}
-                />
-              </label>
-
-              <label className="block border-2 border-dashed border-typhoon-border rounded-2xl p-4 text-center cursor-pointer hover:border-sky-400 transition">
-                <Camera className="w-5 h-5 mx-auto mb-1 text-sky-600" />
-                <span className="text-xs font-semibold text-typhoon-navy block">
-                  Click Image (Camera)
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files || []);
-                    if (files.length > 0) setSelectedFiles((prev) => [...prev, ...files]);
-                  }}
-                />
-              </label>
+              {[
+                { label: 'Full Structure Photo', files: fullStructureFiles, setter: setFullStructureFiles },
+                { label: 'Leg Photo', files: legFiles, setter: setLegFiles },
+                { label: 'Purlin Installation Photo', files: purlinFiles, setter: setPurlinFiles },
+                { label: 'Support Photo', files: supportFiles, setter: setSupportFiles },
+              ].map((slot) => (
+                <label
+                  key={slot.label}
+                  className="block border-2 border-dashed border-typhoon-border rounded-2xl p-3.5 text-center cursor-pointer hover:border-sky-400 transition"
+                >
+                  <Camera className="w-5 h-5 mx-auto mb-1 text-sky-600" />
+                  <span className="text-xs font-semibold text-typhoon-navy block">
+                    {slot.files.length > 0 ? `${slot.label}: ${slot.files.length} selected` : slot.label}
+                  </span>
+                  <span className="text-[10px] text-typhoon-muted">Tap to capture or choose photo</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => slot.setter((prev) => [...prev, ...Array.from(e.target.files || [])])}
+                  />
+                </label>
+              ))}
             </div>
 
             <button

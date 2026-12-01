@@ -50,6 +50,15 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
   const [customDocTitle, setCustomDocTitle] = useState('Meter File');
   const [customDocDesc, setCustomDocDesc] = useState('');
   const [customDocFile, setCustomDocFile] = useState<File | null>(null);
+  const [claimDocTitle, setClaimDocTitle] = useState('Subsidy Claim Receipt');
+  const [claimDocDesc, setClaimDocDesc] = useState('');
+  const [claimDocFile, setClaimDocFile] = useState<File | null>(null);
+  const [disburseDocTitle, setDisburseDocTitle] = useState('Subsidy Disbursement Proof');
+  const [disburseDocDesc, setDisburseDocDesc] = useState('');
+  const [disburseDocFile, setDisburseDocFile] = useState<File | null>(null);
+  const [receiveDocTitle, setReceiveDocTitle] = useState('Bank Credit / Subsidy Receipt');
+  const [receiveDocDesc, setReceiveDocDesc] = useState('');
+  const [receiveDocFile, setReceiveDocFile] = useState<File | null>(null);
   const [previewDoc, setPreviewDoc] = useState<{
     title: string;
     description?: string | null;
@@ -95,11 +104,23 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
           if (data.portalApplication.meterFileSubmitDate) {
             setIsMeterFileSubmitted(true);
           }
-          if (data.portalApplication.subsidyStatus === 'CLAIMED' || data.portalApplication.subsidyStatus === 'RECEIVED') {
+          if (['CLAIMED', 'DISBURSED', 'RECEIVED'].includes(data.portalApplication.subsidyStatus)) {
             setIsSubsidyClaimed(true);
+          }
+          if (['DISBURSED', 'RECEIVED'].includes(data.portalApplication.subsidyStatus)) {
+            setIsSubsidyDisbursed(true);
           }
           if (data.portalApplication.subsidyStatus === 'RECEIVED') {
             setIsSubsidyReceived(true);
+          }
+          if (data.portalApplication.subsidyClaimedDate) {
+            setSubsidyClaimDate(data.portalApplication.subsidyClaimedDate.split('T')[0]);
+          }
+          if (data.portalApplication.subsidyDisbursedDate) {
+            setSubsidyDisburseDate(data.portalApplication.subsidyDisbursedDate.split('T')[0]);
+          }
+          if (data.portalApplication.subsidyReceivedDate) {
+            setSubsidyReceiveDate(data.portalApplication.subsidyReceivedDate.split('T')[0]);
           }
           if (data.portalApplication.subsidyQueryDesc) {
             setActiveQuery(data.portalApplication.subsidyQueryDesc);
@@ -212,9 +233,48 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
       if (!res.ok) throw new Error('Failed to update meter file');
 
       setIsMeterFileSubmitted(true);
-      toast.success('Meter File recorded and submitted to DISCOM!');
+      toast.success('Meter File & Commissioning recorded! Redirecting to Step 4: Subsidy Claim.');
+      setActiveSection('subsidy');
     } catch (err: any) {
       toast.error(err.message || 'Error submitting meter file');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUploadPortalDoc = async (
+    docType: string,
+    title: string,
+    description: string,
+    file: File | null,
+    onDone: () => void
+  ) => {
+    if (!file) {
+      toast.error('Please select a document file first.');
+      return;
+    }
+    try {
+      setLoading(true);
+      const filePath = await uploadFileToServer(file, 'portal');
+      const saveRes = await fetchWithAuth(`/api/v1/inquiries/${inquiry?.id || params.id}/documents`, {
+        method: 'POST',
+        body: JSON.stringify({
+          documents: [
+            {
+              docType,
+              title: title.trim() || 'Portal Document',
+              description: description.trim() || undefined,
+              filePath,
+            },
+          ],
+        }),
+      });
+      if (!saveRes.ok) throw new Error('Failed to save document');
+      onDone();
+      await loadData();
+      toast.success(`${title.trim() || 'Document'} uploaded & saved!`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Upload failed');
     } finally {
       setLoading(false);
     }
@@ -665,7 +725,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
               )}
 
               {/* 3. Rooftop Installation Verified Proof Photos & CEI Meter File */}
-              {(activeSection === 'all' || activeSection === 'meter' || activeSection === 'subsidy') && (
+              {(activeSection === 'all' || activeSection === 'meter') && (
                 isInstallationCompleted ? (
                   <div className="space-y-4">
                     {/* 3A. Installation Team Proof Photos & Quality Verification Card */}
@@ -900,120 +960,6 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                         </div>
                       </div>
 
-                      {/* Subsidy Claim, Disbursed, Received with Dates */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-typhoon-border/60">
-                        <div className="p-3 rounded-xl bg-typhoon-sand/40 border border-typhoon-border space-y-2">
-                          <label className="text-[11px] font-semibold text-typhoon-navy block">Subsidy Claim Date</label>
-                          <input
-                            type="date"
-                            value={subsidyClaimDate}
-                            onChange={(e) => setSubsidyClaimDate(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-typhoon-border text-xs bg-white"
-                          />
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                setLoading(true);
-                                await fetchWithAuth('/api/v1/portal/subsidy', {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    inquiryId: params.id,
-                                    subsidyStatus: 'CLAIMED',
-                                    subsidyClaimedDate: new Date(subsidyClaimDate).toISOString(),
-                                  }),
-                                });
-                                setIsSubsidyClaimed(true);
-                                toast.success('Subsidy Claimed date saved!');
-                              } catch (err: any) {
-                                toast.error(err.message || 'Error');
-                              } finally {
-                                setLoading(false);
-                              }
-                            }}
-                            disabled={loading}
-                            className="w-full py-2 px-3 rounded-lg bg-typhoon-navy text-white text-xs font-semibold"
-                          >
-                            {isSubsidyClaimed ? '✓ Subsidy Claimed' : 'Subsidy Claimed'}
-                          </button>
-                        </div>
-
-                        <div className="p-3 rounded-xl bg-typhoon-sand/40 border border-typhoon-border space-y-2">
-                          <label className="text-[11px] font-semibold text-typhoon-navy block">Subsidy Disbursed Date</label>
-                          <input
-                            type="date"
-                            value={subsidyDisburseDate}
-                            onChange={(e) => setSubsidyDisburseDate(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-typhoon-border text-xs bg-white"
-                          />
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                setLoading(true);
-                                await fetchWithAuth('/api/v1/portal/subsidy', {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    inquiryId: params.id,
-                                    subsidyStatus: 'DISBURSED',
-                                    subsidyDisbursedDate: new Date(subsidyDisburseDate).toISOString(),
-                                  }),
-                                });
-                                setIsSubsidyDisbursed(true);
-                                toast.success('Subsidy Disbursed date saved!');
-                              } catch (err: any) {
-                                toast.error(err.message || 'Error');
-                              } finally {
-                                setLoading(false);
-                              }
-                            }}
-                            disabled={loading}
-                            className="w-full py-2 px-3 rounded-lg bg-amber-600 text-white text-xs font-semibold"
-                          >
-                            {isSubsidyDisbursed ? '✓ Subsidy Disbursed' : 'Subsidy Disbursed'}
-                          </button>
-                        </div>
-
-                        <div className="p-3 rounded-xl bg-typhoon-sand/40 border border-typhoon-border space-y-2">
-                          <label className="text-[11px] font-semibold text-typhoon-navy block">Subsidy Received Date</label>
-                          <input
-                            type="date"
-                            value={subsidyReceiveDate}
-                            onChange={(e) => setSubsidyReceiveDate(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-typhoon-border text-xs bg-white"
-                          />
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                setLoading(true);
-                                await fetchWithAuth('/api/v1/portal/subsidy', {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    inquiryId: params.id,
-                                    subsidyStatus: 'RECEIVED',
-                                    subsidyReceivedDate: new Date(subsidyReceiveDate).toISOString(),
-                                  }),
-                                });
-                                setIsSubsidyReceived(true);
-                                toast.success('Subsidy Received saved! Accountant & Ops Manager notified.');
-                              } catch (err: any) {
-                                toast.error(err.message || 'Error');
-                              } finally {
-                                setLoading(false);
-                              }
-                            }}
-                            disabled={loading}
-                            className="w-full py-2 px-3 rounded-lg bg-emerald-600 text-white text-xs font-semibold"
-                          >
-                            {isSubsidyReceived ? '✓ Subsidy Received' : 'Subsidy Received'}
-                          </button>
-                        </div>
-                      </div>
-
                       {/* Custom Document Upload (with Document Title & Description) */}
                       <div className="p-3 rounded-xl bg-typhoon-sand/30 border border-typhoon-border space-y-2">
                         <p className="text-xs font-bold text-typhoon-navy">Upload Portal Document (Meter File / Receipt / Other)</p>
@@ -1162,25 +1108,361 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                       <Wrench className="w-4 h-4" />
                     </div>
                     <h4 className="text-xs font-medium text-typhoon-navy">
-                      Step 3 & 4: CEI Meter File & Subsidy Claim Locked
+                      Step 3: CEI &amp; Net Meter Locked
                     </h4>
                     <p className="text-[11px] text-typhoon-muted max-w-md mx-auto">
-                      Rooftop installation & wiring is currently in progress. As soon as Irfan's team submits the 4-angle installation proofs, this section will automatically unlock so you can file the CEI Meter inspection and PM Surya Ghar subsidy claim.
+                      Rooftop installation &amp; wiring is currently in progress. Once completed, this section will unlock so you can file the CEI Meter inspection.
                     </p>
-                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-typhoon-sand/60 rounded-full text-[11px] text-typhoon-navy/80 mt-1">
-                      <span>Current Status:</span>
-                      <span className="font-medium text-typhoon-gold">
-                        {inquiry?.currentStage === 'MATERIAL_UNLOADED'
-                          ? 'Materials Unloaded on Terrace — Ready for Structure Fitting'
-                          : inquiry?.currentStage === 'MATERIAL_PLANNED'
-                          ? 'BOM Staged in Warehouse — Dispatch Scheduled'
-                          : inquiry?.currentStage === 'SR_NUMBER_ISSUED'
-                          ? 'SR Issued — Waiting for Warehouse Dispatch'
-                          : 'Awaiting Rooftop Installation Proofs'}
-                      </span>
-                    </div>
                   </div>
                 )
+              )}
+
+              {/* 4. Dedicated Step 4: PM Surya Ghar Subsidy Claim, Disbursed & Received */}
+              {(activeSection === 'all' || activeSection === 'subsidy') && (
+                <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <span className="w-5 h-5 rounded-full bg-typhoon-sand text-typhoon-navy text-[11px] font-medium flex items-center justify-center shrink-0 mt-0.5">
+                        4
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-medium text-typhoon-navy leading-snug">
+                          PM Surya Ghar Subsidy Claim &amp; Disbursement
+                        </h3>
+                        <p className="text-xs text-typhoon-muted font-normal mt-0.5 leading-snug">
+                          Track Subsidy Claimed, Disbursed &amp; Received dates and upload supporting documents at each step
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 self-start shrink-0 whitespace-nowrap">
+                      {isSubsidyReceived ? 'Subsidy Received' : isSubsidyDisbursed ? 'Disbursed' : isSubsidyClaimed ? 'Claimed' : 'Pending Claim'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                    {/* 4.1 Subsidy Claimed */}
+                    <div className="p-3.5 rounded-2xl bg-typhoon-sand/40 border border-typhoon-border space-y-2.5 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-typhoon-navy block">1. Subsidy Claimed Date</label>
+                        <input
+                          type="date"
+                          value={subsidyClaimDate}
+                          disabled={isSubsidyClaimed}
+                          onChange={(e) => setSubsidyClaimDate(e.target.value)}
+                          className="w-full px-2.5 py-2 rounded-xl border border-typhoon-border text-xs bg-white disabled:opacity-70"
+                        />
+                        <div className="pt-1.5 border-t border-typhoon-border/60 space-y-1.5">
+                          <p className="text-[10px] font-bold uppercase text-typhoon-muted">Upload Claim Document</p>
+                          <input
+                            type="text"
+                            value={claimDocTitle}
+                            onChange={(e) => setClaimDocTitle(e.target.value)}
+                            placeholder="Document Title"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-typhoon-border text-[11px] bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={claimDocDesc}
+                            onChange={(e) => setClaimDocDesc(e.target.value)}
+                            placeholder="Description (optional)"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-typhoon-border text-[11px] bg-white"
+                          />
+                          <div className="flex gap-1.5">
+                            <label className="flex-1 px-2.5 py-1.5 rounded-lg border border-typhoon-border text-[11px] bg-white cursor-pointer truncate">
+                              {claimDocFile ? claimDocFile.name : 'Choose File'}
+                              <input
+                                type="file"
+                                accept="image/*,application/pdf"
+                                className="hidden"
+                                onChange={(e) => setClaimDocFile(e.target.files?.[0] || null)}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              disabled={loading || !claimDocFile}
+                              onClick={() =>
+                                handleUploadPortalDoc('SUBSIDY_CLAIM_DOC', claimDocTitle, claimDocDesc, claimDocFile, () => {
+                                  setClaimDocFile(null);
+                                  setClaimDocDesc('');
+                                })
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-typhoon-navy text-white text-[10px] font-semibold disabled:opacity-50 cursor-pointer shrink-0"
+                            >
+                              Upload
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            setLoading(true);
+                            await fetchWithAuth('/api/v1/portal/subsidy', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                inquiryId: inquiry?.id || params.id,
+                                subsidyStatus: 'CLAIMED',
+                                subsidyClaimedDate: new Date(subsidyClaimDate).toISOString(),
+                              }),
+                            });
+                            setIsSubsidyClaimed(true);
+                            toast.success('Subsidy Claimed date saved!');
+                          } catch (err: any) {
+                            toast.error(err.message || 'Error');
+                          } finally {
+                            setLoading(false);
+                          }
+                        }}
+                        disabled={loading || isSubsidyClaimed}
+                        className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold transition ${
+                          isSubsidyClaimed
+                            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                            : 'bg-typhoon-navy text-white cursor-pointer'
+                        }`}
+                      >
+                        {isSubsidyClaimed ? '✓ Subsidy Claimed' : 'Mark Subsidy Claimed'}
+                      </button>
+                    </div>
+
+                    {/* 4.2 Subsidy Disbursed */}
+                    <div className="p-3.5 rounded-2xl bg-typhoon-sand/40 border border-typhoon-border space-y-2.5 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-typhoon-navy block">2. Subsidy Disbursed Date</label>
+                        <input
+                          type="date"
+                          value={subsidyDisburseDate}
+                          disabled={isSubsidyDisbursed}
+                          onChange={(e) => setSubsidyDisburseDate(e.target.value)}
+                          className="w-full px-2.5 py-2 rounded-xl border border-typhoon-border text-xs bg-white disabled:opacity-70"
+                        />
+                        <div className="pt-1.5 border-t border-typhoon-border/60 space-y-1.5">
+                          <p className="text-[10px] font-bold uppercase text-typhoon-muted">Upload Disbursement Doc</p>
+                          <input
+                            type="text"
+                            value={disburseDocTitle}
+                            onChange={(e) => setDisburseDocTitle(e.target.value)}
+                            placeholder="Document Title"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-typhoon-border text-[11px] bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={disburseDocDesc}
+                            onChange={(e) => setDisburseDocDesc(e.target.value)}
+                            placeholder="Description (optional)"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-typhoon-border text-[11px] bg-white"
+                          />
+                          <div className="flex gap-1.5">
+                            <label className="flex-1 px-2.5 py-1.5 rounded-lg border border-typhoon-border text-[11px] bg-white cursor-pointer truncate">
+                              {disburseDocFile ? disburseDocFile.name : 'Choose File'}
+                              <input
+                                type="file"
+                                accept="image/*,application/pdf"
+                                className="hidden"
+                                onChange={(e) => setDisburseDocFile(e.target.files?.[0] || null)}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              disabled={loading || !disburseDocFile}
+                              onClick={() =>
+                                handleUploadPortalDoc('SUBSIDY_DISBURSED_DOC', disburseDocTitle, disburseDocDesc, disburseDocFile, () => {
+                                  setDisburseDocFile(null);
+                                  setDisburseDocDesc('');
+                                })
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-amber-600 text-white text-[10px] font-semibold disabled:opacity-50 cursor-pointer shrink-0"
+                            >
+                              Upload
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            setLoading(true);
+                            await fetchWithAuth('/api/v1/portal/subsidy', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                inquiryId: inquiry?.id || params.id,
+                                subsidyStatus: 'DISBURSED',
+                                subsidyDisbursedDate: new Date(subsidyDisburseDate).toISOString(),
+                              }),
+                            });
+                            setIsSubsidyDisbursed(true);
+                            toast.success('Subsidy Disbursed date saved!');
+                          } catch (err: any) {
+                            toast.error(err.message || 'Error');
+                          } finally {
+                            setLoading(false);
+                          }
+                        }}
+                        disabled={loading || isSubsidyDisbursed}
+                        className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold transition ${
+                          isSubsidyDisbursed
+                            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                            : 'bg-amber-600 text-white cursor-pointer'
+                        }`}
+                      >
+                        {isSubsidyDisbursed ? '✓ Subsidy Disbursed' : 'Mark Subsidy Disbursed'}
+                      </button>
+                    </div>
+
+                    {/* 4.3 Subsidy Received */}
+                    <div className="p-3.5 rounded-2xl bg-typhoon-sand/40 border border-typhoon-border space-y-2.5 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-typhoon-navy block">3. Subsidy Received Date</label>
+                        <input
+                          type="date"
+                          value={subsidyReceiveDate}
+                          disabled={isSubsidyReceived}
+                          onChange={(e) => setSubsidyReceiveDate(e.target.value)}
+                          className="w-full px-2.5 py-2 rounded-xl border border-typhoon-border text-xs bg-white disabled:opacity-70"
+                        />
+                        <div className="pt-1.5 border-t border-typhoon-border/60 space-y-1.5">
+                          <p className="text-[10px] font-bold uppercase text-typhoon-muted">Upload Receipt Document</p>
+                          <input
+                            type="text"
+                            value={receiveDocTitle}
+                            onChange={(e) => setReceiveDocTitle(e.target.value)}
+                            placeholder="Document Title"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-typhoon-border text-[11px] bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={receiveDocDesc}
+                            onChange={(e) => setReceiveDocDesc(e.target.value)}
+                            placeholder="Description (optional)"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-typhoon-border text-[11px] bg-white"
+                          />
+                          <div className="flex gap-1.5">
+                            <label className="flex-1 px-2.5 py-1.5 rounded-lg border border-typhoon-border text-[11px] bg-white cursor-pointer truncate">
+                              {receiveDocFile ? receiveDocFile.name : 'Choose File'}
+                              <input
+                                type="file"
+                                accept="image/*,application/pdf"
+                                className="hidden"
+                                onChange={(e) => setReceiveDocFile(e.target.files?.[0] || null)}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              disabled={loading || !receiveDocFile}
+                              onClick={() =>
+                                handleUploadPortalDoc('SUBSIDY_RECEIVED_DOC', receiveDocTitle, receiveDocDesc, receiveDocFile, () => {
+                                  setReceiveDocFile(null);
+                                  setReceiveDocDesc('');
+                                })
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-semibold disabled:opacity-50 cursor-pointer shrink-0"
+                            >
+                              Upload
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            setLoading(true);
+                            await fetchWithAuth('/api/v1/portal/subsidy', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                inquiryId: inquiry?.id || params.id,
+                                subsidyStatus: 'RECEIVED',
+                                subsidyReceivedDate: new Date(subsidyReceiveDate).toISOString(),
+                              }),
+                            });
+                            setIsSubsidyReceived(true);
+                            toast.success('Subsidy Received saved! Accountant & Ops Manager notified.');
+                          } catch (err: any) {
+                            toast.error(err.message || 'Error');
+                          } finally {
+                            setLoading(false);
+                          }
+                        }}
+                        disabled={loading || isSubsidyReceived}
+                        className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold transition ${
+                          isSubsidyReceived
+                            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                            : 'bg-emerald-600 text-white cursor-pointer'
+                        }`}
+                      >
+                        {isSubsidyReceived ? '✓ Subsidy Received' : 'Mark Subsidy Received'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Uploaded Subsidy Documents List */}
+                  {(() => {
+                    const subsidyDocs = realDocs.filter((d) =>
+                      (d.docType || '').startsWith('SUBSIDY_')
+                    );
+                    return subsidyDocs.length > 0 ? (
+                      <div className="pt-3 border-t border-typhoon-border/60 space-y-2">
+                        <p className="text-xs font-semibold text-typhoon-navy">
+                          Uploaded Subsidy Documents ({subsidyDocs.length})
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {subsidyDocs.map((d) => (
+                            <div
+                              key={`subdoc-${d.id}`}
+                              className="p-3 rounded-xl bg-typhoon-sand/30 border border-typhoon-border flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-semibold text-typhoon-navy break-words">
+                                  {d.title || d.docType}
+                                </p>
+                                {d.description && (
+                                  <p className="text-[11px] text-typhoon-muted mt-0.5 break-words">
+                                    {d.description}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex items-center justify-end gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewDoc({
+                                      title: d.title || d.docType,
+                                      description: d.description,
+                                      docType: d.docType,
+                                      filePath: d.filePath,
+                                      uploadedAt: d.uploadedAt,
+                                    })
+                                  }
+                                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-typhoon-sand text-typhoon-navy border border-typhoon-border text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  <span>View</span>
+                                </button>
+                                <a
+                                  href={d.filePath}
+                                  download
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-typhoon-sand text-typhoon-navy border border-typhoon-border text-[10px] font-medium inline-flex items-center gap-1"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  <span>Download</span>
+                                </a>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null;
+                  })()}
+                </div>
               )}
             </>
           );
