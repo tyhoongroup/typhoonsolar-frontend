@@ -380,6 +380,73 @@ export default function DashboardLayout({
             onBellClick={() => setIsNotifOpen(true)}
           />
           <main className="desktop-main p-6 xl:p-8 max-w-[1360px] w-full mx-auto flex-1">
+            {pathname !== '/dashboard' && (
+              <nav
+                aria-label="Breadcrumb"
+                className="hidden lg:flex items-center gap-1.5 text-xs mb-4 px-1 flex-wrap"
+              >
+                <button
+                  type="button"
+                  onClick={() => router.push('/dashboard')}
+                  className="text-typhoon-muted hover:text-typhoon-navy font-medium transition cursor-pointer"
+                >
+                  Dashboard
+                </button>
+                {(() => {
+                  const segments = pathname.split('/').filter(Boolean);
+                  const labelMap: Record<string, string> = {
+                    inquiries: 'Inquiries',
+                    projects: 'Projects',
+                    portal: 'Portal Projects',
+                    material: 'Material Planning',
+                    fabrication: 'Fabrication',
+                    wiring: 'Wiring',
+                    installation: 'Installation',
+                    payments: 'Payments & Billing',
+                    service: 'Service Tickets',
+                    stock: 'Stock & Inventory',
+                    quotations: 'Quotations',
+                    followups: 'Follow-ups',
+                    team: 'Team',
+                    documents: 'Documents',
+                    assign: 'Assign',
+                    'deal-closed': 'Close Deal',
+                    'site-visit': 'Site Visit',
+                    'log-call': 'Log Call',
+                    new: 'New',
+                    preview: 'Preview',
+                  };
+                  return segments.map((seg, idx) => {
+                    const href = '/' + segments.slice(0, idx + 1).join('/');
+                    const isLast = idx === segments.length - 1;
+                    const label = labelMap[seg] || decodeURIComponent(seg);
+                    // Skip redundant "projects" segment when preceded by portal/material/fabrication/wiring/installation/payments
+                    if (seg === 'projects' && idx > 0) return null;
+                    return (
+                      <React.Fragment key={href}>
+                        <span className="text-typhoon-muted/60">/</span>
+                        {isLast ? (
+                          <span
+                            style={{ color: theme.hex.cardDarkBg || '#0E2038' }}
+                            className="font-semibold"
+                          >
+                            {label}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => router.push(href)}
+                            className="text-typhoon-muted hover:text-typhoon-navy font-medium transition cursor-pointer"
+                          >
+                            {label}
+                          </button>
+                        )}
+                      </React.Fragment>
+                    );
+                  });
+                })()}
+              </nav>
+            )}
             {children}
           </main>
         </div>

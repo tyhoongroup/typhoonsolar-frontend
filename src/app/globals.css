@@ -93,12 +93,25 @@ b, strong, .font-bold {
     max-width: 100% !important;
   }
 
-  /* Turn mobile curved bottom headers into clean web banner cards on desktop */
+  /* Turn mobile curved bottom headers into clean compact web banner cards on desktop */
   .desktop-main .rounded-b-\[32px\],
   .desktop-main .rounded-b-\[34px\],
   .desktop-main .rounded-b-\[36px\] {
-    border-radius: 20px !important;
-    margin-bottom: 1.25rem;
+    border-radius: 16px !important;
+    padding: 1.25rem 1.5rem !important;
+    margin-bottom: 1.25rem !important;
+  }
+
+  .desktop-main .rounded-b-\[32px\] h1,
+  .desktop-main .rounded-b-\[34px\] h1,
+  .desktop-main .rounded-b-\[36px\] h1 {
+    font-size: 1.5rem !important;
+    line-height: 2rem !important;
+  }
+
+  .desktop-main .-mt-4,
+  .desktop-main .-mt-6 {
+    margin-top: 0 !important;
   }
 
   /* Consistent web card border & subtle surface polish inside desktop main */
