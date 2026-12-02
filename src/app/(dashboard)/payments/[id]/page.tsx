@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import {
   ChevronLeft,
   IndianRupee,
@@ -10,11 +12,16 @@ import {
   CheckCircle2,
   Receipt,
   Clock,
+  FileText,
+  Eye,
+  Download,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchWithAuth, uploadFileToServer } from '@/lib/api';
 import { useCurrentUser } from '@/lib/use-current-user';
 import { FollowUpModal } from '@/components/FollowUpModal';
+import { QuotationPdfPreview } from '@/components/QuotationPdfPreview';
 
 export default function RecordPaymentPage({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -38,10 +45,22 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
   const [proofFileObj, setProofFileObj] = useState<File | null>(null);
   const [selectedMilestoneId, setSelectedMilestoneId] = useState<string>('');
   const [loading, setLoading] = useState(false);
+  const [inquiry, setInquiry] = useState<any>(null);
+  const [showQuoteModal, setShowQuoteModal] = useState(false);
+  const [showTotalPdfModal, setShowTotalPdfModal] = useState(false);
+  const [savingTotalPdf, setSavingTotalPdf] = useState(false);
+  const totalPdfContainerRef = useRef<HTMLDivElement | null>(null);
 
   const loadLedger = async () => {
     try {
-      const res = await fetchWithAuth(`/api/v1/payments/ledger/${params.id}`);
+      const [res, inqRes] = await Promise.all([
+        fetchWithAuth(`/api/v1/payments/ledger/${params.id}`),
+        fetchWithAuth(`/api/v1/inquiries/${params.id}`).catch(() => null),
+      ]);
+      if (inqRes && inqRes.ok) {
+        const inqRaw = await inqRes.json();
+        setInquiry(inqRaw?.data || inqRaw);
+      }
       if (res.ok) {
         const json = await res.json();
         const data = json?.data || json;
@@ -467,7 +486,343 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
             </button>
           </div>
         </form>
+
+        {/* Bill Filing & Complete Project Dossier (All Portal Documents + Final Quotation + Total PDF) */}
+        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-typhoon-border/60">
+            <div>
+              <h3 className="text-base font-serif font-bold text-typhoon-navy">
+                Bill Filing &amp; Complete Document Package
+              </h3>
+              <p className="text-xs text-typhoon-muted">
+                All portal documents, final quotation &amp; combined multi-page PDF for billing
+              </p>
+            </div>
+            <span
+              className={`text-[11px] font-bold px-3 py-1 rounded-full border self-start sm:self-auto ${
+                inquiry?.portalApplication?.subsidyStatus === 'RECEIVED'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}
+            >
+              Subsidy: {inquiry?.portalApplication?.subsidyStatus || 'PENDING'}
+            </span>
+          </div>
+
+          {/* Final Quotation Card */}
+          {inquiry?.quotation && (
+            <div className="p-3.5 rounded-2xl bg-typhoon-sand/40 border border-typhoon-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-typhoon-navy">
+                  Final Quotation · {inquiry.quotation.quotationNo || projectId}
+                </p>
+                <p className="text-[11px] text-typhoon-muted mt-0.5">
+                  {inquiry.quotation.panelBrand} {inquiry.quotation.panelWattage}W × {inquiry.quotation.panelQuantity} · {inquiry.quotation.inverterBrand} {inquiry.quotation.inverterCapacityKw} kW · Gross ₹{Number(inquiry.quotation.grossCost || 0).toLocaleString('en-IN')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQuoteModal(true)}
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-typhoon-sand border border-typhoon-border text-xs font-semibold text-typhoon-navy inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Preview Final Quotation</span>
+              </button>
+            </div>
+          )}
+
+          {/* All Uploaded Portal & Project Documents */}
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-typhoon-navy">
+              Uploaded Documents ({Array.isArray(inquiry?.documents) ? inquiry.documents.length : 0})
+            </p>
+            {Array.isArray(inquiry?.documents) && inquiry.documents.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {inquiry.documents.map((doc: any) => (
+                  <div
+                    key={doc.id}
+                    className="p-3 rounded-xl bg-typhoon-sand/30 border border-typhoon-border flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-typhoon-navy truncate">
+                        {doc.title || doc.docType}
+                      </p>
+                      {doc.description && (
+                        <p className="text-[11px] text-typhoon-muted truncate">{doc.description}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <a
+                        href={doc.filePath}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1 rounded-lg bg-white border border-typhoon-border text-[10px] font-semibold text-typhoon-navy inline-flex items-center gap-1"
+                      >
+                        <Eye className="w-3 h-3" /> View
+                      </a>
+                      <a
+                        href={doc.filePath}
+                        download
+                        className="px-2.5 py-1 rounded-lg bg-white border border-typhoon-border text-[10px] font-semibold text-typhoon-navy inline-flex items-center gap-1"
+                      >
+                        <Download className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-typhoon-muted">No documents uploaded yet.</p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowTotalPdfModal(true)}
+            className="w-full py-3.5 px-4 rounded-2xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white font-bold text-xs shadow-soft flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <FileText className="w-4 h-4 text-typhoon-gold" />
+            <span>Preview &amp; Save Total PDF Package (All Pages + Final Quotation)</span>
+          </button>
+        </div>
       </div>
+
+      {/* Final Quotation Preview Modal */}
+      {showQuoteModal && inquiry?.quotation && (
+        <QuotationPdfPreview
+          data={{
+            quotationNo: inquiry.quotation.quotationNo || `TSS/2627/${projectId}`,
+            createdByName: inquiry?.assignedSalesperson?.fullName || 'Typhoon Solar',
+            customerName: inquiry.customerName,
+            contactNo: inquiry.customerPhone,
+            address: [inquiry.address, inquiry.city].filter(Boolean).join(', '),
+            projectType: Number(inquiry.requestedKw) > 10 ? 'Commercial Solar Project' : 'Residential Solar Project',
+            systemSizeKw: Number(inquiry.requestedKw || 6),
+            panelWattage: Number(inquiry.quotation.panelWattage || 580),
+            panelBrand: inquiry.quotation.panelBrand || 'Waaree',
+            panelTech: inquiry.quotation.panelTech || 'Topcon',
+            numPanels: Number(inquiry.quotation.panelQuantity || 10),
+            inverterKw: Number(inquiry.quotation.inverterCapacityKw || 6),
+            inverterBrand: inquiry.quotation.inverterBrand || 'Growatt',
+            meterPhase: inquiry.meterPhase || 'Single Phase',
+            ratePerKw: Math.round(Number(inquiry.quotation.grossCost || 0) / (Number(inquiry.requestedKw) || 1)),
+            systemCost: Number(inquiry.quotation.grossCost || 0),
+            gedaFee: 2500,
+            meterCharges: (inquiry.meterPhase || '').toLowerCase().includes('three') ? 4950 : 2950,
+            totalCost: Number(inquiry.quotation.grossCost || 0),
+            subsidyAmount: Number(inquiry.quotation.centralSubsidy || 78000),
+            netCostAfterSubsidy: Math.max(0, Number(inquiry.quotation.grossCost || 0) - Number(inquiry.quotation.centralSubsidy || 78000)),
+            firstPaymentAmount: Math.round(Number(inquiry.quotation.grossCost || 0) * 0.8),
+            finalPaymentAmount: Number(inquiry.quotation.grossCost || 0) - Math.round(Number(inquiry.quotation.grossCost || 0) * 0.8),
+            annualGenerationKwh: Math.round(Number(inquiry.requestedKw || 6) * 4.5 * 365),
+            annualSavingsRs: Math.round(Number(inquiry.requestedKw || 6) * 4.5 * 365 * 7.5),
+            paybackYears: 3.2,
+            treesSavedAnnually: 120,
+            co2ReductionTonnes: 5.5,
+            bomItems: Array.isArray(inquiry.quotation.bomItems) ? inquiry.quotation.bomItems : [],
+            inquiryId: inquiry.followupId || params.id,
+          }}
+          onClose={() => setShowQuoteModal(false)}
+        />
+      )}
+
+      {/* Total Combined PDF Package Preview & Save Modal */}
+      {showTotalPdfModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-typhoon-border">
+            <div className="px-5 py-4 border-b border-typhoon-border flex items-center justify-between gap-2 bg-typhoon-sand/30">
+              <div>
+                <h3 className="text-sm font-bold text-typhoon-navy">
+                  Total Bill Filing PDF Package · {projectId}
+                </h3>
+                <p className="text-[11px] text-typhoon-muted">
+                  Includes Cover Summary, Final Quotation &amp; All Uploaded Portal Documents
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTotalPdfModal(false)}
+                className="w-8 h-8 rounded-full bg-white border border-typhoon-border flex items-center justify-center text-typhoon-navy cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100 space-y-6">
+              <div ref={totalPdfContainerRef} className="space-y-6">
+                {/* Page 1: Bill Filing Cover & Payment + Quotation Summary */}
+                <div className="pdf-page-block bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                  <div className="flex items-center justify-between border-b-2 border-[#0B1E36] pb-4">
+                    <div className="flex items-center gap-3">
+                      <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-10 w-auto object-contain" />
+                      <div>
+                        <h2 className="text-base font-bold text-[#0B1E36]">TYPHOON SOLAR SYSTEM</h2>
+                        <p className="text-[11px] text-slate-500">Final Bill Filing &amp; Project Dossier</p>
+                      </div>
+                    </div>
+                    <div className="text-right text-xs">
+                      <p className="font-bold text-[#0B1E36]">Project {projectId}</p>
+                      <p className="text-slate-500">SR No: {inquiry?.portalApplication?.srNumber || 'N/A'}</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-bold uppercase text-slate-400">Customer Details</p>
+                      <p className="font-bold text-[#0B1E36] text-sm">{inquiry?.customerName || ledger?.customerName}</p>
+                      <p className="text-slate-700">Phone: {inquiry?.customerPhone || ledger?.customerPhone}</p>
+                      <p className="text-slate-700">Address: {[inquiry?.address, inquiry?.city].filter(Boolean).join(', ')}</p>
+                    </div>
+                    <div className="space-y-1 sm:text-right">
+                      <p className="text-[10px] font-bold uppercase text-slate-400">System &amp; Subsidy</p>
+                      <p className="text-slate-700">Capacity: <strong>{inquiry?.requestedKw || 6} kW</strong> ({inquiry?.meterPhase || 'Single Phase'})</p>
+                      <p className="text-slate-700">Deal Amount: <strong>₹{Number(inquiry?.dealAmount || inquiry?.quotation?.grossCost || 0).toLocaleString('en-IN')}</strong></p>
+                      <p className="text-emerald-700 font-semibold">Subsidy Status: {inquiry?.portalApplication?.subsidyStatus || 'PENDING'}</p>
+                    </div>
+                  </div>
+
+                  {/* Payment Milestones */}
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-[#0B1E36]">Payment Milestones Ledger</p>
+                    <table className="w-full text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-[#0B1E36] text-white text-left">
+                          <th className="py-2 px-3 border border-[#0B1E36]">Milestone</th>
+                          <th className="py-2 px-3 border border-[#0B1E36]">Amount</th>
+                          <th className="py-2 px-3 border border-[#0B1E36]">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(ledger?.milestones || inquiry?.payments || []).map((m: any, i: number) => (
+                          <tr key={m.id || i} className="bg-white">
+                            <td className="py-2 px-3 border border-slate-200">{m.title || m.milestoneType}</td>
+                            <td className="py-2 px-3 border border-slate-200 font-semibold">₹{Number(m.amount || 0).toLocaleString('en-IN')}</td>
+                            <td className="py-2 px-3 border border-slate-200">{m.status}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Final Quotation BOM */}
+                  {Array.isArray(inquiry?.quotation?.bomItems) && inquiry.quotation.bomItems.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold text-[#0B1E36]">
+                        Final Quotation BOM ({inquiry.quotation.quotationNo || projectId})
+                      </p>
+                      <table className="w-full text-[11px] border-collapse">
+                        <thead>
+                          <tr className="bg-slate-100 text-[#0B1E36] text-left">
+                            <th className="py-1.5 px-2 border border-slate-200">Sr.</th>
+                            <th className="py-1.5 px-2 border border-slate-200">Item</th>
+                            <th className="py-1.5 px-2 border border-slate-200">Qty</th>
+                            <th className="py-1.5 px-2 border border-slate-200">Remarks</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {inquiry.quotation.bomItems.map((b: any, idx: number) => (
+                            <tr key={idx}>
+                              <td className="py-1.5 px-2 border border-slate-200">{idx + 1}</td>
+                              <td className="py-1.5 px-2 border border-slate-200 font-medium">{b.name}</td>
+                              <td className="py-1.5 px-2 border border-slate-200">{b.qty} {b.uom}</td>
+                              <td className="py-1.5 px-2 border border-slate-200 text-slate-600">{b.remarks || '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Subsequent Pages: Each Uploaded Document */}
+                {(inquiry?.documents || []).map((doc: any, idx: number) => (
+                  <div
+                    key={doc.id || idx}
+                    className="pdf-page-block bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-3"
+                  >
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                      <div>
+                        <p className="text-xs font-bold text-[#0B1E36]">
+                          Attachment {idx + 1}: {doc.title || doc.docType}
+                        </p>
+                        {doc.description && (
+                          <p className="text-[11px] text-slate-500">{doc.description}</p>
+                        )}
+                      </div>
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                        {doc.docType}
+                      </span>
+                    </div>
+                    {doc.filePath?.toLowerCase().endsWith('.pdf') ? (
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+                        <span>PDF Document: {doc.filePath}</span>
+                        <a href={doc.filePath} target="_blank" rel="noopener noreferrer" className="font-bold text-typhoon-navy underline">
+                          Open PDF
+                        </a>
+                      </div>
+                    ) : (
+                      <div className="flex justify-center bg-slate-50 rounded-xl p-2 border border-slate-200">
+                        <img
+                          src={doc.filePath}
+                          alt={doc.title || doc.docType}
+                          className="max-h-[520px] w-auto object-contain rounded-lg"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-typhoon-border bg-white flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowTotalPdfModal(false)}
+                className="px-4 py-2 rounded-xl border border-typhoon-border text-xs font-semibold text-typhoon-navy cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                disabled={savingTotalPdf}
+                onClick={async () => {
+                  if (!totalPdfContainerRef.current) return;
+                  try {
+                    setSavingTotalPdf(true);
+                    const blocks = Array.from(
+                      totalPdfContainerRef.current.querySelectorAll('.pdf-page-block')
+                    ) as HTMLElement[];
+                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    const pdfW = pdf.internal.pageSize.getWidth();
+                    const pdfH = pdf.internal.pageSize.getHeight();
+                    for (let i = 0; i < blocks.length; i++) {
+                      const canvas = await html2canvas(blocks[i], {
+                        scale: 1.5,
+                        useCORS: true,
+                        backgroundColor: '#ffffff',
+                      });
+                      const imgData = canvas.toDataURL('image/png');
+                      const imgH = Math.min(pdfH - 10, (canvas.height * (pdfW - 10)) / canvas.width);
+                      if (i > 0) pdf.addPage();
+                      pdf.addImage(imgData, 'PNG', 5, 5, pdfW - 10, imgH);
+                    }
+                    pdf.save(`Total-Bill-Filing-${projectId}.pdf`);
+                    toast.success('Total Bill Filing PDF saved!');
+                  } catch (err: any) {
+                    toast.error(err?.message || 'Failed to save PDF');
+                  } finally {
+                    setSavingTotalPdf(false);
+                  }
+                }}
+                className="px-5 py-2 rounded-xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5 text-typhoon-gold" />
+                <span>{savingTotalPdf ? 'Saving Total PDF...' : 'Save Total PDF'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Universal Follow-up Modal */}
       <FollowUpModal

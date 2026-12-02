@@ -73,7 +73,10 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
   const [queryText, setQueryText] = useState('');
   const [activeQuery, setActiveQuery] = useState<string | null>(null);
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<'all' | 'kyc' | 'sr' | 'meter' | 'subsidy'>('all');
+  const [activeSection, setActiveSection] = useState<'kyc' | 'sr' | 'meter' | 'subsidy'>('kyc');
+  const [postSubsidyTitle, setPostSubsidyTitle] = useState('Final Subsidy / Closure Document');
+  const [postSubsidyDesc, setPostSubsidyDesc] = useState('');
+  const [postSubsidyFile, setPostSubsidyFile] = useState<File | null>(null);
   const [selectedProofPhoto, setSelectedProofPhoto] = useState<{
     id: string;
     title: string;
@@ -91,40 +94,53 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
         const data = raw?.data || raw;
         setInquiry(data);
         if (data?.portalApplication) {
-          if (data.portalApplication.srNumber) {
-            setSrNumber(data.portalApplication.srNumber);
+          const app = data.portalApplication;
+          if (app.docsUploadedAt || app.docsSubmittedDate) {
+            setIsApplicationSubmitted(true);
+          }
+          if (app.srNumber) {
+            setSrNumber(app.srNumber);
             setIsSrSaved(true);
           }
-          if (data.portalApplication.gebMeterInstallDate) {
-            setMeterInstallDate(data.portalApplication.gebMeterInstallDate.split('T')[0]);
+          if (app.gebMeterInstallDate) {
+            setMeterInstallDate(app.gebMeterInstallDate.split('T')[0]);
           }
-          if (data.portalApplication.meterStartDate) {
-            setCommissioningDate(data.portalApplication.meterStartDate.split('T')[0]);
+          if (app.meterStartDate) {
+            setCommissioningDate(app.meterStartDate.split('T')[0]);
           }
-          if (data.portalApplication.meterFileSubmitDate) {
+          if (app.meterFileSubmitDate) {
             setIsMeterFileSubmitted(true);
           }
-          if (['CLAIMED', 'DISBURSED', 'RECEIVED'].includes(data.portalApplication.subsidyStatus)) {
+          if (['CLAIMED', 'DISBURSED', 'RECEIVED'].includes(app.subsidyStatus)) {
             setIsSubsidyClaimed(true);
           }
-          if (['DISBURSED', 'RECEIVED'].includes(data.portalApplication.subsidyStatus)) {
+          if (['DISBURSED', 'RECEIVED'].includes(app.subsidyStatus)) {
             setIsSubsidyDisbursed(true);
           }
-          if (data.portalApplication.subsidyStatus === 'RECEIVED') {
+          if (app.subsidyStatus === 'RECEIVED') {
             setIsSubsidyReceived(true);
           }
-          if (data.portalApplication.subsidyClaimedDate) {
-            setSubsidyClaimDate(data.portalApplication.subsidyClaimedDate.split('T')[0]);
+          if (app.subsidyClaimedDate) {
+            setSubsidyClaimDate(app.subsidyClaimedDate.split('T')[0]);
           }
-          if (data.portalApplication.subsidyDisbursedDate) {
-            setSubsidyDisburseDate(data.portalApplication.subsidyDisbursedDate.split('T')[0]);
+          if (app.subsidyDisbursedDate) {
+            setSubsidyDisburseDate(app.subsidyDisbursedDate.split('T')[0]);
           }
-          if (data.portalApplication.subsidyReceivedDate) {
-            setSubsidyReceiveDate(data.portalApplication.subsidyReceivedDate.split('T')[0]);
+          if (app.subsidyReceivedDate) {
+            setSubsidyReceiveDate(app.subsidyReceivedDate.split('T')[0]);
           }
-          if (data.portalApplication.subsidyQueryDesc) {
-            setActiveQuery(data.portalApplication.subsidyQueryDesc);
+          if (app.subsidyQueryDesc) {
+            setActiveQuery(app.subsidyQueryDesc);
           }
+
+          // Auto-select the current active step
+          const docsDone = !!(app.docsUploadedAt || app.docsSubmittedDate || app.srNumber);
+          const srDone = !!app.srNumber;
+          const meterDone = !!app.meterFileSubmitDate;
+          if (!docsDone) setActiveSection('kyc');
+          else if (!srDone) setActiveSection('sr');
+          else if (!meterDone) setActiveSection('meter');
+          else setActiveSection('subsidy');
         }
       }
     } catch (err) {
@@ -209,7 +225,8 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
 
       setIsSrSaved(true);
       setSrReceiptFile(null);
-      toast.success(`SR Number ${srNumber} & receipt saved! Material Manager & Ops Manager notified.`);
+      toast.success(`SR Number ${srNumber} & receipt saved! Moving to Step 3: CEI & Net Meter.`);
+      setActiveSection('meter');
     } catch (err: any) {
       toast.error(err.message || 'Error saving SR Number');
     } finally {
@@ -233,8 +250,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
       if (!res.ok) throw new Error('Failed to update meter file');
 
       setIsMeterFileSubmitted(true);
-      toast.success('Meter File & Commissioning recorded! Redirecting to Step 4: Subsidy Claim.');
-      setActiveSection('subsidy');
+      toast.success('Meter File & Commissioning saved! Now upload Model Agreement, DCR, SC & GPS Photo below.');
     } catch (err: any) {
       toast.error(err.message || 'Error submitting meter file');
     } finally {
@@ -415,23 +431,25 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
 
           return (
             <>
-              {/* Section Navigation Tabs (Quick section buttons) */}
+              {/* Section Navigation Tabs (Sequential Wizard Steps) */}
               <div className="bg-white p-2 rounded-2xl border border-typhoon-border shadow-soft flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth flex-nowrap shrink-0">
                 {[
-                  { id: 'all', label: 'All Active Steps' },
-                  { id: 'kyc', label: '1. KYC Documents', done: isDocsUploaded },
-                  { id: 'sr', label: '2. DISCOM SR Number', done: isSrIssued },
-                  { id: 'meter', label: '3. CEI & Net Meter', done: isMeterFileSubmitted },
-                  { id: 'subsidy', label: '4. Subsidy Claim', done: isSubsidyClaimed },
+                  { id: 'kyc', label: '1. KYC & Application', unlocked: true, done: isDocsUploaded },
+                  { id: 'sr', label: '2. DISCOM SR Number', unlocked: isDocsUploaded, done: isSrIssued },
+                  { id: 'meter', label: '3. CEI & Net Meter', unlocked: isSrIssued, done: isMeterFileSubmitted },
+                  { id: 'subsidy', label: '4. Subsidy Claim', unlocked: isMeterFileSubmitted, done: isSubsidyReceived },
                 ].map((sec) => (
                   <button
                     key={sec.id}
                     type="button"
-                    onClick={() => setActiveSection(sec.id as any)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                    disabled={!sec.unlocked}
+                    onClick={() => sec.unlocked && setActiveSection(sec.id as any)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 shrink-0 ${
                       activeSection === sec.id
-                        ? 'bg-typhoon-navy text-white shadow-soft'
-                        : 'bg-typhoon-sand/40 text-typhoon-navy/80 hover:bg-typhoon-sand border border-typhoon-border/60'
+                        ? 'bg-typhoon-navy text-white shadow-soft cursor-pointer'
+                        : sec.unlocked
+                        ? 'bg-typhoon-sand/40 text-typhoon-navy/80 hover:bg-typhoon-sand border border-typhoon-border/60 cursor-pointer'
+                        : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
                     }`}
                   >
                     <span>{sec.label}</span>
@@ -460,7 +478,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
               )}
 
               {/* 1. Customer KYC Document Inspection Card */}
-              {(activeSection === 'all' || activeSection === 'kyc') && (
+              {activeSection === 'kyc' && (
                 <div className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="min-w-0">
@@ -471,15 +489,24 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                         All uploaded documents with title &amp; description before submitting to Surya Gujarat portal
                       </p>
                     </div>
-                    <span
-                      className={`text-xs font-medium px-3 py-1 rounded-full border shrink-0 whitespace-nowrap ${
-                        realDocs.length > 0
-                          ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                          : 'text-amber-700 bg-amber-50 border-amber-200'
-                      }`}
-                    >
-                      {realDocs.length} {realDocs.length === 1 ? 'Document' : 'Documents'} Uploaded
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`text-xs font-medium px-3 py-1 rounded-full border whitespace-nowrap ${
+                          realDocs.length > 0
+                            ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                            : 'text-amber-700 bg-amber-50 border-amber-200'
+                        }`}
+                      >
+                        {realDocs.length > 0 ? `Uploaded (${realDocs.length})` : 'Pending Upload'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/projects/${params.id}/documents`)}
+                        className="px-3 py-1.5 rounded-xl bg-typhoon-navy text-white text-xs font-medium cursor-pointer hover:bg-typhoon-navy-light transition whitespace-nowrap"
+                      >
+                        {realDocs.length > 0 ? 'Uploaded · Edit' : 'Upload Docs'}
+                      </button>
+                    </div>
                   </div>
 
                   {realDocs.length === 0 ? (
@@ -580,9 +607,10 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                     </div>
                   )}
 
-                  {/* Application Submitted Button & Follow-up */}
+                  {/* Application Done Button & Follow-up */}
                   <div className="pt-2 flex flex-col sm:flex-row gap-2">
                     <button
+                      type="button"
                       onClick={async () => {
                         try {
                           setLoading(true);
@@ -591,25 +619,23 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                           });
                           if (!res.ok) throw new Error('Failed to update stage in database');
                           setIsApplicationSubmitted(true);
-                          toast.success('Marked: Application uploaded to Government Portal! Step 2 SR Number unlocked.');
+                          toast.success('Application Done! Upload Acknowledgement, Feasibility Letter & Subsidy E-Token below.');
                         } catch (err: any) {
                           toast.error(err.message || 'Error updating status');
                         } finally {
                           setLoading(false);
                         }
                       }}
-                      disabled={loading}
-                      className={`flex-1 py-3 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition cursor-pointer ${
+                      disabled={loading || isDocsUploaded}
+                      className={`flex-1 py-3 px-4 rounded-xl font-medium text-xs flex items-center justify-center gap-2 transition ${
                         isDocsUploaded
-                          ? 'bg-emerald-600 text-white shadow-soft'
-                          : 'bg-typhoon-navy hover:bg-typhoon-navy-light text-white'
+                          ? 'bg-emerald-600 text-white shadow-soft cursor-not-allowed'
+                          : 'bg-typhoon-navy hover:bg-typhoon-navy-light text-white cursor-pointer'
                       }`}
                     >
-                      <CheckCircle2 className="w-4 h-4" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>
-                        {isDocsUploaded
-                          ? 'Docs Uploaded to Surya Gujarat Portal'
-                          : 'Docs Uploaded on Govt Portal'}
+                        {isDocsUploaded ? '✓ Application Done' : 'Application Done'}
                       </span>
                     </button>
 
@@ -622,11 +648,103 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                       <span>Add Follow-up</span>
                     </button>
                   </div>
+
+                  {/* Post-Application Portal Documents (Unlocked once Application Done is clicked) */}
+                  {isDocsUploaded && (
+                    <div className="pt-3 border-t border-typhoon-border/60 space-y-3">
+                      <div>
+                        <h4 className="text-xs font-bold text-typhoon-navy">
+                          Portal Application Documents
+                        </h4>
+                        <p className="text-[11px] text-typhoon-muted">
+                          Upload Acknowledgement, Feasibility Letter &amp; Subsidy E-Token documents, then proceed to Step 2
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {[
+                          { docType: 'PORTAL_ACKNOWLEDGEMENT', title: 'Acknowledgement Document' },
+                          { docType: 'PORTAL_FEASIBILITY_LETTER', title: 'Feasibility Letter Document' },
+                          { docType: 'PORTAL_SUBSIDY_ETOKEN', title: 'Subsidy E-Token Document' },
+                        ].map((slot) => {
+                          const existing = realDocs.find((d) => d.docType === slot.docType);
+                          return (
+                            <div
+                              key={slot.docType}
+                              className="p-3 rounded-2xl bg-typhoon-sand/40 border border-typhoon-border space-y-2 flex flex-col justify-between"
+                            >
+                              <div>
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <p className="text-xs font-semibold text-typhoon-navy">{slot.title}</p>
+                                  {existing && (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                                      Uploaded
+                                    </span>
+                                  )}
+                                </div>
+                                {existing && (
+                                  <div className="flex items-center gap-2 mt-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setPreviewDoc({
+                                          title: existing.title || slot.title,
+                                          description: existing.description,
+                                          docType: existing.docType,
+                                          filePath: existing.filePath,
+                                          uploadedAt: existing.uploadedAt,
+                                        })
+                                      }
+                                      className="text-[11px] font-semibold text-typhoon-navy hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Eye className="w-3 h-3" /> View
+                                    </button>
+                                    <a
+                                      href={existing.filePath}
+                                      download
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-[11px] font-semibold text-typhoon-navy hover:underline inline-flex items-center gap-1"
+                                    >
+                                      <Download className="w-3 h-3" /> Download
+                                    </a>
+                                  </div>
+                                )}
+                              </div>
+
+                              <label className="w-full py-2 px-3 rounded-xl bg-white hover:bg-typhoon-sand border border-typhoon-border text-[11px] font-semibold text-typhoon-navy text-center cursor-pointer transition">
+                                <span>{existing ? 'Re-upload File' : 'Upload Document'}</span>
+                                <input
+                                  type="file"
+                                  accept="image/*,application/pdf"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    if (f) {
+                                      handleUploadPortalDoc(slot.docType, slot.title, `Uploaded in Step 1 (${slot.title})`, f, () => {});
+                                    }
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveSection('sr')}
+                        className="w-full py-3 px-4 rounded-xl bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy font-bold text-xs shadow-soft transition cursor-pointer"
+                      >
+                        Proceed to Step 2: DISCOM SR Number →
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* 2. DISCOM Service Request (SR) Number Generation */}
-              {(activeSection === 'all' || activeSection === 'sr') && (
+              {activeSection === 'sr' && (
                 <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-3.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -725,7 +843,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
               )}
 
               {/* 3. Rooftop Installation Verified Proof Photos & CEI Meter File */}
-              {(activeSection === 'all' || activeSection === 'meter') && (
+              {activeSection === 'meter' && (
                 isInstallationCompleted ? (
                   <div className="space-y-4">
                     {/* 3A. Installation Team Proof Photos & Quality Verification Card */}
@@ -1084,11 +1202,15 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                       <div className="flex flex-col sm:flex-row gap-2 pt-2">
                         <button
                           onClick={handleSubmitMeterFile}
-                          disabled={loading}
-                          className="w-full sm:w-auto py-3 sm:py-2.5 px-4 rounded-xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white font-medium text-xs shadow-soft transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          disabled={loading || isMeterFileSubmitted}
+                          className={`w-full sm:w-auto py-3 sm:py-2.5 px-4 rounded-xl font-medium text-xs shadow-soft transition inline-flex items-center justify-center gap-1.5 ${
+                            isMeterFileSubmitted
+                              ? 'bg-emerald-600 text-white cursor-not-allowed'
+                              : 'bg-typhoon-navy hover:bg-typhoon-navy-light text-white cursor-pointer'
+                          }`}
                         >
-                          <Send className="w-3.5 h-3.5 shrink-0" />
-                          <span>{isMeterFileSubmitted ? 'Update CEI Meter File' : 'Submit CEI Meter File to DISCOM'}</span>
+                          {isMeterFileSubmitted ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <Send className="w-3.5 h-3.5 shrink-0" />}
+                          <span>{isMeterFileSubmitted ? '✓ Meter File Done' : 'Meter File Done (Submit CEI)'}</span>
                         </button>
 
                         <button
@@ -1100,6 +1222,99 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                           <span>Add Follow-up</span>
                         </button>
                       </div>
+
+                      {/* CEI Final Documents (Unlocked once Meter File Done is clicked) */}
+                      {isMeterFileSubmitted && (
+                        <div className="pt-3 border-t border-typhoon-border/60 space-y-3">
+                          <div>
+                            <h4 className="text-xs font-bold text-typhoon-navy">
+                              CEI &amp; Net Meter Required Documents
+                            </h4>
+                            <p className="text-[11px] text-typhoon-muted">
+                              Upload Model Agreement, DCR Certificate, SC Certificate &amp; GPS Photo, then proceed to Step 4
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {[
+                              { docType: 'CEI_MODEL_AGREEMENT', title: 'Model Agreement' },
+                              { docType: 'CEI_DCR_CERTIFICATE', title: 'DCR Certificate' },
+                              { docType: 'CEI_SC_CERTIFICATE', title: 'SC Certificate' },
+                              { docType: 'CEI_GPS_PHOTO', title: 'GPS Photo' },
+                            ].map((slot) => {
+                              const existing = realDocs.find((d) => d.docType === slot.docType);
+                              return (
+                                <div
+                                  key={slot.docType}
+                                  className="p-3 rounded-2xl bg-typhoon-sand/40 border border-typhoon-border space-y-2 flex flex-col justify-between"
+                                >
+                                  <div>
+                                    <div className="flex items-center justify-between gap-1.5">
+                                      <p className="text-xs font-semibold text-typhoon-navy">{slot.title}</p>
+                                      {existing && (
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                                          Uploaded
+                                        </span>
+                                      )}
+                                    </div>
+                                    {existing && (
+                                      <div className="flex items-center gap-2 mt-1.5">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setPreviewDoc({
+                                              title: existing.title || slot.title,
+                                              description: existing.description,
+                                              docType: existing.docType,
+                                              filePath: existing.filePath,
+                                              uploadedAt: existing.uploadedAt,
+                                            })
+                                          }
+                                          className="text-[11px] font-semibold text-typhoon-navy hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                          <Eye className="w-3 h-3" /> View
+                                        </button>
+                                        <a
+                                          href={existing.filePath}
+                                          download
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-[11px] font-semibold text-typhoon-navy hover:underline inline-flex items-center gap-1"
+                                        >
+                                          <Download className="w-3 h-3" /> Download
+                                        </a>
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <label className="w-full py-2 px-3 rounded-xl bg-white hover:bg-typhoon-sand border border-typhoon-border text-[11px] font-semibold text-typhoon-navy text-center cursor-pointer transition">
+                                    <span>{existing ? 'Re-upload File' : 'Upload Document'}</span>
+                                    <input
+                                      type="file"
+                                      accept="image/*,application/pdf"
+                                      className="hidden"
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) {
+                                          handleUploadPortalDoc(slot.docType, slot.title, `Uploaded in Step 3 (${slot.title})`, f, () => {});
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setActiveSection('subsidy')}
+                            className="w-full py-3 px-4 rounded-xl bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy font-bold text-xs shadow-soft transition cursor-pointer"
+                          >
+                            Proceed to Step 4: Subsidy Claim →
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -1118,7 +1333,7 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
               )}
 
               {/* 4. Dedicated Step 4: PM Surya Ghar Subsidy Claim, Disbursed & Received */}
-              {(activeSection === 'all' || activeSection === 'subsidy') && (
+              {activeSection === 'subsidy' && (
                 <div className="bg-white rounded-2xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
                     <div className="flex items-start gap-2.5 min-w-0 flex-1">
@@ -1401,6 +1616,65 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                       </button>
                     </div>
                   </div>
+
+                  {/* Optional Upload & Bill Filing Notification After Subsidy Received */}
+                  {isSubsidyReceived && (
+                    <div className="pt-3 border-t border-typhoon-border/60 space-y-3">
+                      <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-bold">Subsidy Received · Bill Filing Active</p>
+                          <p className="text-[11px] text-emerald-800 mt-0.5">
+                            Accountant (Meera) has been notified with all uploaded documents and the final quotation to preview &amp; save the total PDF package.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="p-3.5 rounded-2xl bg-typhoon-sand/30 border border-typhoon-border space-y-2">
+                        <p className="text-xs font-bold text-typhoon-navy">Optional Upload (Post-Subsidy Document)</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={postSubsidyTitle}
+                            onChange={(e) => setPostSubsidyTitle(e.target.value)}
+                            placeholder="Document Title"
+                            className="px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={postSubsidyDesc}
+                            onChange={(e) => setPostSubsidyDesc(e.target.value)}
+                            placeholder="Description (optional)"
+                            className="px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white"
+                          />
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <label className="flex-1 px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-white cursor-pointer truncate flex items-center">
+                            <span className="truncate">{postSubsidyFile ? postSubsidyFile.name : 'Choose File'}</span>
+                            <input
+                              type="file"
+                              accept="image/*,application/pdf"
+                              className="hidden"
+                              onChange={(e) => setPostSubsidyFile(e.target.files?.[0] || null)}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            disabled={loading || !postSubsidyFile}
+                            onClick={() =>
+                              handleUploadPortalDoc('POST_SUBSIDY_DOC', postSubsidyTitle, postSubsidyDesc, postSubsidyFile, () => {
+                                setPostSubsidyFile(null);
+                                setPostSubsidyDesc('');
+                              })
+                            }
+                            className="px-4 py-2 rounded-xl bg-typhoon-navy text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                          >
+                            Upload Optional Doc
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Uploaded Subsidy Documents List */}
                   {(() => {

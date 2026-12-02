@@ -77,7 +77,11 @@ export default function PaymentsLedgerPage() {
               'MATERIAL_PLANNED',
               'MATERIAL_UNLOADED',
               'INSTALLATION_DONE',
+              'METER_FILE_SUBMITTED',
               'METER_STARTED',
+              'SUBSIDY_CLAIMED',
+              'SUBSIDY_DISBURSED',
+              'SUBSIDY_RECEIVED',
               'COMPLETED',
             ].includes(i.currentStage)
           );
