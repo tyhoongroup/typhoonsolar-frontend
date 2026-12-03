@@ -18,6 +18,9 @@ import {
   Building,
   CreditCard,
   Banknote,
+  Copy,
+  Share2,
+  ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getRoleTheme } from '@/lib/role-theme';
@@ -40,6 +43,8 @@ export default function DealClosedPage() {
   const [paymentMode, setPaymentMode] = useState<'cash' | 'loan'>('cash');
   const [loading, setLoading] = useState(false);
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
+  const [closedPublicUrl, setClosedPublicUrl] = useState<string | null>(null);
+  const [closedTargetId, setClosedTargetId] = useState<string>('');
 
   // Default payment terms matching 80% / 20% milestone requirements
   const [paymentTerms, setPaymentTerms] = useState<PaymentTerm[]>([
@@ -179,12 +184,18 @@ export default function DealClosedPage() {
       }
 
       toast.success(
-        `Deal closed for ${inquiry?.customerName || 'customer'} at ₹${cleanAmount.toLocaleString('en-IN')} via ${paymentMode.toUpperCase()}! Moving to KYC document locker.`
+        `Deal closed for ${inquiry?.customerName || 'customer'} at ₹${cleanAmount.toLocaleString('en-IN')} via ${paymentMode.toUpperCase()}!`
       );
 
-      // Redirect immediately to project documents upload page with mode param
       const targetId = inquiry?.followupId || inquiryId;
-      router.push(`/projects/${targetId}/documents?mode=${paymentMode}`);
+      const tokenVal =
+        resData?.data?.customerAccessToken ||
+        resData?.customerAccessToken ||
+        inquiry?.customerAccessToken;
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const publicUrl = tokenVal ? `${origin}/track/${tokenVal}` : `${origin}/track/${targetId}`;
+      setClosedTargetId(targetId);
+      setClosedPublicUrl(publicUrl);
     } catch (err: any) {
       toast.error(err.message || 'Failed to mark deal closed.');
     } finally {
@@ -427,6 +438,80 @@ export default function DealClosedPage() {
         stage="DEAL_CLOSED"
         role={currentUser?.role}
       />
+
+      {/* Center Modal: Customer Public Tracking Link after Deal Closed */}
+      {closedPublicUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
+            <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
+              <CheckCircle2 className="w-7 h-7" />
+            </div>
+
+            <div>
+              <h3 className="text-xl font-serif font-bold text-[#0B1E36]">
+                Deal Closed Successfully!
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Share this live Customer Public Tracking Link with <strong>{customerName}</strong>:
+              </p>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-left space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Customer Public Tracking Link
+              </span>
+              <p className="text-xs font-mono text-[#0B1E36] break-all select-all">
+                {closedPublicUrl}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(closedPublicUrl);
+                  toast.success('Public tracking link copied!');
+                }}
+                className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0B1E36] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy Link</span>
+              </button>
+
+              <a
+                href={`https://wa.me/91${customerPhone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                  `Namaste ${customerName},\n\nThank you for choosing Typhoon Solar! Track your solar project progress live here:\n${closedPublicUrl}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-2.5 px-3 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+
+            <div className="pt-1 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => router.push(`/projects/${closedTargetId}/documents?mode=${paymentMode}`)}
+                className="w-full py-3 px-4 rounded-2xl bg-[#0B1E36] hover:bg-[#162C46] text-[#F59E0B] text-xs font-bold cursor-pointer"
+              >
+                Proceed to KYC Documents Upload →
+              </button>
+              <a
+                href={closedPublicUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-semibold text-slate-500 hover:text-[#0B1E36] inline-flex items-center justify-center gap-1"
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>Open Public Link in New Tab</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

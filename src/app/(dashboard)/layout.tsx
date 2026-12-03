@@ -74,6 +74,8 @@ export default function DashboardLayout({
       } else {
         setActiveTab('projects');
       }
+    } else if (pathname === '/service/new' || pathname.startsWith('/service/new')) {
+      setActiveTab('service_new');
     } else if (pathname.includes('/service')) {
       if (typeof window !== 'undefined' && window.location.search.includes('tab=open')) {
         setActiveTab('service');
@@ -99,7 +101,7 @@ export default function DashboardLayout({
     // Role Route Protection: Prevent unauthorized roles from entering other department pages
     if (user && user.role !== 'ADMIN' && user.role !== 'OPS_MANAGER') {
       const role = user.role;
-      const allowedPrefixes = ['/dashboard', '/track', '/profile', '/followups', '/inquiries/new', '/projects'];
+      const allowedPrefixes = ['/dashboard', '/track', '/profile', '/followups', '/inquiries/new', '/service/new', '/projects'];
 
       if (role === 'SALESPERSON') {
         allowedPrefixes.push('/inquiries', '/quotations', '/payments');
@@ -159,7 +161,9 @@ export default function DashboardLayout({
           { id: 'inquiries', label: 'My Leads', iconName: 'inquiries' },
           { id: 'quotations', label: 'Quotation & BOM', iconName: 'portal' },
           { id: 'projects', label: 'Deals & Docs', iconName: 'portal' },
+          { id: 'followups', label: 'Follow-ups', iconName: 'team' },
           { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
         ],
       };
     }
@@ -175,7 +179,10 @@ export default function DashboardLayout({
         desktop: [
           { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
           { id: 'portal', label: 'Portal Projects', iconName: 'portal' },
+          { id: 'meter', label: 'CEI & Subsidy', iconName: 'portal' },
+          { id: 'projects', label: 'All Projects', iconName: 'portal' },
           { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
         ],
       };
     }
@@ -191,7 +198,11 @@ export default function DashboardLayout({
         desktop: [
           { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
           { id: 'material', label: 'Material & Challan', iconName: 'material' },
+          { id: 'verify', label: 'Unloaded & Proofs', iconName: 'material' },
+          { id: 'stock', label: 'Stock & Inventory', iconName: 'stock' },
+          { id: 'projects', label: 'All Projects', iconName: 'portal' },
           { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
         ],
       };
     }
@@ -207,7 +218,9 @@ export default function DashboardLayout({
         desktop: [
           { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
           { id: 'fabrication', label: 'Fabrication Jobs', iconName: 'install' },
+          { id: 'projects', label: 'All Projects', iconName: 'portal' },
           { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
         ],
       };
     }
@@ -223,7 +236,9 @@ export default function DashboardLayout({
         desktop: [
           { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
           { id: 'wiring', label: 'Wiring Jobs', iconName: 'install' },
+          { id: 'projects', label: 'All Projects', iconName: 'portal' },
           { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
         ],
       };
     }
@@ -239,7 +254,10 @@ export default function DashboardLayout({
         desktop: [
           { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
           { id: 'installation', label: 'Installation Jobs', iconName: 'install' },
+          { id: 'serials', label: 'Completed Jobs', iconName: 'install' },
+          { id: 'projects', label: 'All Projects', iconName: 'portal' },
           { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
         ],
       };
     }
@@ -255,7 +273,10 @@ export default function DashboardLayout({
         desktop: [
           { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
           { id: 'payments', label: 'Payment Ledgers', iconName: 'accounts' },
+          { id: 'accounts', label: 'Bill Filing & Invoices', iconName: 'accounts' },
+          { id: 'projects', label: 'All Projects', iconName: 'portal' },
           { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
         ],
       };
     }
@@ -272,6 +293,9 @@ export default function DashboardLayout({
           { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
           { id: 'stock', label: 'Stock & Inventory', iconName: 'stock' },
           { id: 'material', label: 'Material Planning', iconName: 'material' },
+          { id: 'projects', label: 'All Projects', iconName: 'portal' },
+          { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
         ],
       };
     }
@@ -288,6 +312,7 @@ export default function DashboardLayout({
           { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
           { id: 'tickets', label: 'Service Tickets', iconName: 'service' },
           { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
         ],
       };
     }
@@ -306,7 +331,16 @@ export default function DashboardLayout({
         { id: 'pipeline', label: 'Inquiries & Projects', iconName: 'inquiries' },
         { id: 'team', label: 'Team & Follow-ups', iconName: 'team' },
         { id: 'followups', label: 'All Follow-ups', iconName: 'portal' },
+        { id: 'projects', label: 'All Projects', iconName: 'portal' },
+        { id: 'quotations', label: 'Quotations & BOM', iconName: 'portal' },
+        { id: 'portal', label: 'Portal & Subsidy', iconName: 'portal' },
+        { id: 'material', label: 'Material & Challan', iconName: 'material' },
+        { id: 'stock', label: 'Stock & Inventory', iconName: 'stock' },
+        { id: 'installation', label: 'Site Installation', iconName: 'install' },
+        { id: 'payments', label: 'Accounts & Ledgers', iconName: 'accounts' },
+        { id: 'tickets', label: 'Service Tickets', iconName: 'service' },
         { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+        { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
       ],
     };
   };
@@ -337,6 +371,7 @@ export default function DashboardLayout({
     else if (id === 'payments' || id === 'milestones') router.push('/payments?tab=due');
     else if (id === 'accounts') router.push('/payments');
     else if (id === 'team') router.push('/team');
+    else if (id === 'service_new') router.push('/service/new');
     else if (id === 'service') router.push('/service?tab=open');
     else if (id === 'tickets') router.push('/service');
     else router.push('/dashboard');

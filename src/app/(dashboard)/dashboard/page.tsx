@@ -1114,6 +1114,7 @@ export default function DashboardPage() {
 function OtherRoleDashboards({ user }: { user: any }) {
   const router = useRouter();
   const [allocatedJobs, setAllocatedJobs] = useState<any[]>([]);
+  const [serviceTickets, setServiceTickets] = useState<any[]>([]);
   const [jobsLoading, setJobsLoading] = useState(false);
 
   useEffect(() => {
@@ -1134,6 +1135,20 @@ function OtherRoleDashboards({ user }: { user: any }) {
           setAllocatedJobs(Array.isArray(list) ? list : []);
         })
         .catch(() => setAllocatedJobs([]))
+        .finally(() => setJobsLoading(false));
+    } else if (user?.role === 'SERVICE_TECH') {
+      const token = localStorage.getItem('accessToken');
+      if (!token) return;
+      setJobsLoading(true);
+      fetch('/api/v1/service/tickets', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          const list = Array.isArray(res) ? res : res?.data || [];
+          setServiceTickets(Array.isArray(list) ? list : []);
+        })
+        .catch(() => setServiceTickets([]))
         .finally(() => setJobsLoading(false));
     }
   }, [user?.role]);
@@ -1493,6 +1508,38 @@ function OtherRoleDashboards({ user }: { user: any }) {
   }
 
   if (user.role === 'SERVICE_TECH') {
+    const openTickets = serviceTickets.filter((t) => t.status !== 'RESOLVED');
+    const resolvedTickets = serviceTickets.filter((t) => t.status === 'RESOLVED');
+
+    const svcUpNext: UpNextItem[] = serviceTickets.map((t: any) => {
+      const resolved = t.status === 'RESOLVED';
+      return {
+        id: t.ticketNo || t.id,
+        icon: <Wrench className="w-4 h-4" />,
+        title: `${t.ticketNo} · ${t.inquiry?.customerName || 'Customer'}`,
+        subtitle: `${t.issueType || 'Service Request'} · ${t.inquiry?.city || 'Gujarat'}`,
+        badgeText: resolved ? 'Resolved' : t.isUrgent ? 'Urgent' : 'Open',
+        badgeType: resolved ? 'docs' : t.isUrgent ? 'urgent' : 'today',
+        onClick: () => router.push('/service'),
+      };
+    });
+
+    const svcDesktopRows: DataRowItem[] = serviceTickets.map((t: any) => {
+      const resolved = t.status === 'RESOLVED';
+      return {
+        id: t.ticketNo || t.id,
+        icon: <Wrench className="w-4 h-4 text-emerald-700" />,
+        title: `${t.ticketNo} · ${t.inquiry?.customerName || 'Customer'}`,
+        subtitle: `${t.issueType || 'Service Request'} · ${t.inquiry?.customerPhone || ''} · ${t.inquiry?.city || 'Gujarat'}`,
+        badgeText: resolved ? 'Resolved' : t.status === 'VISIT_SCHEDULED' ? 'Assigned' : 'Open',
+        badgeStyle: resolved
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : t.isUrgent
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-amber-50 text-amber-800 border-amber-200',
+      };
+    });
+
     return (
       <div className="space-y-4">
         <div className="lg:hidden">
@@ -1502,34 +1549,55 @@ function OtherRoleDashboards({ user }: { user: any }) {
             roleTitle="Service technician"
             subtitle="Warranty, cleaning and maintenance"
           />
-        </div>
-        <div className="hidden lg:flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Service &amp; Maintenance</h1>
-            <p className="text-xs text-typhoon-muted">Log site visits, add problem descriptions &amp; costs, and upload repair proofs.</p>
-          </div>
-          <button
+          <SummaryTiles
+            role="SERVICE_TECH"
+            tiles={[
+              { icon: <AlertTriangle className="w-4 h-4" />, value: String(openTickets.length), label: 'Open Tickets' },
+              { icon: <CheckCircle2 className="w-4 h-4" />, value: String(resolvedTickets.length), label: 'Resolved' },
+            ]}
+          />
+          {svcUpNext.length > 0 ? (
+            <UpNextList role="SERVICE_TECH" items={svcUpNext} />
+          ) : (
+            <PriorityCard
+              role="SERVICE_TECH"
+              icon={<AlertTriangle className="w-5 h-5 text-[#facc15]" />}
+              title={jobsLoading ? 'Loading assigned tickets...' : 'No Assigned Tickets Yet'}
+              subtitle="Service tickets assigned by Ops Manager will appear here"
+              badgeText="Queue"
+              onClick={() => router.push('/service')}
+            />
+          )}
+          <MainButton
+            role="SERVICE_TECH"
+            icon={<Plus className="w-4 h-4" />}
             onClick={() => router.push('/service')}
-            className="px-4 py-2.5 rounded-xl bg-typhoon-navy text-white text-xs font-bold"
           >
             Open Service Tickets
-          </button>
+          </MainButton>
         </div>
-        <PriorityCard
-          role="SERVICE_TECH"
-          icon={<AlertTriangle className="w-5 h-5 text-[#facc15]" />}
-          title="Active Service Tickets"
-          subtitle="Inspect breakdown tickets, log visit & upload proof"
-          badgeText="Open"
-          onClick={() => router.push('/service')}
-        />
-        <MainButton
-          role="SERVICE_TECH"
-          icon={<Plus className="w-4 h-4" />}
-          onClick={() => router.push('/service')}
-        >
-          Open Service Tickets
-        </MainButton>
+
+        <div className="hidden lg:block space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Service &amp; Maintenance</h1>
+              <p className="text-xs text-typhoon-muted">Assigned after-service tickets. Click any ticket to log visit, notes, and upload repair proofs.</p>
+            </div>
+            <button
+              onClick={() => router.push('/service')}
+              className="px-4 py-2.5 rounded-xl bg-typhoon-navy text-white text-xs font-bold cursor-pointer"
+            >
+              Open Service Tickets ({openTickets.length} Open)
+            </button>
+          </div>
+          <DataTable
+            filterChips={[{ id: 'all', label: `Assigned Tickets (${serviceTickets.length})` }]}
+            activeChip="all"
+            onChipSelect={() => {}}
+            items={svcDesktopRows}
+            onRowClick={() => router.push('/service')}
+          />
+        </div>
       </div>
     );
   }

@@ -78,55 +78,7 @@ export default function ServiceMaintenancePage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         const list = Array.isArray(data) ? data : (data?.data || []);
-        if (Array.isArray(list) && list.length > 0) {
-          setTickets(list);
-        } else {
-          // Default service tickets
-          setTickets([
-            {
-              id: 'tk-1',
-              ticketNo: 'S-201',
-              issueType: 'Inverter Error Code 04 (Grid Disconnected)',
-              isUrgent: true,
-              status: 'LOGGED',
-              inquiry: {
-                id: 'f-1015',
-                followupId: 'F-1015',
-                customerName: 'Diwan Zakirbhai',
-                customerPhone: '9825044332',
-                city: 'Anand',
-                requestedKw: '10.0',
-                meterPhase: 'Three Phase',
-              },
-              partsUsed: [],
-              daysToResolve: 1,
-              isChargeable: false,
-              repairPhotos: [],
-              createdAt: new Date().toISOString(),
-            },
-            {
-              id: 'tk-2',
-              ticketNo: 'S-202',
-              issueType: 'Generation Low · MC4 Connector Loose',
-              isUrgent: false,
-              status: 'LOGGED',
-              inquiry: {
-                id: 'f-1012',
-                followupId: 'F-1012',
-                customerName: 'Harishbhai Shah',
-                customerPhone: '9825077665',
-                city: 'Vadodara',
-                requestedKw: '4.5',
-                meterPhase: 'Single Phase',
-              },
-              partsUsed: ['MC4 Pair'],
-              daysToResolve: 1,
-              isChargeable: false,
-              repairPhotos: [],
-              createdAt: new Date(Date.now() - 86400000).toISOString(),
-            },
-          ]);
-        }
+        setTickets(Array.isArray(list) ? list : []);
       })
       .catch(() => {
         setTickets([]);
@@ -237,29 +189,42 @@ export default function ServiceMaintenancePage() {
         />
 
         {/* 3. Priority Service Card */}
-        <PriorityCard
-          role={user?.role || 'SERVICE_TECH'}
-          icon={<AlertCircle className="w-5 h-5 text-rose-600" />}
-          title="Urgent Ticket · S-201"
-          subtitle="Diwan Zakirbhai · Inverter Error 04 (Grid Disconnected)"
-          badgeText="Urgent"
-          onClick={() => {
-            if (tickets[0]) openResolution(tickets[0]);
-          }}
-        />
+        {(() => {
+          const priorityTicket = tickets.find((t) => t.status !== 'RESOLVED' && t.isUrgent) || tickets.find((t) => t.status !== 'RESOLVED');
+          if (!priorityTicket) return null;
+          return (
+            <PriorityCard
+              role={user?.role || 'SERVICE_TECH'}
+              icon={<AlertCircle className="w-5 h-5 text-rose-600" />}
+              title={`${priorityTicket.isUrgent ? 'Urgent' : 'Active'} Ticket · ${priorityTicket.ticketNo}`}
+              subtitle={`${priorityTicket.inquiry?.customerName || 'Customer'} · ${priorityTicket.issueType || 'Service Request'}`}
+              badgeText={priorityTicket.isUrgent ? 'Urgent' : 'Open'}
+              onClick={() => openResolution(priorityTicket)}
+            />
+          );
+        })()}
       </div>
 
       <div className="max-w-4xl mx-auto px-4 lg:px-0 mt-3 lg:mt-0 space-y-3">
-        {/* Search */}
-        <div className="relative">
-          <Search className="w-4 h-4 text-typhoon-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search ticket no, customer or error..."
-            className="w-full pl-10 pr-4 py-3 bg-white rounded-2xl text-sm sm:text-xs font-medium text-typhoon-navy border border-typhoon-border shadow-soft focus:outline-none focus:border-typhoon-gold transition"
-          />
+        {/* Search & New After-Service Inquiry */}
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-typhoon-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search ticket no, customer or error..."
+              className="w-full pl-10 pr-4 py-3 bg-white rounded-2xl text-sm sm:text-xs font-medium text-typhoon-navy border border-typhoon-border shadow-soft focus:outline-none focus:border-typhoon-gold transition"
+            />
+          </div>
+          <button
+            onClick={() => router.push('/service/new')}
+            className="px-4 py-3 rounded-2xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white text-xs font-bold shadow-soft transition flex items-center justify-center gap-1.5 shrink-0"
+          >
+            <Plus className="w-4 h-4 text-typhoon-gold" />
+            <span>After-Service Inquiry</span>
+          </button>
         </div>
 
         {/* Tab Filters */}
@@ -350,6 +315,11 @@ export default function ServiceMaintenancePage() {
                       Reported Issue
                     </span>
                     <p className="font-semibold text-typhoon-navy break-words">{ticket.issueType}</p>
+                    {ticket.assignedTechnician?.name && (
+                      <p className="text-[11px] text-emerald-700 font-semibold pt-0.5">
+                        Assigned Tech: {ticket.assignedTechnician.name}
+                      </p>
+                    )}
                   </div>
 
                   {/* Actions */}
@@ -362,7 +332,15 @@ export default function ServiceMaintenancePage() {
                       <span>Call Customer</span>
                     </a>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {(user?.role === 'ADMIN' || user?.role === 'OPS_MANAGER') && (
+                        <button
+                          onClick={() => router.push(`/service/assign/${ticket.ticketNo}`)}
+                          className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200 transition"
+                        >
+                          {ticket.assignedTechnicianId ? 'Reassign Tech' : 'Assign Tech'}
+                        </button>
+                      )}
                       <button
                         onClick={() => setIsFollowupOpen(true)}
                         className="px-2.5 py-1.5 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy text-xs font-bold border border-typhoon-border transition"

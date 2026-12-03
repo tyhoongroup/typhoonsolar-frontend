@@ -61,7 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       className="w-[240px] flex flex-col justify-between h-screen fixed left-0 top-0 text-white z-40 border-r border-white/10"
     >
       {/* Brand Header */}
-      <div>
+      <div className="flex flex-col min-h-0 flex-1">
         <div className="p-5 border-b border-white/10 flex items-center justify-between gap-2">
           <img
             src="/images/typhoon-logo-white.png"
@@ -81,7 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Menu Navigation */}
-        <nav className="p-3 space-y-1">
+        <nav className="p-3 space-y-1 flex-1 overflow-y-auto">
           {menuItems.map((item) => {
             const isActive = item.id === activeItem;
             return (

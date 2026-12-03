@@ -528,7 +528,22 @@ export function MoreMenuModal({
     }
   };
 
-  const roleConfig = getRoleConfig(user?.role);
+  const baseRoleConfig = getRoleConfig(user?.role);
+  const hasAfterService = baseRoleConfig.items.some((i) => i.path === '/service/new');
+  const roleConfig: RoleConfig = hasAfterService
+    ? baseRoleConfig
+    : {
+        ...baseRoleConfig,
+        items: [
+          ...baseRoleConfig.items,
+          {
+            num: String(baseRoleConfig.items.length + 1).padStart(2, '0'),
+            title: 'After-Service Public Inquiry',
+            desc: 'Log post-installation service or maintenance request',
+            path: '/service/new',
+          },
+        ],
+      };
 
   return (
     <div
