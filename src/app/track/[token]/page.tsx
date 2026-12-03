@@ -18,7 +18,9 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
         const res = await fetch(`/api/v1/public/track/${params.token}`);
         if (res.ok) {
           const json = await res.json();
-          setData(json);
+          setData(json?.data || json);
+        } else {
+          setData(null);
         }
       } catch (err) {
         // silent fallback
@@ -55,12 +57,37 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
     }
   };
 
-  const stageNum = data?.stageNumber || 3;
-  const paidAmount = data ? Number(data.totalPaid || 0) : 160000;
-  const pendingAmount = data ? Number(data.totalPending || 0) : 100000;
-  const activeQuery = data?.activeQuery || null;
-  const salesPhone = data?.salespersonPhone || '9000000002';
-  const salesName = data?.salespersonName || 'Amit (Sales Rep)';
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-typhoon-sand max-w-md mx-auto shadow-2xl flex items-center justify-center p-6">
+        <div className="text-center space-y-2">
+          <div className="w-8 h-8 border-2 border-typhoon-navy border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs font-semibold text-typhoon-muted">Loading your solar project...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="min-h-screen bg-typhoon-sand max-w-md mx-auto shadow-2xl flex items-center justify-center p-6">
+        <div className="bg-white rounded-3xl p-6 border border-typhoon-border shadow-soft text-center space-y-2 max-w-xs">
+          <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
+          <h2 className="text-base font-serif font-bold text-typhoon-navy">Project link not found</h2>
+          <p className="text-xs text-typhoon-muted">
+            This tracking link is invalid or has expired. Please contact your Typhoon Solar representative for an updated link.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const stageNum = Number(data.stageNumber || 1);
+  const paidAmount = Number(data.totalPaid || 0);
+  const pendingAmount = Number(data.totalPending || 0);
+  const activeQuery = data.activeQuery || null;
+  const salesPhone = data.salespersonPhone || '9898950959';
+  const salesName = data.salespersonName || 'Typhoon Solar Executive';
 
   return (
     <div className="min-h-screen bg-typhoon-sand max-w-md mx-auto shadow-2xl pb-16">
