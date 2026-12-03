@@ -371,10 +371,10 @@ export default function WiringProjectDetailPage() {
 
             <div className="grid sm:grid-cols-2 gap-3">
               {[
-                { label: 'Wiring & ACDB/DCDB Photos', files: wiringFiles, setter: setWiringFiles },
-                { label: 'Earthing Photos', files: earthingFiles, setter: setEarthingFiles },
-                { label: 'Inverter Photo', files: inverterFiles, setter: setInverterFiles },
-                { label: 'GPS Site Photo', files: gpsFiles, setter: setGpsFiles },
+                { label: 'Inverter Photos (Multiple)', files: inverterFiles, setter: setInverterFiles },
+                { label: 'Inverter & Panel / Wiring Photos (Multiple)', files: wiringFiles, setter: setWiringFiles },
+                { label: 'Earthing Photos (Multiple)', files: earthingFiles, setter: setEarthingFiles },
+                { label: 'GPS Site Photos (Multiple)', files: gpsFiles, setter: setGpsFiles },
               ].map((slot) => (
                 <label
                   key={slot.label}
@@ -384,7 +384,7 @@ export default function WiringProjectDetailPage() {
                   <span className="text-xs font-semibold text-typhoon-navy block">
                     {slot.files.length > 0 ? `${slot.label}: ${slot.files.length} selected` : slot.label}
                   </span>
-                  <span className="text-[10px] text-typhoon-muted">Tap to capture or choose photo</span>
+                  <span className="text-[10px] text-typhoon-muted">Tap to capture or choose multiple photos</span>
                   <input
                     type="file"
                     multiple

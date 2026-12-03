@@ -22,7 +22,6 @@ export default function FabricationProjectDetailPage() {
   const [legFiles, setLegFiles] = useState<File[]>([]);
   const [purlinFiles, setPurlinFiles] = useState<File[]>([]);
   const [supportFiles, setSupportFiles] = useState<File[]>([]);
-  const [inverterSerial, setInverterSerial] = useState('');
   const [panelSerialsText, setPanelSerialsText] = useState('');
   const [docTitle, setDocTitle] = useState('');
   const [docDescription, setDocDescription] = useState('');
@@ -41,11 +40,6 @@ export default function FabricationProjectDetailPage() {
         if (data?.installationJob?.noOfBlocks) {
           setNoOfBlocks(String(data.installationJob.noOfBlocks));
         }
-        setInverterSerial(
-          data?.installationJob?.installedInverterSerial ||
-            data?.materialDispatch?.inverterSerialNo ||
-            ''
-        );
         const serials =
           data?.installationJob?.installedPanelSerials ||
           data?.materialDispatch?.panelSerialNumbers ||
@@ -109,7 +103,6 @@ export default function FabricationProjectDetailPage() {
           structureDone: true,
           noOfBlocks: noOfBlocks ? Number(noOfBlocks) : undefined,
           structurePhotos: uploadedPaths,
-          installedInverterSerial: inverterSerial.trim() || undefined,
           installedPanelSerials: panelSerials.length > 0 ? panelSerials : undefined,
         }),
       });
@@ -331,7 +324,7 @@ export default function FabricationProjectDetailPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-typhoon-navy block mb-1">No. of Blocks</label>
                 <input
@@ -340,16 +333,6 @@ export default function FabricationProjectDetailPage() {
                   value={noOfBlocks}
                   onChange={(e) => setNoOfBlocks(e.target.value)}
                   placeholder="e.g. 4"
-                  className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-typhoon-navy block mb-1">Inverter Serial No</label>
-                <input
-                  type="text"
-                  value={inverterSerial}
-                  onChange={(e) => setInverterSerial(e.target.value)}
-                  placeholder="e.g. GROWATT-MIN-6000TL-X"
                   className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs"
                 />
               </div>
