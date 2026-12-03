@@ -56,6 +56,7 @@ export interface QuotationData {
   systemCost?: number;
   gedaFee?: number;
   meterCharges?: number;
+  labourCharges?: number;
   totalCost: number;
   subsidyAmount?: number;
   netCostAfterSubsidy?: number;
@@ -100,7 +101,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
-  const totalPages = 5;
+  const totalPages = 4;
 
   const dateFormatted =
     data.dateStr ||
@@ -110,20 +111,21 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
       year: 'numeric',
     }).format(new Date());
 
-  const ratePerKw = data.ratePerKw || Math.round(data.totalCost / (data.systemSizeKw || 1));
   const meterCharge =
-    data.meterCharges || (data.meterPhase.toLowerCase().includes('three') ? 4950 : 2950);
-  const gedaFee = data.gedaFee || (data.systemSizeKw > 10 ? 15463 : 2500);
-  const systemCost = data.systemCost || Math.max(0, data.totalCost - meterCharge - gedaFee);
+    data.meterCharges ?? (data.meterPhase.toLowerCase().includes('three') ? 4950 : 2950);
+  const gedaFee = data.gedaFee ?? (data.systemSizeKw > 10 ? 15463 : 2500);
+  const systemCost = data.systemCost ?? Math.max(0, data.totalCost - meterCharge - gedaFee);
+  const ratePerKw = data.ratePerKw ?? Math.round(systemCost / (data.systemSizeKw || 1));
 
-  // GST breakdown estimates
-  const panelsCost = Math.round(systemCost * 0.58);
-  const inverterCost = Math.round(systemCost * 0.22);
+  // GST breakdown (real values: 5% on Panels & Inverter, 18% on BOS & Labour)
+  const panelsCost = Math.round(systemCost * 0.56);
+  const inverterCost = Math.round(systemCost * 0.18);
   const bosServicesCost = Math.max(0, systemCost - panelsCost - inverterCost);
 
-  const panelsGst = data.panelsGstAmount || Math.round(panelsCost * 0.05);
-  const inverterGst = data.inverterGstAmount || Math.round(inverterCost * 0.05);
-  const servicesGst = data.servicesGstAmount || Math.round(bosServicesCost * 0.18);
+  const panelsGst = data.panelsGstAmount ?? Math.round((panelsCost * 5) / 105);
+  const inverterGst = data.inverterGstAmount ?? Math.round((inverterCost * 5) / 105);
+  const servicesGst = data.servicesGstAmount ?? Math.round((bosServicesCost * 18) / 118);
+  const totalGst = panelsGst + inverterGst + servicesGst;
 
   const firstPayAmount = data.firstPaymentAmount || Math.round(data.totalCost * 0.8);
   const finalPayAmount = data.finalPaymentAmount || (data.totalCost - firstPayAmount);
@@ -131,7 +133,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
   const handleDownload = async () => {
     if (isExporting) return;
     setIsExporting(true);
-    const toastId = toast.loading('Generating 5-page PDF...');
+    const toastId = toast.loading('Generating 4-page PDF...');
 
     let clone: HTMLElement | null = null;
     try {
@@ -302,7 +304,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
       {/* ========================================================================= */}
       {/* 2. MAIN PREVIEW SHEET (Swipeable / 5-page viewer)                         */}
       {/* ========================================================================= */}
-      <div className="max-w-md sm:max-w-xl mx-auto px-3 sm:px-4 mt-2">
+      <div className="max-w-md sm:max-w-2xl mx-auto px-3 sm:px-4 mt-2">
         {/* White Document Card Container */}
         <div id="quotation-sheet-card" className="quotation-sheet-card bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-slate-800 w-full">
           {/* ================================================================= */}
@@ -442,42 +444,66 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                   </div>
                 </div>
 
-                {/* 2. Solar Project Costing Summary (with Real GST Breakdown) */}
-                <div>
-                  <div className="bg-[#0B1E36] text-white font-bold text-xs py-1.5 px-3 rounded-lg text-center tracking-wide mb-1.5">
-                    Solar Project Costing &amp; GST Summary
+                {/* 2. Solar Project Costing Summary (Exact Excel Layout + GST Breakdown) */}
+                <div className="space-y-2.5">
+                  <div className="border border-slate-300 rounded-xl overflow-hidden text-[11px] sm:text-xs shadow-xs">
+                    <div className="bg-[#1D5696] text-white font-bold text-xs sm:text-sm py-2 px-3 text-center tracking-wide">
+                      Solar Project Costing Summary
+                    </div>
+                    <div className="bg-slate-200/80 px-3 py-1.5 flex items-center justify-between gap-2 font-semibold border-b border-slate-300">
+                      <span className="text-[#0B1E36]">Solar Rooftop Rate per kW (Including GST)</span>
+                      <span className="font-bold text-[#0B1E36] whitespace-nowrap">₹ {ratePerKw.toLocaleString('en-IN')}.00</span>
+                    </div>
+                    <div className="bg-[#E68A1E] text-[#0B1E36] font-bold px-3 py-1.5 flex items-center justify-between border-b border-slate-300">
+                      <span>Details</span>
+                      <span>Costs</span>
+                    </div>
+                    <div className="divide-y divide-slate-200 bg-white">
+                      <div className="flex items-center justify-between gap-2 px-3 py-2">
+                        <span className="font-semibold text-[#0B1E36]">
+                          Total System Cost - {data.systemSizeKw} kW (Including GST)
+                        </span>
+                        <span className="font-semibold text-slate-900 whitespace-nowrap">
+                          ₹ {systemCost.toLocaleString('en-IN')}.00
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50/70">
+                        <span className="font-semibold text-[#0B1E36]">GEDA Fees</span>
+                        <span className="font-semibold text-slate-900 whitespace-nowrap">
+                          ₹ {gedaFee.toLocaleString('en-IN')}.00
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2">
+                        <span className="font-semibold text-[#0B1E36]">
+                          Meter Charges - {data.meterPhase} (as actual)
+                        </span>
+                        <span className="font-semibold text-slate-900 whitespace-nowrap">
+                          ₹ {meterCharge.toLocaleString('en-IN')}.00
+                        </span>
+                      </div>
+                    </div>
+                    <div className="bg-[#E68A1E] text-[#0B1E36] px-3 py-2.5 flex items-center justify-between gap-2 font-bold text-sm sm:text-base border-t border-slate-300">
+                      <span>Total Project Cost</span>
+                      <span className="whitespace-nowrap">₹ {data.totalCost.toLocaleString('en-IN')}.00</span>
+                    </div>
                   </div>
-                  <div className="border border-slate-200 rounded-xl overflow-hidden text-[11px]">
-                    <div className="bg-slate-100 px-3 py-1 flex justify-between font-semibold border-b border-slate-200">
-                      <span>Solar rooftop rate per kW (inclusive of GST)</span>
-                      <span className="font-bold text-[#0B1E36]">₹ {ratePerKw.toLocaleString('en-IN')}.00</span>
+
+                  {/* GST Summary Box */}
+                  <div className="border border-slate-200 rounded-xl p-2.5 sm:p-3 bg-slate-50/70 text-[10px] sm:text-[11px] space-y-1">
+                    <div className="font-bold text-[#0B1E36] uppercase tracking-wider text-[10px]">
+                      Included GST Breakdown
                     </div>
-                    <div className="bg-amber-500 text-white font-bold px-3 py-1 flex justify-between">
-                      <span>Component</span>
-                      <span>Amount</span>
+                    <div className="flex justify-between gap-2 text-slate-700">
+                      <span>Panels &amp; Inverter (5% GST included)</span>
+                      <span className="font-semibold whitespace-nowrap">₹ {(panelsGst + inverterGst).toLocaleString('en-IN')}.00</span>
                     </div>
-                    <div className="divide-y divide-slate-100 px-3 py-1 bg-white">
-                      <div className="flex justify-between py-1">
-                        <span>Solar PV Modules (5% GST included)</span>
-                        <span className="font-semibold text-slate-800">₹ {panelsCost.toLocaleString('en-IN')}.00</span>
-                      </div>
-                      <div className="flex justify-between py-1">
-                        <span>Solar On-Grid Inverter (5% GST included)</span>
-                        <span className="font-semibold text-slate-800">₹ {inverterCost.toLocaleString('en-IN')}.00</span>
-                      </div>
-                      <div className="flex justify-between py-1">
-                        <span>Structure, Balance of System &amp; Wiring (18% GST)</span>
-                        <span className="font-semibold text-slate-800">₹ {bosServicesCost.toLocaleString('en-IN')}.00</span>
-                      </div>
-                      <div className="flex justify-between py-1">
-                        <span>GEDA / DISCOM registration &amp; net-meter charges</span>
-                        <span className="font-semibold text-slate-800">₹ {(gedaFee + meterCharge).toLocaleString('en-IN')}.00</span>
-                      </div>
+                    <div className="flex justify-between gap-2 text-slate-700">
+                      <span>BOS, Structure &amp; Labour (18% GST included)</span>
+                      <span className="font-semibold whitespace-nowrap">₹ {servicesGst.toLocaleString('en-IN')}.00</span>
                     </div>
-                    {/* Amber Highlight Total */}
-                    <div className="bg-[#F59E0B] text-[#0B1E36] px-4 py-2 flex justify-between items-center font-bold text-sm sm:text-base border-t border-amber-600">
-                      <span className="font-serif">Total Project Cost</span>
-                      <span className="font-serif text-base sm:text-lg">₹ {data.totalCost.toLocaleString('en-IN')}.00</span>
+                    <div className="flex justify-between gap-2 font-bold text-[#0B1E36] pt-1 border-t border-slate-200">
+                      <span>Total GST Included in System Cost</span>
+                      <span className="whitespace-nowrap">₹ {totalGst.toLocaleString('en-IN')}.00</span>
                     </div>
                   </div>
                 </div>
@@ -504,60 +530,9 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
             </div>
 
           {/* ================================================================= */}
-          {/* PAGE 3: STANDARD BOM & SPECIFICATIONS (29 Items Checklist)        */}
+          {/* PAGE 3: GENERATION, SUBSIDY, SAVINGS & ENVIRONMENT                */}
           {/* ================================================================= */}
           <div className={`quotation-page ${currentPage === 3 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200`}>
-              <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
-                <div className="flex items-center gap-2 shrink-0">
-                  <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
-                </div>
-                <div className="text-left sm:text-right text-[10px] text-slate-600 min-w-0">
-                  <div className="font-bold text-[#0B1E36]">Standard Bill of Materials (BOM)</div>
-                  <div className="truncate">Quotation No. {data.quotationNo}</div>
-                </div>
-              </div>
-
-              <div className="space-y-2 my-2 text-xs">
-                <div className="bg-[#0B1E36] text-white font-bold text-xs py-1.5 px-3 rounded-lg text-center tracking-wide">
-                  Standard BOM &amp; Equipment Checklist
-                </div>
-
-                <div className="bom-scroll-box border border-slate-200 rounded-xl max-h-[380px] sm:max-h-[460px] overflow-x-auto overflow-y-auto">
-                  <table className="w-full min-w-[400px] text-[10px] text-left">
-                    <thead className="bg-[#0B1E36] text-white sticky top-0 font-bold">
-                      <tr>
-                        <th className="py-1 px-2 text-center w-8">Sr</th>
-                        <th className="py-1 px-2">Material Specification</th>
-                        <th className="py-1 px-2 text-center w-12">Qty</th>
-                        <th className="py-1 px-2 text-center w-12">UOM</th>
-                        <th className="py-1 px-2 text-right">Remarks</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
-                      {bomItems.map((item, idx) => (
-                        <tr key={item.srNo || idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
-                          <td className="py-1 px-2 text-center text-slate-500 font-bold">{item.srNo || idx + 1}</td>
-                          <td className="py-1 px-2 font-medium text-slate-800">{item.name}</td>
-                          <td className="py-1 px-2 text-center font-bold text-[#0B1E36]">{item.qty}</td>
-                          <td className="py-1 px-2 text-center text-slate-500">{item.uom}</td>
-                          <td className="py-1 px-2 text-right text-slate-600 truncate max-w-[120px]">{item.remarks || 'Standard ISI'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-500 font-medium">
-                <span className="italic text-amber-700">Typhoon Solar Standard BOM Specification</span>
-                <span>Page 3 of {totalPages}</span>
-              </div>
-            </div>
-
-          {/* ================================================================= */}
-          {/* PAGE 4: GENERATION, SUBSIDY, SAVINGS & ENVIRONMENT                */}
-          {/* ================================================================= */}
-          <div className={`quotation-page ${currentPage === 4 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200`}>
               <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
                 <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
@@ -641,14 +616,14 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
 
               <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-500 font-medium">
                 <span className="italic text-amber-700">Solar Rooftop Solution · EPC Services &amp; Installation</span>
-                <span>Page 4 of {totalPages}</span>
+                <span>Page 3 of {totalPages}</span>
               </div>
             </div>
 
           {/* ================================================================= */}
-          {/* PAGE 5: TERMS & CONDITIONS (T&C)                                  */}
+          {/* PAGE 4: TERMS & CONDITIONS (T&C)                                  */}
           {/* ================================================================= */}
-          <div className={`quotation-page ${currentPage === 5 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200`}>
+          <div className={`quotation-page ${currentPage === 4 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px] border-t sm:border-t-0 border-slate-200`}>
               <div className="flex flex-wrap justify-between items-start gap-2 pb-2 border-b-2 border-[#0B1E36]">
                 <div className="flex items-center gap-2 shrink-0">
                   <img src="/images/typhoon-logo.png" alt="Typhoon Solar" className="h-7 w-auto object-contain" />
@@ -707,7 +682,7 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
 
               <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-500 font-medium">
                 <span className="italic text-amber-700">Official Customer Contract &amp; Guarantee</span>
-                <span>Page 5 of {totalPages}</span>
+                <span>Page 4 of {totalPages}</span>
               </div>
             </div>
         </div>

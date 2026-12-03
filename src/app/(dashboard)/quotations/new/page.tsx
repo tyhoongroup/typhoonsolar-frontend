@@ -36,7 +36,7 @@ export default function NewQuotationPage() {
   const [loading, setLoading] = useState(false);
   const [savedQuote, setSavedQuote] = useState<any>(null);
   const [showPdfModal, setShowPdfModal] = useState(false);
-  const [activeStep, setActiveStep] = useState<1 | 2>(1);
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
 
   // Form Inputs matching Excel 'Input Information' sheet
   const [panelMaker, setPanelMaker] = useState('Waaree');
@@ -46,6 +46,9 @@ export default function NewQuotationPage() {
   const [inverterMaker, setInverterMaker] = useState('Growatt');
   const [inverterKw, setInverterKw] = useState(6.0);
   const [meterPhase, setMeterPhase] = useState<'Single Phase' | 'Three Phase'>('Single Phase');
+  const [labourCharge, setLabourCharge] = useState(15000);
+  const [meterChargeInput, setMeterChargeInput] = useState(2950);
+  const [isMeterManual, setIsMeterManual] = useState(false);
   const [totalProjectCostQ, setTotalProjectCostQ] = useState(300000); // Column Q
   const [isCostManual, setIsCostManual] = useState(false);
 
@@ -89,13 +92,12 @@ export default function NewQuotationPage() {
     { srNo: 29, name: 'Grouting (Foundation) Ready Mix', qty: 4, uom: 'No', rate: 350, remarks: 'Non-shrink grout bag' },
   ]);
 
-  // Auto-calculate Total Project Cost from live kW unless user manually overrides it
+  // Auto-sync meter charge with phase unless manually overridden
   useEffect(() => {
-    if (!isCostManual) {
-      const liveKw = (wattage * numPanels) / 1000;
-      setTotalProjectCostQ(Math.round(liveKw * 50000));
+    if (!isMeterManual) {
+      setMeterChargeInput(meterPhase === 'Single Phase' ? 2950 : 4950);
     }
-  }, [wattage, numPanels, isCostManual]);
+  }, [meterPhase, isMeterManual]);
 
   // Update BOM item when panel quantity changes
   useEffect(() => {
@@ -107,6 +109,31 @@ export default function NewQuotationPage() {
       })
     );
   }, [numPanels, panelMaker, panelTech, wattage, inverterMaker, inverterKw]);
+
+  // Live BOM & Excel Formula Calculations
+  const capacityKw = Number(((wattage * numPanels) / 1000).toFixed(3));
+  const meterChargeT = Number(meterChargeInput || 0);
+  const gedaFee = capacityKw > 10 ? 15463 : 2500;
+
+  const panelsCostBase = bomList.filter((i) => i.srNo === 1).reduce((s, i) => s + i.qty * i.rate, 0);
+  const inverterCostBase = bomList.filter((i) => i.srNo === 2).reduce((s, i) => s + i.qty * i.rate, 0);
+  const bosCostBase = bomList.filter((i) => i.srNo > 2).reduce((s, i) => s + i.qty * i.rate, 0);
+  const bomMaterialTotal = panelsCostBase + inverterCostBase + bosCostBase;
+  const bomPlusLabourTotal = bomMaterialTotal + Number(labourCharge || 0);
+
+  const panelsGst = Math.round((panelsCostBase * 5) / 100);
+  const inverterGst = Math.round((inverterCostBase * 5) / 100);
+  const bosAndLabourGst = Math.round(((bosCostBase + Number(labourCharge || 0)) * 18) / 100);
+  const totalGstAmount = panelsGst + inverterGst + bosAndLabourGst;
+
+  const autoSystemCostR = bomPlusLabourTotal + totalGstAmount;
+  const autoTotalProjectCost = autoSystemCostR + gedaFee + meterChargeT;
+
+  useEffect(() => {
+    if (!isCostManual) {
+      setTotalProjectCostQ(autoTotalProjectCost);
+    }
+  }, [autoTotalProjectCost, isCostManual]);
 
   // Load Inquiry data
   useEffect(() => {
@@ -140,9 +167,9 @@ export default function NewQuotationPage() {
   }, [queryInquiryId, router]);
 
   // Live Formula Calculations matching Excel sheet:
-  const capacityKw = Number(((wattage * numPanels) / 1000).toFixed(3));
-  const meterChargeT = meterPhase === 'Single Phase' ? 2950 : 4950;
-  const systemCostR = Math.max(0, totalProjectCostQ - meterChargeT);
+  const systemCostR = isCostManual
+    ? Math.max(0, totalProjectCostQ - meterChargeT - gedaFee)
+    : autoSystemCostR;
   const ratePerKwS = capacityKw > 0 ? Math.round(systemCostR / capacityKw) : 0;
   const subsidyU = capacityKw <= 2 ? Math.round(capacityKw * 30000) : 60000;
   const subsidyV = capacityKw < 2 ? 0 : capacityKw > 3 ? 18000 : Math.round((capacityKw - 2) * 18000);
@@ -189,6 +216,8 @@ export default function NewQuotationPage() {
           inverterBrand: inverterMaker,
           inverterCapacityKw: inverterKw,
           grossCost: totalProjectCostQ,
+          meterCharges: meterChargeT,
+          labourCharges: Number(labourCharge || 0),
           stateSubsidy: 0,
           bomItems: bomList,
           description,
@@ -283,12 +312,12 @@ export default function NewQuotationPage() {
             {inquiry?.followupId || queryInquiryId} · {inquiry?.customerName || 'Customer Lead'} · PM Surya Ghar Subsidy
           </p>
 
-          {/* 2-Step Nav Switcher */}
+          {/* 3-Step Nav Switcher */}
           <div
             style={{
               backgroundColor: isLightHeader ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.1)',
             }}
-            className="grid grid-cols-2 gap-2 mt-4 p-1 rounded-2xl"
+            className="grid grid-cols-3 gap-1.5 mt-4 p-1 rounded-2xl"
           >
             <button
               type="button"
@@ -298,12 +327,12 @@ export default function NewQuotationPage() {
                   ? { backgroundColor: accentColor, color: accentTextColor }
                   : { color: headerTextColor }
               }
-              className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap min-w-0 ${
+              className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap min-w-0 ${
                 activeStep === 1 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
               }`}
             >
-              <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span className="truncate">1. System &amp; Pricing</span>
+              <Sun className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">1. Config</span>
             </button>
 
             <button
@@ -314,12 +343,28 @@ export default function NewQuotationPage() {
                   ? { backgroundColor: accentColor, color: accentTextColor }
                   : { color: headerTextColor }
               }
-              className={`py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap min-w-0 ${
+              className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap min-w-0 ${
                 activeStep === 2 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
               }`}
             >
-              <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span className="truncate">2. Standard BOM ({bomList.length})</span>
+              <Package className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">2. Dynamic BOM</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveStep(3)}
+              style={
+                activeStep === 3
+                  ? { backgroundColor: accentColor, color: accentTextColor }
+                  : { color: headerTextColor }
+              }
+              className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap min-w-0 ${
+                activeStep === 3 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              <Calculator className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">3. Formula &amp; Quote</span>
             </button>
           </div>
         </div>
@@ -463,57 +508,286 @@ export default function NewQuotationPage() {
                 </div>
               </div>
 
-              {/* Meter Phase & Total Project Cost (Q) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              {/* Meter Phase, Custom Meter Charge & Custom Labour Charge */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div>
                   <label className="text-xs font-bold text-[#0B1E36] block mb-1">
                     Meter Phase (T)
                   </label>
                   <select
                     value={meterPhase}
-                    onChange={(e) => setMeterPhase(e.target.value as any)}
+                    onChange={(e) => {
+                      setIsMeterManual(false);
+                      setMeterPhase(e.target.value as any);
+                    }}
                     className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
                   >
-                    <option value="Single Phase">Single Phase (₹2,950)</option>
-                    <option value="Three Phase">Three Phase (₹4,950)</option>
+                    <option value="Single Phase">Single Phase</option>
+                    <option value="Three Phase">Three Phase</option>
                   </select>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-bold text-[#0B1E36]">
-                      Total Project Cost (Q) ₹
+                      Meter Charge (₹)
                     </label>
-                    {isCostManual && (
+                    {isMeterManual && (
                       <button
                         type="button"
-                        onClick={() => setIsCostManual(false)}
+                        onClick={() => setIsMeterManual(false)}
                         className="text-[10px] font-bold text-amber-700 hover:underline cursor-pointer"
                       >
-                        Reset Auto
+                        Reset
                       </button>
                     )}
                   </div>
                   <input
                     type="number"
-                    value={totalProjectCostQ}
+                    min={0}
+                    value={meterChargeInput}
                     onChange={(e) => {
-                      setIsCostManual(true);
-                      setTotalProjectCostQ(Number(e.target.value));
+                      setIsMeterManual(true);
+                      setMeterChargeInput(Number(e.target.value));
                     }}
                     className="w-full p-3 rounded-xl border border-slate-200 bg-white font-bold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
-                    placeholder="300000"
+                    placeholder="2950"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-[#0B1E36] block mb-1">
+                    Labour Charge (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={labourCharge}
+                    onChange={(e) => setLabourCharge(Number(e.target.value))}
+                    className="w-full p-3 rounded-xl border border-slate-200 bg-white font-bold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
+                    placeholder="15000"
                   />
                 </div>
               </div>
+
+              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between text-xs">
+                <span className="font-semibold text-amber-900">Calculated System Capacity:</span>
+                <span className="font-bold text-[#0B1E36] text-sm">{capacityKw} kWp ({numPanels} × {wattage}W)</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveStep(2)}
+                className="w-full py-3.5 px-4 rounded-xl bg-[#0B1E36] hover:bg-[#132f52] text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <span>Proceed to Step 2: Dynamic BOM</span>
+                <ArrowRight className="w-4 h-4 text-[#F59E0B]" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: DYNAMIC BOM (READ-ONLY RATES + TOTAL COST) */}
+        {activeStep === 2 && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-soft space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100 gap-2">
+                <div>
+                  <h3 className="text-xs font-bold tracking-widest text-[#0B1E36] uppercase flex items-center gap-2">
+                    <Package className="w-4 h-4 text-amber-600" />
+                    <span>2. DYNAMIC BOM WITH RATES ({bomList.length} ITEMS)</span>
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Standard unit rates are locked. Quantities auto-sync with system size.</p>
+                </div>
+                <span className="text-xs font-bold px-2.5 py-1 bg-slate-100 text-[#0B1E36] rounded-lg shrink-0">
+                  {bomList.length} Items
+                </span>
+              </div>
+
+              {/* Responsive BOM Table (Rates Read-Only) */}
+              <div className="border border-slate-200 rounded-xl max-h-[420px] overflow-x-auto overflow-y-auto">
+                <table className="w-full min-w-[460px] text-xs text-left">
+                  <thead className="bg-[#0B1E36] text-white sticky top-0 font-bold text-[11px]">
+                    <tr>
+                      <th className="py-2 px-2 text-center w-9">Sr</th>
+                      <th className="py-2 px-2">Material</th>
+                      <th className="py-2 px-2 text-center w-16">Qty</th>
+                      <th className="py-2 px-2 text-center w-12">UOM</th>
+                      <th className="py-2 px-2 text-right w-20">Rate (₹)</th>
+                      <th className="py-2 px-2 text-right w-24">Amount (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {bomList.map((item) => (
+                      <tr key={item.srNo} className="hover:bg-slate-50">
+                        <td className="py-2 px-2 text-center font-bold text-slate-400 text-[11px]">
+                          {item.srNo}
+                        </td>
+                        <td className="py-2 px-2">
+                          <span className="font-bold text-[#0B1E36] block text-xs">{item.name}</span>
+                          <span className="text-[10px] text-slate-400 block truncate max-w-[160px]">{item.remarks}</span>
+                        </td>
+                        <td className="py-2 px-2 text-center">
+                          <input
+                            type="number"
+                            min={0}
+                            value={item.qty}
+                            onChange={(e) => handleUpdateBomItem(item.srNo, 'qty', Number(e.target.value))}
+                            className="w-14 py-1 px-1.5 text-center border border-slate-200 rounded-lg font-bold text-xs text-[#0B1E36] bg-slate-50 focus:bg-white outline-none"
+                          />
+                        </td>
+                        <td className="py-2 px-2 text-center text-slate-500 font-medium text-[11px]">
+                          {item.uom}
+                        </td>
+                        <td className="py-2 px-2 text-right font-semibold text-slate-600 text-xs">
+                          ₹{item.rate.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2 px-2 text-right font-bold text-[#0B1E36] text-xs">
+                          ₹{(item.qty * item.rate).toLocaleString('en-IN')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* BOM Totals Summary */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
+                <div className="flex justify-between text-slate-600">
+                  <span>BOM Material Total (Excl. GST)</span>
+                  <span className="font-bold text-[#0B1E36]">₹{bomMaterialTotal.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Custom Labour Charge</span>
+                  <span className="font-bold text-[#0B1E36]">₹{Number(labourCharge || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between text-sm font-bold text-[#0B1E36] pt-1.5 border-t border-slate-200">
+                  <span>BOM + Labour Subtotal</span>
+                  <span className="text-amber-700">₹{bomPlusLabourTotal.toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+
+              {/* Description & Remarks */}
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[#0B1E36] block">
+                  Work Description / Remarks
+                </label>
+                <textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-medium text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
+                  placeholder="Enter detailed quotation remarks..."
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(1)}
+                  className="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Back to Config</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(3)}
+                  className="flex-1 py-3 px-4 rounded-xl bg-[#F59E0B] hover:bg-amber-500 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <span>Proceed to Step 3: Excel Formula &amp; Preview</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: EXCEL FORMULA SUMMARY, PREVIEW, SAVE, CLOSE DEAL & SHARE */}
+        {activeStep === 3 && (
+          <div className="space-y-4">
+            {/* Exact Solar Project Costing Summary (Matches Excel Sheet) */}
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-soft space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h3 className="text-xs font-bold tracking-widest text-[#0B1E36] uppercase">
+                  3. EXCEL FORMULA &amp; COSTING SUMMARY
+                </h3>
+                {isCostManual && (
+                  <button
+                    type="button"
+                    onClick={() => setIsCostManual(false)}
+                    className="text-[11px] font-bold text-amber-700 hover:underline cursor-pointer"
+                  >
+                    Reset to Formula Auto
+                  </button>
+                )}
+              </div>
+
+              <div className="border border-slate-300 rounded-xl overflow-hidden text-xs">
+                <div className="bg-[#1D5696] text-white font-bold text-sm py-2 px-3 text-center">
+                  Solar Project Costing Summary
+                </div>
+                <div className="bg-slate-200/80 px-3 py-2 flex items-center justify-between gap-2 font-semibold border-b border-slate-300">
+                  <span className="text-[#0B1E36]">Solar Rooftop Rate per kW (Including GST)</span>
+                  <span className="font-bold text-[#0B1E36] whitespace-nowrap">₹ {ratePerKwS.toLocaleString('en-IN')}.00</span>
+                </div>
+                <div className="bg-[#E68A1E] text-[#0B1E36] font-bold px-3 py-1.5 flex items-center justify-between border-b border-slate-300">
+                  <span>Details</span>
+                  <span>Costs</span>
+                </div>
+                <div className="divide-y divide-slate-200 bg-white">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2">
+                    <span className="font-semibold text-[#0B1E36]">
+                      Total System Cost - {capacityKw} kW (Including GST)
+                    </span>
+                    <span className="font-semibold text-slate-900 whitespace-nowrap">
+                      ₹ {systemCostR.toLocaleString('en-IN')}.00
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50/70">
+                    <span className="font-semibold text-[#0B1E36]">GEDA Fees</span>
+                    <span className="font-semibold text-slate-900 whitespace-nowrap">
+                      ₹ {gedaFee.toLocaleString('en-IN')}.00
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2">
+                    <span className="font-semibold text-[#0B1E36]">
+                      Meter Charges - {meterPhase} (as actual)
+                    </span>
+                    <span className="font-semibold text-slate-900 whitespace-nowrap">
+                      ₹ {meterChargeT.toLocaleString('en-IN')}.00
+                    </span>
+                  </div>
+                </div>
+                <div className="bg-[#E68A1E] text-[#0B1E36] px-3 py-2.5 flex items-center justify-between gap-2 font-bold text-sm sm:text-base border-t border-slate-300">
+                  <span>Total Project Cost</span>
+                  <span className="whitespace-nowrap">₹ {totalProjectCostQ.toLocaleString('en-IN')}.00</span>
+                </div>
+              </div>
+
+              {/* Optional Final Project Cost Override */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                <label className="text-[11px] font-semibold text-slate-600">
+                  Adjust Final Total Project Cost (₹) if negotiated:
+                </label>
+                <input
+                  type="number"
+                  value={totalProjectCostQ}
+                  onChange={(e) => {
+                    setIsCostManual(true);
+                    setTotalProjectCostQ(Number(e.target.value));
+                  }}
+                  className="w-full sm:w-44 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-xs text-[#0B1E36] text-right outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
             </div>
 
-            {/* LIVE PRICING BREAKDOWN */}
+            {/* LIVE PRICING & ROI BREAKDOWN */}
             <div className="bg-[#0B1E36] text-white rounded-2xl p-4 sm:p-5 shadow-soft space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
                 <div className="min-w-0">
                   <span className="text-[10px] font-bold tracking-widest text-[#F59E0B] uppercase block">
-                    EXCEL FORMULA BREAKDOWN &amp; PRICING
+                    GST, SUBSIDY &amp; ROI BREAKDOWN
                   </span>
                   <h2 className="text-xl sm:text-2xl font-serif font-bold text-white tracking-tight break-words">
                     {capacityKw} kWp · Net ₹{costAfterSubsidyX.toLocaleString('en-IN')}
@@ -526,33 +800,13 @@ export default function NewQuotationPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">Capacity = {wattage}W × {numPanels} ÷ 1000</span>
-                  <span className="font-bold text-sm text-[#F59E0B]">{capacityKw} kWp</span>
-                </div>
-
-                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">Meter Charges (T · {meterPhase})</span>
-                  <span className="font-bold text-sm text-white">₹{meterChargeT.toLocaleString('en-IN')}</span>
-                </div>
-
-                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">System Cost (R = Q − T)</span>
-                  <span className="font-bold text-sm text-white">₹{systemCostR.toLocaleString('en-IN')}</span>
-                </div>
-
-                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">Rate / kW (S = R ÷ {capacityKw})</span>
-                  <span className="font-bold text-sm text-[#F59E0B]">₹{ratePerKwS.toLocaleString('en-IN')}/kW</span>
+                  <span className="text-[10px] text-white/60 block">GST Included (5% Panels/Inv + 18% BOS/Labour)</span>
+                  <span className="font-bold text-sm text-[#F59E0B]">₹{totalGstAmount.toLocaleString('en-IN')}</span>
                 </div>
 
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10">
                   <span className="text-[10px] text-white/60 block">Subsidy = ₹{subsidyU.toLocaleString('en-IN')} + ₹{subsidyV.toLocaleString('en-IN')}</span>
                   <span className="font-bold text-sm text-emerald-400">₹{totalSubsidyW.toLocaleString('en-IN')}</span>
-                </div>
-
-                <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">Net Cost (X = Q − Subsidy)</span>
-                  <span className="font-bold text-sm text-white">₹{costAfterSubsidyX.toLocaleString('en-IN')}</span>
                 </div>
 
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10">
@@ -585,154 +839,62 @@ export default function NewQuotationPage() {
                   <span className="font-bold text-sm text-emerald-300">{co2TonnesAF} T · {treesSavedAE} Trees</span>
                 </div>
               </div>
+            </div>
+
+            {/* STAGE 3 ACTIONS: Preview, Save, Close Deal, Share */}
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowPdfModal(true)}
+                  className="py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-[#0B1E36] font-bold text-xs shadow-soft flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <Eye className="w-4 h-4 text-[#0B1E36]" />
+                  <span>Preview Quotation PDF</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSaveQuotation}
+                  disabled={loading}
+                  className="py-3.5 px-4 rounded-2xl bg-[#0B1E36] hover:bg-[#132f52] text-white font-bold text-xs shadow-soft flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>{loading ? 'Saving...' : 'Save Quotation'}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => router.push(`/inquiries/${inquiry?.followupId || queryInquiryId}/deal-closed`)}
+                  className="py-3.5 px-4 rounded-2xl bg-[#F59E0B] hover:bg-amber-500 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Close Deal</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSendWhatsApp}
+                  className="py-3.5 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs shadow-soft flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <Send className="w-4 h-4 text-white" />
+                  <span>Share on WhatsApp</span>
+                </button>
+              </div>
 
               <button
                 type="button"
                 onClick={() => setActiveStep(2)}
-                className="w-full py-3 px-4 rounded-xl bg-[#F59E0B] hover:bg-amber-500 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
-              >
-                <span>Proceed to Step 2: Standard BOM</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 2: STANDARD BOM PREPARE (29-ITEM CHECKLIST) */}
-        {activeStep === 2 && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-soft space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div>
-                  <h3 className="text-xs font-bold tracking-widest text-[#0B1E36] uppercase flex items-center gap-2">
-                    <Package className="w-4 h-4 text-amber-600" />
-                    <span>2. STANDARD BOM PREPARATION (29-ITEM CHECKLIST)</span>
-                  </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Predefined bill of materials. You can edit quantities and rates.</p>
-                </div>
-                <span className="text-xs font-bold px-2.5 py-1 bg-slate-100 text-[#0B1E36] rounded-lg">
-                  29 Items
-                </span>
-              </div>
-
-              {/* Responsive BOM Table */}
-              <div className="border border-slate-200 rounded-xl max-h-[460px] overflow-x-auto overflow-y-auto">
-                <table className="w-full min-w-[420px] text-xs text-left">
-                  <thead className="bg-[#0B1E36] text-white sticky top-0 font-bold text-[11px]">
-                    <tr>
-                      <th className="py-2 px-2.5 text-center w-10">Sr</th>
-                      <th className="py-2 px-2.5">Material</th>
-                      <th className="py-2 px-2 text-center w-16">Qty</th>
-                      <th className="py-2 px-2 text-center w-12">UOM</th>
-                      <th className="py-2 px-2 text-right w-20">Rate (₹)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white">
-                    {bomList.map((item) => (
-                      <tr key={item.srNo} className="hover:bg-slate-50">
-                        <td className="py-2 px-2.5 text-center font-bold text-slate-400 text-[11px]">
-                          {item.srNo}
-                        </td>
-                        <td className="py-2 px-2.5">
-                          <span className="font-bold text-[#0B1E36] block text-xs">{item.name}</span>
-                          <span className="text-[10px] text-slate-400 block truncate">{item.remarks}</span>
-                        </td>
-                        <td className="py-2 px-2 text-center">
-                          <input
-                            type="number"
-                            min={0}
-                            value={item.qty}
-                            onChange={(e) => handleUpdateBomItem(item.srNo, 'qty', Number(e.target.value))}
-                            className="w-14 py-1 px-1.5 text-center border border-slate-200 rounded-lg font-bold text-xs text-[#0B1E36] bg-slate-50 focus:bg-white outline-none"
-                          />
-                        </td>
-                        <td className="py-2 px-2 text-center text-slate-500 font-medium text-[11px]">
-                          {item.uom}
-                        </td>
-                        <td className="py-2 px-2 text-right">
-                          <input
-                            type="number"
-                            min={0}
-                            value={item.rate}
-                            onChange={(e) => handleUpdateBomItem(item.srNo, 'rate', Number(e.target.value))}
-                            className="w-20 py-1 px-1.5 text-right border border-slate-200 rounded-lg font-bold text-xs text-[#0B1E36] bg-slate-50 focus:bg-white outline-none"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Description & Remarks */}
-              <div className="space-y-1 pt-2">
-                <label className="text-xs font-bold text-[#0B1E36] block">
-                  BOM Specifications &amp; Work Description
-                </label>
-                <textarea
-                  rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-medium text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
-                  placeholder="Enter detailed quotation remarks..."
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setActiveStep(1)}
                 className="text-xs font-bold text-slate-600 hover:text-[#0B1E36] flex items-center gap-1 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>Back to System Sizing &amp; Pricing</span>
+                <span>Back to Dynamic BOM</span>
               </button>
             </div>
           </div>
         )}
-
-        {/* SECTION 4: ACTIONS (Shown after reviewing steps) */}
-        <div className="pt-2 space-y-3">
-          {/* Centered WhatsApp Button */}
-          <button
-            type="button"
-            onClick={handleSendWhatsApp}
-            className="w-full py-4 px-6 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm shadow-soft flex items-center justify-center gap-2.5 transition active:scale-98 cursor-pointer"
-          >
-            <Send className="w-5 h-5 text-white" />
-            <span>Send quotation on WhatsApp</span>
-          </button>
-
-          {/* Save & View PDF buttons */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={handleSaveQuotation}
-              disabled={loading}
-              className="py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-[#0B1E36] font-bold text-xs shadow-soft flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>{loading ? 'Saving...' : 'Save Quotation'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowPdfModal(true)}
-              className="py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-[#0B1E36] font-bold text-xs shadow-soft flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <Eye className="w-4 h-4 text-[#0B1E36]" />
-              <span>Preview PDF Sheet</span>
-            </button>
-          </div>
-
-          {/* Big Return to Inquiry Button */}
-          <button
-            type="button"
-            onClick={() => router.push(`/inquiries/${inquiry?.followupId || queryInquiryId}`)}
-            className="w-full py-4 px-4 rounded-2xl bg-[#F59E0B] hover:bg-amber-500 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
-          >
-            <span>Return to Inquiry &amp; Close Deal</span>
-          </button>
-        </div>
       </div>
 
       {/* PDF SHEET PREVIEW MODAL */}
@@ -753,10 +915,14 @@ export default function NewQuotationPage() {
             inverterKw: inverterKw,
             inverterBrand: inverterMaker,
             meterPhase: meterPhase,
-            ratePerKw: Math.round(totalProjectCostQ / (capacityKw || 1)),
+            ratePerKw: ratePerKwS,
             systemCost: systemCostR,
-            gedaFee: capacityKw > 10 ? 15463 : 2500,
+            gedaFee,
             meterCharges: meterChargeT,
+            labourCharges: Number(labourCharge || 0),
+            panelsGstAmount: panelsGst,
+            inverterGstAmount: inverterGst,
+            servicesGstAmount: bosAndLabourGst,
             totalCost: totalProjectCostQ,
             subsidyAmount: totalSubsidyW,
             netCostAfterSubsidy: costAfterSubsidyX,
