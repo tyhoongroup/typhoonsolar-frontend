@@ -49,6 +49,7 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
   const [showQuoteModal, setShowQuoteModal] = useState(false);
   const [showTotalPdfModal, setShowTotalPdfModal] = useState(false);
   const [savingTotalPdf, setSavingTotalPdf] = useState(false);
+  const [activeTab, setActiveTab] = useState<'milestones' | 'record' | 'followup' | 'billing'>('milestones');
   const totalPdfContainerRef = useRef<HTMLDivElement | null>(null);
 
   const loadLedger = async () => {
@@ -160,7 +161,7 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
   };
 
   return (
-    <div className="min-h-screen bg-typhoon-sand pb-8">
+    <div className="min-h-screen bg-typhoon-sand pb-28 lg:pb-12">
       {/* Top Header with dynamic active user role theme */}
       <div
         style={{
@@ -199,7 +200,8 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
                 style={{ color: theme.hex.accentBg }}
                 className="text-xs font-medium mt-1"
               >
-                Project {ledger?.inquiry?.followupId || projectId} · {ledger?.inquiry?.customerName || 'Customer'} ({ledger?.inquiry?.customerPhone ? `+91 ${ledger.inquiry.customerPhone}` : ''})
+                Project {ledger?.inquiry?.followupId || projectId} · {ledger?.inquiry?.customerName || inquiry?.customerName || 'Customer'}
+                {(ledger?.inquiry?.customerPhone || inquiry?.customerPhone) ? ` (+91 ${ledger?.inquiry?.customerPhone || inquiry?.customerPhone})` : ''}
               </p>
             </div>
 
@@ -215,158 +217,207 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
       </div>
 
       {/* Main Container */}
-      <div className="max-w-4xl mx-auto px-4 lg:px-6 -mt-3 space-y-5">
-        {/* Financial Milestone Summary Cards */}
-        <div className="bg-white rounded-2xl p-6 border border-typhoon-border shadow-soft space-y-4">
-          <h3 className="text-sm font-bold text-typhoon-navy">
-            Project Milestone Breakdown
-          </h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-typhoon-sand/40 p-4 rounded-xl border border-typhoon-border/80">
-              <span className="text-[10px] text-typhoon-muted font-bold uppercase block">
-                Total Closed Deal
-              </span>
-              <span className="text-base font-bold text-typhoon-navy block mt-0.5">
-                ₹{Number(ledger?.totalDealAmount || 0).toLocaleString('en-IN')}
-              </span>
-              <span className="text-[11px] text-typhoon-muted">
-                {ledger?.inquiry?.requestedKw || '-'} kW {ledger?.inquiry?.meterPhase || ''}
-              </span>
-            </div>
-
-            <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200">
-              <span className="text-[10px] text-emerald-700 font-bold uppercase block">
-                Total Paid
-              </span>
-              <span className="text-base font-bold text-emerald-800 block mt-0.5">
-                ₹{Number(ledger?.totalPaid || 0).toLocaleString('en-IN')}
-              </span>
-              <span className="text-[11px] text-emerald-700 font-semibold">Collected across terms</span>
-            </div>
-
-            <div className="bg-rose-50 p-4 rounded-xl border border-rose-200">
-              <span className="text-[10px] text-rose-600 font-bold uppercase block">
-                Pending Balance
-              </span>
-              <span className="text-base font-bold text-rose-700 block mt-0.5">
-                ₹{Number(ledger?.totalPending || 0).toLocaleString('en-IN')}
-              </span>
-              <span className="text-[11px] text-rose-600 font-semibold">Remaining across milestones</span>
-            </div>
-          </div>
-
-          {Array.isArray(ledger?.milestones) && ledger.milestones.length > 0 && (
-            <div className="space-y-2 pt-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-typhoon-muted">Payment Terms / Milestones</p>
-              <div className="grid sm:grid-cols-2 gap-2">
-                {ledger.milestones.map((m: any) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedMilestoneId(m.id);
-                      setMilestoneType(m.title);
-                      const rem = Math.max(0, Number(m.amount) - Number(m.paidAmount || 0));
-                      setAmount(String(rem || m.amount));
-                    }}
-                    className={`p-3 rounded-xl border text-left transition ${
-                      selectedMilestoneId === m.id
-                        ? 'border-typhoon-navy bg-typhoon-sand/50'
-                        : 'border-typhoon-border bg-white hover:bg-gray-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-xs font-bold text-typhoon-navy">
-                      <span>{m.title}</span>
-                      <span className={m.status === 'PAID' ? 'text-emerald-700' : 'text-rose-600'}>
-                        {m.status}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-typhoon-muted mt-0.5">
-                      Amount: ₹{Number(m.amount).toLocaleString('en-IN')} · Paid: ₹{Number(m.paidAmount || 0).toLocaleString('en-IN')}
-                    </p>
-                    {m.proofFilePath && (
-                      <a
-                        href={m.proofFilePath}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="text-[10px] font-semibold text-sky-700 underline mt-1 inline-block"
-                      >
-                        View Uploaded Proof
-                      </a>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+      <div className="max-w-4xl mx-auto px-4 lg:px-6 pt-4 space-y-4">
+        {/* Horizontal Tab Switcher (Matches Portal / Material UI Pattern) */}
+        <div className="bg-white p-1.5 rounded-2xl border border-typhoon-border shadow-soft flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth flex-nowrap">
+          {[
+            { id: 'milestones', label: '1. Milestones' },
+            { id: 'record', label: '2. Record Payment' },
+            { id: 'followup', label: '3. Follow-up' },
+            { id: 'billing', label: '4. Bill Filing & PDF' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition shrink-0 cursor-pointer ${
+                activeTab === tab.id
+                  ? 'bg-typhoon-navy text-white shadow-sm'
+                  : 'bg-typhoon-sand/40 text-typhoon-navy/80 hover:bg-typhoon-sand'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        {/* Payment Follow-up Logger */}
-        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="min-w-0">
+        {/* TAB 1: MILESTONES & LEDGER */}
+        {activeTab === 'milestones' && (
+          <div className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-typhoon-navy">
-                Payment Follow-Up & Promised Date
+                Project Milestone Breakdown
               </h3>
-              <p className="text-xs text-typhoon-muted">
-                Log customer payment promises & call remarks
-              </p>
-            </div>
-            {isFollowupSaved && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shrink-0 whitespace-nowrap">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Follow-up Saved
+              <span className="text-[11px] font-semibold text-typhoon-muted">
+                {ledger?.inquiry?.requestedKw || inquiry?.requestedKw || '-'} kW {ledger?.inquiry?.meterPhase || inquiry?.meterPhase || ''}
               </span>
-            )}
-          </div>
+            </div>
 
-          <form onSubmit={handleSavePaymentFollowup} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-typhoon-navy block mb-1">
-                  Promised Payment Date
-                </label>
-                <input
-                  type="date"
-                  value={promisedDate}
-                  onChange={(e) => setPromisedDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-sm sm:text-xs text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
-                  required
-                />
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="col-span-2 sm:col-span-1 bg-typhoon-sand/40 p-3.5 rounded-2xl border border-typhoon-border/80">
+                <span className="text-[10px] text-typhoon-muted font-bold uppercase block">
+                  Total Closed Deal
+                </span>
+                <span className="text-lg font-bold text-typhoon-navy block mt-0.5">
+                  ₹{Number(ledger?.totalDealAmount || 0).toLocaleString('en-IN')}
+                </span>
+                <span className="text-[11px] text-typhoon-muted">Agreed project value</span>
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="text-xs font-semibold text-typhoon-navy block mb-1">
-                  Payment Discussion Remarks
-                </label>
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <input
-                    type="text"
-                    value={followupNotes}
-                    onChange={(e) => setFollowupNotes(e.target.value)}
-                    placeholder="e.g. Customer promised cheque tomorrow at 11 AM..."
-                    className="w-full px-3 py-2 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-sm sm:text-xs text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
-                    required
-                  />
-                  <button
-                    type="submit"
-                    className="py-2 px-4 bg-typhoon-navy hover:bg-typhoon-navy-light text-white text-xs font-bold rounded-xl transition shrink-0 whitespace-nowrap"
-                  >
-                    Save Note
-                  </button>
+              <div className="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200">
+                <span className="text-[10px] text-emerald-700 font-bold uppercase block">
+                  Total Paid
+                </span>
+                <span className="text-base sm:text-lg font-bold text-emerald-800 block mt-0.5">
+                  ₹{Number(ledger?.totalPaid || 0).toLocaleString('en-IN')}
+                </span>
+                <span className="text-[10px] sm:text-[11px] text-emerald-700 font-semibold">Collected</span>
+              </div>
+
+              <div className="bg-rose-50 p-3.5 rounded-2xl border border-rose-200">
+                <span className="text-[10px] text-rose-600 font-bold uppercase block">
+                  Pending Balance
+                </span>
+                <span className="text-base sm:text-lg font-bold text-rose-700 block mt-0.5">
+                  ₹{Number(ledger?.totalPending || 0).toLocaleString('en-IN')}
+                </span>
+                <span className="text-[10px] sm:text-[11px] text-rose-600 font-semibold">Remaining</span>
+              </div>
+            </div>
+
+            {Array.isArray(ledger?.milestones) && ledger.milestones.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-typhoon-muted">
+                  Payment Terms / Milestones ({ledger.milestones.length})
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {ledger.milestones.map((m: any) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedMilestoneId(m.id);
+                        setMilestoneType(m.title);
+                        const rem = Math.max(0, Number(m.amount) - Number(m.paidAmount || 0));
+                        setAmount(String(rem || m.amount));
+                      }}
+                      className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                        selectedMilestoneId === m.id
+                          ? 'border-typhoon-navy bg-typhoon-sand/50 shadow-xs'
+                          : 'border-typhoon-border bg-white hover:bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs font-bold text-typhoon-navy break-words leading-snug min-w-0 flex-1">
+                          {m.title}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap ${
+                            m.status === 'PAID'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-rose-50 text-rose-600 border border-rose-200'
+                          }`}
+                        >
+                          {m.status}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-typhoon-muted mt-1">
+                        Amount: ₹{Number(m.amount).toLocaleString('en-IN')} · Paid: ₹{Number(m.paidAmount || 0).toLocaleString('en-IN')}
+                      </p>
+                      {m.proofFilePath && (
+                        <a
+                          href={m.proofFilePath}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-[11px] font-semibold text-sky-700 underline mt-1.5 inline-block"
+                        >
+                          View Uploaded Proof
+                        </a>
+                      )}
+                    </button>
+                  ))}
                 </div>
               </div>
-            </div>
-          </form>
-        </div>
+            )}
 
-        {/* Record Payment Form */}
-        <form
-          onSubmit={handleRecordPayment}
-          className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4"
-        >
+            <button
+              type="button"
+              onClick={() => setActiveTab('record')}
+              className="w-full py-3.5 px-4 rounded-2xl bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy font-bold text-xs shadow-soft transition cursor-pointer"
+            >
+              Record Payment for Selected Milestone →
+            </button>
+          </div>
+        )}
+
+        {/* TAB 3: PAYMENT FOLLOW-UP & PROMISED DATE */}
+        {activeTab === 'followup' && (
+          <div className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-typhoon-navy">
+                  Payment Follow-Up &amp; Promised Date
+                </h3>
+                <p className="text-xs text-typhoon-muted mt-0.5">
+                  Log customer payment promises &amp; call remarks
+                </p>
+              </div>
+              {isFollowupSaved && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shrink-0 whitespace-nowrap">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Follow-up Saved
+                </span>
+              )}
+            </div>
+
+            <form onSubmit={handleSavePaymentFollowup} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-typhoon-navy block mb-1">
+                    Promised Payment Date
+                  </label>
+                  <input
+                    type="date"
+                    value={promisedDate}
+                    onChange={(e) => setPromisedDate(e.target.value)}
+                    className="w-full px-3 py-2.5 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-xs text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
+                    required
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-semibold text-typhoon-navy block mb-1">
+                    Payment Discussion Remarks
+                  </label>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input
+                      type="text"
+                      value={followupNotes}
+                      onChange={(e) => setFollowupNotes(e.target.value)}
+                      placeholder="e.g. Customer promised cheque tomorrow at 11 AM..."
+                      className="w-full px-3 py-2.5 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-xs text-typhoon-navy focus:border-typhoon-gold focus:outline-none"
+                      required
+                    />
+                    <button
+                      type="submit"
+                      className="w-full sm:w-auto py-2.5 px-5 bg-typhoon-navy hover:bg-typhoon-navy-light text-white text-xs font-bold rounded-xl transition shrink-0 whitespace-nowrap cursor-pointer"
+                    >
+                      Save Note
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* TAB 2: RECORD INWARD MILESTONE COLLECTION */}
+        {activeTab === 'record' && (
+          <form
+            onSubmit={handleRecordPayment}
+            className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4"
+          >
           <div className="flex items-center gap-2">
             <Receipt className="w-4 h-4 text-typhoon-gold" />
             <h3 className="text-sm font-bold text-typhoon-navy">
@@ -468,7 +519,7 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 py-4 px-4 bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy font-bold text-sm rounded-2xl shadow-soft flex items-center justify-center gap-2 transition disabled:opacity-50"
+              className="flex-1 py-3.5 px-4 bg-typhoon-gold hover:bg-typhoon-gold-dark text-typhoon-navy font-bold text-xs sm:text-sm rounded-2xl shadow-soft flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
             >
               <IndianRupee className="w-4 h-4 stroke-[2.5]" />
               <span>
@@ -479,15 +530,17 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
             <button
               type="button"
               onClick={() => setIsFollowupOpen(true)}
-              className="py-3.5 sm:py-4 px-5 rounded-2xl bg-white hover:bg-typhoon-sand text-typhoon-navy font-bold text-xs border border-typhoon-border shadow-soft transition flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
+              className="py-3.5 px-5 rounded-2xl bg-white hover:bg-typhoon-sand text-typhoon-navy font-bold text-xs border border-typhoon-border shadow-soft transition flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
             >
               <Clock className="w-4 h-4 text-typhoon-gold" />
               <span>Follow-up</span>
             </button>
           </div>
         </form>
+        )}
 
-        {/* Bill Filing & Complete Project Dossier (All Portal Documents + Final Quotation + Total PDF) */}
+        {/* TAB 4: BILL FILING & COMPLETE DOCUMENT PACKAGE */}
+        {activeTab === 'billing' && (
         <div className="bg-white rounded-3xl p-4 sm:p-6 border border-typhoon-border shadow-soft space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-typhoon-border/60">
             <div>
@@ -581,10 +634,11 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
             onClick={() => setShowTotalPdfModal(true)}
             className="w-full py-3.5 px-4 rounded-2xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white font-bold text-xs shadow-soft flex items-center justify-center gap-2 transition cursor-pointer"
           >
-            <FileText className="w-4 h-4 text-typhoon-gold" />
-            <span>Preview &amp; Save Total PDF Package (All Pages + Final Quotation)</span>
+            <FileText className="w-4 h-4 text-typhoon-gold shrink-0" />
+            <span>Preview &amp; Save Total PDF Package</span>
           </button>
         </div>
+        )}
       </div>
 
       {/* Final Quotation Preview Modal */}
