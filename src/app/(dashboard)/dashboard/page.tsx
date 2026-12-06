@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Header } from '../../../components/Header';
-import { SummaryTiles } from '../../../components/SummaryTiles';
 import { PriorityCard } from '../../../components/PriorityCard';
 import { UpNextList, UpNextItem } from '../../../components/UpNextList';
 import { MainButton } from '../../../components/MainButton';
@@ -171,49 +170,6 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          {/* Item 4: Summary Tiles (Four tiles across in a row: icon, large number, label) */}
-          <div className="grid grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl border border-typhoon-border shadow-soft p-5 flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-typhoon-sand flex items-center justify-center text-typhoon-navy">
-                <Users className="w-6 h-6 text-typhoon-gold" />
-              </div>
-              <div>
-                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">14</span>
-                <span className="text-xs text-typhoon-muted font-medium mt-1 block">Active Inquiries</span>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-typhoon-border shadow-soft p-5 flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600">
-                <AlertTriangle className="w-6 h-6 text-rose-600" />
-              </div>
-              <div>
-                <span className="text-2xl font-serif font-bold text-rose-700 block leading-none">3</span>
-                <span className="text-xs text-rose-600 font-medium mt-1 block">Overdue SLAs (&gt;24h)</span>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-typhoon-border shadow-soft p-5 flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
-                <IndianRupee className="w-6 h-6 text-amber-600" />
-              </div>
-              <div>
-                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">₹8.4L</span>
-                <span className="text-xs text-typhoon-muted font-medium mt-1 block">Pending 80% Unloads</span>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-typhoon-border shadow-soft p-5 flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
-                <Layers className="w-6 h-6 text-emerald-600" />
-              </div>
-              <div>
-                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">9</span>
-                <span className="text-xs text-typhoon-muted font-medium mt-1 block">In Progress Today</span>
-              </div>
-            </div>
-          </div>
-
           {/* Main 2-Column Area (Item 5: Main Table on Left, Item 6: Side Panel on Right) */}
           <div className="grid grid-cols-12 gap-6 items-start">
             {/* Left 8 Cols: Main Data Table */}
@@ -301,14 +257,6 @@ export default function DashboardPage() {
             initials="OM"
             roleTitle="Ops Manager"
             subtitle="Jobs, teams and approvals"
-          />
-
-          <SummaryTiles
-            role="OPS_MANAGER"
-            tiles={[
-              { icon: <Briefcase className="w-4 h-4" />, value: String(activeInquiries.length || 14), label: 'Active inquiries' },
-              { icon: <CheckSquare className="w-4 h-4" />, value: String(unassignedInquiries.length > 0 ? unassignedInquiries.length : (pendingQuotesCount || 5)), label: unassignedInquiries.length > 0 ? 'Public inquiries' : 'Pending quotes' },
-            ]}
           />
 
           <PriorityCard
@@ -567,13 +515,6 @@ export default function DashboardPage() {
             roleTitle="Salesperson"
             subtitle="Survey, quotation and closing"
           />
-          <SummaryTiles
-            role="SALESPERSON"
-            tiles={[
-              { icon: <Camera className="w-4 h-4" />, value: '2', label: 'Surveys today' },
-              { icon: <FileText className="w-4 h-4" />, value: '3', label: 'Quotes pending' },
-            ]}
-          />
           <PriorityCard
             role="SALESPERSON"
             icon={<Camera className="w-4 h-4" />}
@@ -679,13 +620,6 @@ export default function DashboardPage() {
             initials="SK"
             roleTitle="Stock Manager"
             subtitle="Category, brand & warehouse stock"
-          />
-          <SummaryTiles
-            role="STOCK_MANAGER"
-            tiles={[
-              { icon: <Package className="w-4 h-4" />, value: 'Live', label: 'Warehouse catalog' },
-              { icon: <Truck className="w-4 h-4" />, value: 'BOM', label: 'Synced with Material' },
-            ]}
           />
           <PriorityCard
             role="STOCK_MANAGER"
@@ -866,13 +800,6 @@ export default function DashboardPage() {
             roleTitle="Material Manager"
             subtitle="Stock, dispatch and orders"
           />
-          <SummaryTiles
-            role="MATERIAL_MANAGER"
-            tiles={[
-              { icon: <Package className="w-4 h-4" />, value: '4', label: 'Low stock items' },
-              { icon: <Truck className="w-4 h-4" />, value: '6', label: 'Dispatches today' },
-            ]}
-          />
           <PriorityCard
             role="MATERIAL_MANAGER"
             icon={<Truck className="w-4 h-4" />}
@@ -1051,13 +978,6 @@ export default function DashboardPage() {
           roleTitle="Accountant"
           subtitle="Invoices, payments and ledgers"
         />
-        <SummaryTiles
-          role="ACCOUNTANT"
-          tiles={[
-            { icon: <Receipt className="w-4 h-4" />, value: '7', label: 'Invoices due' },
-            { icon: <Wallet className="w-4 h-4" />, value: '3', label: 'Payments received' },
-          ]}
-        />
         <PriorityCard
           role="ACCOUNTANT"
           icon={<Receipt className="w-4 h-4" />}
@@ -1176,13 +1096,6 @@ function OtherRoleDashboards({ user }: { user: any }) {
           </button>
         </div>
         <div className="lg:hidden space-y-4">
-          <SummaryTiles
-            role="PORTAL_USER"
-            tiles={[
-              { icon: <Sun className="w-4 h-4" />, value: 'Portal', label: 'DISCOM & SR Queue' },
-              { icon: <FileText className="w-4 h-4" />, value: 'Meter', label: 'Subsidy & Files' },
-            ]}
-          />
           <PriorityCard
             role="PORTAL_USER"
             icon={<Sun className="w-4 h-4" />}
@@ -1245,17 +1158,6 @@ function OtherRoleDashboards({ user }: { user: any }) {
             initials="FB"
             roleTitle="Fabrication Team"
             subtitle="Structure & mounting installation"
-          />
-          <SummaryTiles
-            role="FABRICATION_TEAM"
-            tiles={[
-              { icon: <Wrench className="w-4 h-4" />, value: String(allocatedJobs.length), label: 'Allocated jobs' },
-              {
-                icon: <CheckCircle2 className="w-4 h-4" />,
-                value: String(allocatedJobs.filter((j) => j?.installationJob?.structureDone).length),
-                label: 'Completed',
-              },
-            ]}
           />
           {fabUpNext.length > 0 ? (
             <UpNextList role="FABRICATION_TEAM" items={fabUpNext} />
@@ -1354,17 +1256,6 @@ function OtherRoleDashboards({ user }: { user: any }) {
             roleTitle="Wiring Team"
             subtitle="Panels, inverter, ACDB/DCDB & earthing"
           />
-          <SummaryTiles
-            role="WIRING_TEAM"
-            tiles={[
-              { icon: <Wrench className="w-4 h-4" />, value: String(allocatedJobs.length), label: 'Allocated jobs' },
-              {
-                icon: <CheckCircle2 className="w-4 h-4" />,
-                value: String(allocatedJobs.filter((j) => j?.installationJob?.wiringDone).length),
-                label: 'Completed',
-              },
-            ]}
-          />
           {wiringUpNext.length > 0 ? (
             <UpNextList role="WIRING_TEAM" items={wiringUpNext} />
           ) : (
@@ -1449,17 +1340,6 @@ function OtherRoleDashboards({ user }: { user: any }) {
             initials="IT"
             roleTitle="Install Team"
             subtitle="Installation and commissioning"
-          />
-          <SummaryTiles
-            role="INSTALLATION_TEAM"
-            tiles={[
-              { icon: <Wrench className="w-4 h-4" />, value: String(allocatedJobs.length), label: 'Allocated jobs' },
-              {
-                icon: <CheckCircle2 className="w-4 h-4" />,
-                value: String(allocatedJobs.filter((j) => j?.installationJob?.completedAt).length),
-                label: 'Completed',
-              },
-            ]}
           />
           {instUpNext.length > 0 ? (
             <UpNextList role="INSTALLATION_TEAM" items={instUpNext} />
@@ -1548,13 +1428,6 @@ function OtherRoleDashboards({ user }: { user: any }) {
             initials="ST"
             roleTitle="Service technician"
             subtitle="Warranty, cleaning and maintenance"
-          />
-          <SummaryTiles
-            role="SERVICE_TECH"
-            tiles={[
-              { icon: <AlertTriangle className="w-4 h-4" />, value: String(openTickets.length), label: 'Open Tickets' },
-              { icon: <CheckCircle2 className="w-4 h-4" />, value: String(resolvedTickets.length), label: 'Resolved' },
-            ]}
           />
           {svcUpNext.length > 0 ? (
             <UpNextList role="SERVICE_TECH" items={svcUpNext} />
