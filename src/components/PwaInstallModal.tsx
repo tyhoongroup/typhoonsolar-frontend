@@ -120,9 +120,9 @@ export function PwaInstallModal() {
 
         {/* App Logo & Title */}
         <div className="text-center pt-2 pb-4">
-          <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-[#0B192C] p-2.5 shadow-lg border border-typhoon-gold/30 flex items-center justify-center">
+          <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-[#FFFDF9] to-[#FDE5B8] p-2.5 shadow-lg border border-typhoon-gold/30 flex items-center justify-center">
             <img
-              src="/icons/icon-192x192.png"
+              src="/images/typhoon-logo.png"
               alt="Typhoon Solar"
               className="w-full h-full object-contain"
             />

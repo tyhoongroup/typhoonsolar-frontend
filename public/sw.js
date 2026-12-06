@@ -1,5 +1,5 @@
 // Typhoon Solar - Unified Service Worker (PWA Offline Caching + WebAPK + Background Push)
-const CACHE_NAME = 'typhoon-pwa-v4';
+const CACHE_NAME = 'typhoon-pwa-v5';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
