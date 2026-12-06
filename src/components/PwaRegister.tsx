@@ -5,12 +5,18 @@ import { PwaInstallModal } from './PwaInstallModal';
 
 export function PwaRegister() {
   useEffect(() => {
-    if ('serviceWorker' in navigator && typeof window !== 'undefined') {
-      window.addEventListener('load', () => {
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      const registerSw = () => {
         navigator.serviceWorker
-          .register('/sw.js')
+          .register('/sw.js', { scope: '/' })
           .catch((err) => console.log('PWA ServiceWorker registration:', err));
-      });
+      };
+
+      if (document.readyState === 'complete') {
+        registerSw();
+      } else {
+        window.addEventListener('load', registerSw, { once: true });
+      }
     }
   }, []);
 

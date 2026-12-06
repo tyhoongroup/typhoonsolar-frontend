@@ -1,5 +1,5 @@
 {
-  "id": "https://staging.typhoongroup.co.in/",
+  "id": "/",
   "name": "Typhoon Solar",
   "short_name": "Typhoon Solar",
   "description": "Typhoon Solar Rooftop ERP, CRM & Lifecycle Management Platform",
@@ -16,13 +16,25 @@
       "src": "/icons/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
