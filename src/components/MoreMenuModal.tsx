@@ -151,59 +151,24 @@ export function MoreMenuModal({
 
   const { timeGreeting, firstName } = getGreeting();
 
-  // Role Configuration tailored according to user role
+  // Role Configuration tailored according to user role with simple, clear labels
   const getRoleConfig = (role?: string): RoleConfig => {
     switch (role) {
       case 'SALESPERSON':
         return {
           roleTag: 'SALESPERSON',
           primaryCta: {
-            label: '+ Add New Solar Inquiry',
+            label: '+ Add New Inquiry',
             path: '/inquiries/new',
           },
-          metrics: {
-            val1: '8',
-            label1: 'Assigned inquiries',
-            val2: '3',
-            label2: 'Live follow-ups',
-          },
+          metrics: { val1: '8', label1: 'My leads', val2: '3', label2: 'Follow-ups' },
           items: [
-            {
-              num: '01',
-              title: 'My Assigned Inquiries',
-              desc: 'Active customer leads, site surveys & scheduled visits',
-              path: '/inquiries',
-            },
-            {
-              num: '02',
-              title: 'Add New Solar Inquiry',
-              desc: 'Register customer lead with kW requirement & bill copy',
-              path: '/inquiries/new',
-            },
-            {
-              num: '03',
-              title: 'Create Solar Quotation',
-              desc: 'PM Surya Ghar ₹78,000 subsidy, kW sizing & price proposal',
-              path: '/quotations/new',
-            },
-            {
-              num: '04',
-              title: 'My Scheduled Follow-ups',
-              desc: 'Customer phone calls, visits and commitment dates',
-              path: '/followups',
-            },
-            {
-              num: '05',
-              title: 'Customer Documents & Projects',
-              desc: 'Electricity bills, Aadhaar KYC & rooftop survey photos',
-              path: '/projects',
-            },
-            {
-              num: '06',
-              title: 'Milestone Payment Status',
-              desc: 'Track customer booking token & 80% delivery payments',
-              path: '/payments?tab=due',
-            },
+            { num: '01', title: 'My Leads', desc: 'View your customer leads & site visits', path: '/inquiries' },
+            { num: '02', title: 'Add New Inquiry', desc: 'Enter new customer details & kW size', path: '/inquiries/new' },
+            { num: '03', title: 'Make Quotation', desc: 'Create price quote with subsidy & BOM', path: '/quotations/new' },
+            { num: '04', title: 'My Follow-ups', desc: 'Check calls and visit reminder dates', path: '/followups' },
+            { num: '05', title: 'Customer Documents', desc: 'Upload light bill, Aadhaar & site photos', path: '/projects' },
+            { num: '06', title: 'Payment Status', desc: 'See customer paid & pending amounts', path: '/payments?tab=due' },
           ],
         };
 
@@ -211,52 +176,17 @@ export function MoreMenuModal({
         return {
           roleTag: 'PORTAL USER',
           primaryCta: {
-            label: '+ DISCOM Application Queue',
+            label: '+ Open Portal Projects',
             path: '/portal',
           },
-          metrics: {
-            val1: '12',
-            label1: 'Active registrations',
-            val2: '4',
-            label2: 'Pending DISCOM',
-          },
+          metrics: { val1: '12', label1: 'Portal jobs', val2: '4', label2: 'Pending' },
           items: [
-            {
-              num: '01',
-              title: 'Govt Portal & DISCOM Queue',
-              desc: 'Surya Gujarat KYC, SR generation & DBT claims',
-              path: '/portal?tab=docs',
-            },
-            {
-              num: '02',
-              title: 'SR Number Registration',
-              desc: 'Submit consumer application IDs to DISCOM portal',
-              path: '/portal?tab=sr',
-            },
-            {
-              num: '03',
-              title: 'CEI & Meter File Processing',
-              desc: 'Electrical inspector approvals & bidirectional meter logs',
-              path: '/portal?tab=meter',
-            },
-            {
-              num: '04',
-              title: 'Subsidy & DBT Claims',
-              desc: 'Central PM Surya Ghar & state direct benefit claims',
-              path: '/portal?tab=subsidy',
-            },
-            {
-              num: '05',
-              title: 'Portal Follow-ups & Reminders',
-              desc: 'Track agency deadlines, query responses & re-uploads',
-              path: '/followups',
-            },
-            {
-              num: '06',
-              title: 'Customer Documents & Bills',
-              desc: 'Review consumer light bills, tax receipts & ID proofs',
-              path: '/projects',
-            },
+            { num: '01', title: 'Portal Projects', desc: 'KYC upload, application & portal steps', path: '/portal?tab=docs' },
+            { num: '02', title: 'Enter SR Number', desc: 'Save DISCOM SR number & receipt', path: '/portal?tab=sr' },
+            { num: '03', title: 'Meter File & Dates', desc: 'Upload meter file & log install date', path: '/portal?tab=meter' },
+            { num: '04', title: 'Subsidy Claim', desc: 'Mark subsidy claimed & disbursed', path: '/portal?tab=subsidy' },
+            { num: '05', title: 'Follow-ups', desc: 'Check reminders & pending portal tasks', path: '/followups' },
+            { num: '06', title: 'All Project Files', desc: 'View customer bills, Aadhaar & agreements', path: '/projects' },
           ],
         };
 
@@ -264,52 +194,46 @@ export function MoreMenuModal({
         return {
           roleTag: 'MATERIAL MANAGER',
           primaryCta: {
-            label: '+ Dispatch Warehouse BOM',
+            label: '+ Open Material Dispatch',
             path: '/material',
           },
-          metrics: {
-            val1: '6',
-            label1: 'Pending dispatches',
-            val2: '98%',
-            label2: 'Stock readiness',
-          },
+          metrics: { val1: '6', label1: 'To dispatch', val2: '98%', label2: 'Ready' },
           items: [
-            {
-              num: '01',
-              title: 'Warehouse Dispatch Queue',
-              desc: 'Stock staging, truck loading & site dispatches',
-              path: '/material',
-            },
-            {
-              num: '02',
-              title: 'Material Planning & BOM',
-              desc: 'Panel wattages, inverters, structures & DC cables',
-              path: '/material?tab=pending',
-            },
-            {
-              num: '03',
-              title: 'Terrace Delivery & Unload Proofs',
-              desc: 'Driver vehicle numbers, delivery challans & site drop photos',
-              path: '/material?tab=unloaded',
-            },
-            {
-              num: '04',
-              title: '80% Unload Payment Clearance',
-              desc: 'Verify customer payment clearance before truck release',
-              path: '/payments?tab=due',
-            },
-            {
-              num: '05',
-              title: 'Logistics Follow-ups',
-              desc: 'Coordinate transport transit delays & supplier stock arrivals',
-              path: '/followups',
-            },
-            {
-              num: '06',
-              title: 'Installation Crew Handover',
-              desc: 'Notify field installation leads of delivered equipment',
-              path: '/installation?tab=ready',
-            },
+            { num: '01', title: 'Material & Dispatch', desc: 'Prepare BOM, delivery call & unload', path: '/material' },
+            { num: '02', title: 'Pending Material List', desc: 'Projects waiting for material planning', path: '/material?tab=pending' },
+            { num: '03', title: 'Site Unload & Proofs', desc: 'Upload unload photos & check work', path: '/material?tab=unloaded' },
+            { num: '04', title: 'Stock & Inventory', desc: 'Check available panels, inverters & items', path: '/stock' },
+            { num: '05', title: 'All Projects', desc: 'View all active solar project details', path: '/projects' },
+          ],
+        };
+
+      case 'FABRICATION_TEAM':
+        return {
+          roleTag: 'FABRICATION TEAM',
+          primaryCta: {
+            label: '+ My Fabrication Jobs',
+            path: '/fabrication',
+          },
+          metrics: { val1: '3', label1: 'Assigned jobs', val2: '1', label2: 'Pending' },
+          items: [
+            { num: '01', title: 'My Fabrication Jobs', desc: 'Mark arrived, upload structure photos & done', path: '/fabrication' },
+            { num: '02', title: 'All Projects', desc: 'Check customer address & project details', path: '/projects' },
+            { num: '03', title: 'My Follow-ups', desc: 'Log site notes & next visit date', path: '/followups' },
+          ],
+        };
+
+      case 'WIRING_TEAM':
+        return {
+          roleTag: 'WIRING TEAM',
+          primaryCta: {
+            label: '+ My Wiring Jobs',
+            path: '/wiring',
+          },
+          metrics: { val1: '3', label1: 'Assigned jobs', val2: '1', label2: 'Pending' },
+          items: [
+            { num: '01', title: 'My Wiring Jobs', desc: 'Mark arrived, add serials & upload photos', path: '/wiring' },
+            { num: '02', title: 'All Projects', desc: 'Check customer address & project details', path: '/projects' },
+            { num: '03', title: 'My Follow-ups', desc: 'Log site notes & next visit date', path: '/followups' },
           ],
         };
 
@@ -317,52 +241,15 @@ export function MoreMenuModal({
         return {
           roleTag: 'INSTALLATION TEAM',
           primaryCta: {
-            label: '+ Upload Rooftop Proofs',
+            label: '+ My Installation Jobs',
             path: '/installation',
           },
-          metrics: {
-            val1: '3',
-            label1: 'Today’s site jobs',
-            val2: '1',
-            label2: 'Commissioning pending',
-          },
+          metrics: { val1: '3', label1: 'Site jobs', val2: '1', label2: 'Pending' },
           items: [
-            {
-              num: '01',
-              title: 'Today’s Installation Jobs',
-              desc: 'Structure fabrication, panel clamping & inverter wiring',
-              path: '/installation',
-            },
-            {
-              num: '02',
-              title: 'Ready to Fit Sites',
-              desc: 'Sites with verified material unloads ready for mounting',
-              path: '/installation?tab=ready',
-            },
-            {
-              num: '03',
-              title: 'Upload Rooftop Proofs',
-              desc: 'Panel angles, earthing test, SPD & structure bolts photos',
-              path: '/installation?tab=progress',
-            },
-            {
-              num: '04',
-              title: 'Safety & Completed Installations',
-              desc: 'Checklist sign-off before DISCOM plant inspection',
-              path: '/installation?tab=done',
-            },
-            {
-              num: '05',
-              title: 'Site Follow-ups & Handover',
-              desc: 'Customer rooftop availability & customer handover notes',
-              path: '/followups',
-            },
-            {
-              num: '06',
-              title: 'Check Unloaded BOM',
-              desc: 'Verify delivered panels, mounting clamps & inverter on site',
-              path: '/material?tab=unloaded',
-            },
+            { num: '01', title: 'My Installation Jobs', desc: 'View assigned sites & mark work done', path: '/installation' },
+            { num: '02', title: 'Completed Jobs', desc: 'View finished installations & serials', path: '/installation?tab=done' },
+            { num: '03', title: 'All Projects', desc: 'Check customer address & site details', path: '/projects' },
+            { num: '04', title: 'My Follow-ups', desc: 'Log site notes & handover dates', path: '/followups' },
           ],
         };
 
@@ -370,52 +257,16 @@ export function MoreMenuModal({
         return {
           roleTag: 'ACCOUNTANT',
           primaryCta: {
-            label: '+ Record Customer Payment',
+            label: '+ Record Payment',
             path: '/payments',
           },
-          metrics: {
-            val1: '₹4.2L',
-            label1: 'Collected this week',
-            val2: '5',
-            label2: 'Overdue milestones',
-          },
+          metrics: { val1: '₹4.2L', label1: 'Collected', val2: '5', label2: 'Due' },
           items: [
-            {
-              num: '01',
-              title: 'Customer Ledgers & Outstanding',
-              desc: 'Milestone billing: Booking, dispatch, install & net meter',
-              path: '/payments',
-            },
-            {
-              num: '02',
-              title: 'Pending Milestone Payments',
-              desc: 'Log cash, UPI, NEFT or cheque with transaction reference',
-              path: '/payments?tab=due',
-            },
-            {
-              num: '03',
-              title: 'Payment Receipts & Invoices',
-              desc: 'Download branded payment receipts & GST invoices',
-              path: '/payments?tab=paid',
-            },
-            {
-              num: '04',
-              title: 'Overdue Milestones Follow-up',
-              desc: 'Remind customers of upcoming and pending balance payments',
-              path: '/followups',
-            },
-            {
-              num: '05',
-              title: 'Subsidy & DBT Verification',
-              desc: 'Verify central PM Surya Ghar direct benefit transfers',
-              path: '/portal?tab=subsidy',
-            },
-            {
-              num: '06',
-              title: 'All Projects & Cost Quotations',
-              desc: 'Review project kW sizing, contract value & pricing quotes',
-              path: '/projects',
-            },
+            { num: '01', title: 'All Payment Ledgers', desc: 'See paid & pending money for every project', path: '/payments' },
+            { num: '02', title: 'Pending Payments', desc: 'Collect cash, UPI, cheque or NEFT', path: '/payments?tab=due' },
+            { num: '03', title: 'Paid Receipts', desc: 'View completed payments & receipts', path: '/payments?tab=paid' },
+            { num: '04', title: 'Payment Follow-ups', desc: 'Remind customers for due payments', path: '/followups' },
+            { num: '05', title: 'All Projects', desc: 'Check quotation, bills & project documents', path: '/projects' },
           ],
         };
 
@@ -423,52 +274,30 @@ export function MoreMenuModal({
         return {
           roleTag: 'SERVICE TECH',
           primaryCta: {
-            label: '+ Log Maintenance Visit',
+            label: '+ Open Service Tickets',
             path: '/service',
           },
-          metrics: {
-            val1: '4',
-            label1: 'Open complaints',
-            val2: '1',
-            label2: 'Urgent maintenance',
-          },
+          metrics: { val1: '4', label1: 'Open tickets', val2: '1', label2: 'Urgent' },
           items: [
-            {
-              num: '01',
-              title: 'Active Complaints Queue',
-              desc: 'Inverter fault codes, generation drops & grid tripping',
-              path: '/service?tab=open',
-            },
-            {
-              num: '02',
-              title: 'Maintenance Work Orders',
-              desc: 'Schedule cleaning, earthing checks & wire inspections',
-              path: '/service',
-            },
-            {
-              num: '03',
-              title: 'Resolved Service Tickets',
-              desc: 'Fault analysis, replaced components and closed cases',
-              path: '/service?tab=resolved',
-            },
-            {
-              num: '04',
-              title: 'Service Follow-ups & Reminders',
-              desc: 'Customer rooftop availability & satisfaction follow-ups',
-              path: '/followups',
-            },
-            {
-              num: '05',
-              title: 'Installed Customer Projects',
-              desc: 'Customer rooftop plants, inverter serials & contacts',
-              path: '/projects',
-            },
-            {
-              num: '06',
-              title: 'Log New Solar Inquiry',
-              desc: 'Register referral lead from existing service customer',
-              path: '/inquiries/new',
-            },
+            { num: '01', title: 'My Service Tickets', desc: 'View assigned complaints & resolve them', path: '/service' },
+            { num: '02', title: 'Resolved Tickets', desc: 'View completed service & repair work', path: '/service?tab=resolved' },
+            { num: '03', title: 'Service Follow-ups', desc: 'Check customer visit dates & notes', path: '/followups' },
+            { num: '04', title: 'Add New Solar Inquiry', desc: 'Add a new solar lead from a customer', path: '/inquiries/new' },
+          ],
+        };
+
+      case 'STOCK_MANAGER':
+        return {
+          roleTag: 'STOCK MANAGER',
+          primaryCta: {
+            label: '+ Manage Stock',
+            path: '/stock',
+          },
+          metrics: { val1: 'Live', label1: 'Stock', val2: 'BOM', label2: 'Synced' },
+          items: [
+            { num: '01', title: 'Stock & Inventory', desc: 'Add or update panels, inverters & items', path: '/stock' },
+            { num: '02', title: 'Material Planning', desc: 'See material needed for upcoming jobs', path: '/material' },
+            { num: '03', title: 'All Projects', desc: 'Check project details & system sizes', path: '/projects' },
           ],
         };
 
@@ -476,54 +305,20 @@ export function MoreMenuModal({
       case 'ADMIN':
       default:
         return {
-          roleTag: 'OPS MANAGER',
+          roleTag: role === 'ADMIN' ? 'ADMIN' : 'OPS MANAGER',
           primaryCta: {
-            label: '+ Add New Solar Inquiry',
+            label: '+ Add New Inquiry',
             path: '/inquiries/new',
           },
-          metrics: {
-            val1: '14',
-            label1: 'Active inquiries',
-            val2: 'Live',
-            label2: 'SLA follow-ups',
-          },
+          metrics: { val1: '14', label1: 'Active', val2: 'Live', label2: 'Follow-ups' },
           items: [
-            {
-              num: '01',
-              title: 'All Inquiries & Pipeline',
-              desc: 'Filter by stage, surveys, pending quotes',
-              path: '/inquiries',
-            },
-            {
-              num: '02',
-              title: 'All Follow-ups Control Tower',
-              desc: 'Filter by stage, salesperson, inquiry',
-              path: '/followups',
-            },
-            {
-              num: '03',
-              title: 'Team SLA Tracker',
-              desc: 'Daily staff commitments & delay monitor',
-              path: '/team',
-            },
-            {
-              num: '04',
-              title: 'Create Solar Quotation',
-              desc: 'PM Surya Ghar subsidy, kW sizing & price',
-              path: '/quotations/new',
-            },
-            {
-              num: '05',
-              title: 'Govt Portal & DISCOM Queue',
-              desc: 'Surya Gujarat KYC, SR generation & DBT claims',
-              path: '/portal',
-            },
-            {
-              num: '06',
-              title: 'Warehouse & BOM Logistics',
-              desc: 'Stock staging, truck loading & dispatches',
-              path: '/material',
-            },
+            { num: '01', title: 'All Leads & Inquiries', desc: 'Assign salesperson & track lead status', path: '/inquiries' },
+            { num: '02', title: 'All Follow-ups', desc: 'See team calls, visits & due dates', path: '/followups' },
+            { num: '03', title: 'Team Work Tracker', desc: 'Check staff progress & delays', path: '/team' },
+            { num: '04', title: 'Make Quotation', desc: 'Create price quote & BOM', path: '/quotations/new' },
+            { num: '05', title: 'Portal & Subsidy', desc: 'Check DISCOM SR, meter & subsidy steps', path: '/portal' },
+            { num: '06', title: 'Material & Dispatch', desc: 'Check BOM, delivery & unload status', path: '/material' },
+            { num: '07', title: 'Service Tickets', desc: 'Assign technician & track complaints', path: '/service' },
           ],
         };
     }
@@ -539,8 +334,8 @@ export function MoreMenuModal({
           ...baseRoleConfig.items,
           {
             num: String(baseRoleConfig.items.length + 1).padStart(2, '0'),
-            title: 'After-Service Public Inquiry',
-            desc: 'Log post-installation service or maintenance request',
+            title: 'After-Service Request',
+            desc: 'Submit a repair or maintenance request',
             path: '/service/new',
           },
         ],
