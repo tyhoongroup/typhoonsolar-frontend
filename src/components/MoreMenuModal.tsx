@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { requestNotificationPermission, triggerSystemNotification } from '@/lib/fcm-client';
+import { getRoleTheme } from '@/lib/role-theme';
 
 interface MoreMenuModalProps {
   isOpen: boolean;
@@ -545,98 +546,95 @@ export function MoreMenuModal({
         ],
       };
 
+  const roleTheme = getRoleTheme(user?.role);
+  const darkColor = roleTheme.hex.cardDarkBg || roleTheme.hex.navBg || '#0B192C';
+  const accentColor = roleTheme.hex.accentBg || '#F5A623';
+  const lightBg = roleTheme.hex.lightBg || '#FBF9F5';
+
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs transition-opacity duration-300 p-0 sm:p-4"
+      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs transition-opacity duration-300 pt-10 px-2 sm:p-4"
     >
       {/* Modal / Bottom Sheet Card */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-[#FBF9F5] w-full max-w-md rounded-t-[32px] sm:rounded-[32px] overflow-hidden max-h-[80vh] flex flex-col shadow-2xl animate-in slide-in-from-bottom duration-300 border border-[#E8E2D9]"
+        style={{ backgroundColor: lightBg }}
+        className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden max-h-[82vh] flex flex-col shadow-2xl animate-in slide-in-from-bottom duration-300 border border-[#E8E2D9]"
       >
-        {/* Grab Handle Header */}
-        <div className="pt-3 pb-1 flex flex-col items-center relative shrink-0">
-          <div className="w-12 h-1 bg-slate-300/80 rounded-full mb-1" />
+        {/* Colored Role Header Strip */}
+        <div
+          style={{
+            background: roleTheme.hex.cardDarkGradient || darkColor,
+          }}
+          className="px-5 pt-3 pb-4 text-white relative shrink-0"
+        >
+          <div className="w-10 h-1 bg-white/30 rounded-full mx-auto mb-2.5" />
           <button
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-2 right-4 w-8 h-8 rounded-full flex items-center justify-center text-[#71717A] hover:text-[#18181B] hover:bg-black/5 transition cursor-pointer"
+            className="absolute top-3 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
-        </div>
 
-        {/* Scrollable Main Content */}
-        <div className="px-6 pb-6 overflow-y-auto flex-1">
-          {/* Role Tag */}
-          <div className="text-[11px] font-medium tracking-[0.18em] text-[#C2410C] uppercase mt-2 mb-1.5 font-sans">
+          <div
+            style={{ color: accentColor }}
+            className="text-[10px] font-bold tracking-[0.18em] uppercase mb-1 font-sans"
+          >
             {roleConfig.roleTag}
           </div>
 
-          {/* Large Editorial Serif Greeting (matches reference image) */}
-          <h2 className="text-3xl sm:text-4xl font-serif text-[#18181B] font-normal leading-[1.15] mb-5 tracking-tight">
-            {timeGreeting}
-            <br />
-            {firstName}.
+          <h2 className="text-xl sm:text-2xl font-serif text-white font-semibold leading-snug tracking-tight">
+            {timeGreeting}, {firstName}.
           </h2>
+        </div>
 
-          {/* Full-width dark primary pill button */}
+        {/* Scrollable Main Content */}
+        <div className="px-4 sm:px-5 py-4 overflow-y-auto flex-1 space-y-4">
+          {/* Primary CTA Pill Button */}
           <button
             onClick={() => handleNavigate(roleConfig.primaryCta.path)}
-            className="w-full bg-[#18181B] hover:bg-black active:scale-[0.99] text-white rounded-full py-3.5 px-6 font-medium text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+            style={{
+              backgroundColor: accentColor,
+              color: roleTheme.hex.accentTextColor || '#0B192C',
+            }}
+            className="w-full hover:opacity-95 active:scale-[0.99] rounded-2xl py-3 px-4 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
           >
-            <span className="text-lg leading-none font-normal">+</span>
+            <span className="text-base leading-none font-bold">+</span>
             <span>{roleConfig.primaryCta.label.replace(/^\+\s*/, '')}</span>
           </button>
 
-          {/* Key Metric Counters */}
-          <div className="border-t border-b border-[#E8E2D9] my-6 py-4 grid grid-cols-2 gap-4">
-            <div>
-              <div className="text-3xl font-serif font-normal text-[#18181B] tracking-tight">
-                {roleConfig.metrics.val1}
-              </div>
-              <div className="text-xs text-[#52525B] mt-1 font-sans">
-                {roleConfig.metrics.label1}
-              </div>
-            </div>
-            <div>
-              <div className="text-3xl font-serif font-normal text-[#18181B] tracking-tight">
-                {roleConfig.metrics.val2}
-              </div>
-              <div className="text-xs text-[#52525B] mt-1 font-sans">
-                {roleConfig.metrics.label2}
-              </div>
-            </div>
-          </div>
-
-          {/* Numbered Menu Rows (01, 02, 03... exact styling to image) */}
-          <div className="divide-y divide-[#E8E2D9]">
+          {/* Numbered Menu Rows */}
+          <div className="bg-white rounded-2xl border border-[#E8E2D9] divide-y divide-[#E8E2D9]/70 px-3">
             {roleConfig.items.map((item, idx) => (
               <button
                 key={idx}
                 onClick={() => handleItemClick(item)}
-                className="w-full py-4 flex items-start gap-5 text-left group hover:bg-black/[0.02] -mx-2 px-2 rounded-xl transition cursor-pointer"
+                className="w-full py-3 flex items-center gap-3 text-left group hover:bg-black/[0.02] rounded-xl transition cursor-pointer"
               >
                 {/* Number */}
-                <div className="text-2xl font-serif text-[#C2410C] font-normal w-9 shrink-0 pt-0.5 select-none">
+                <div
+                  style={{ color: darkColor }}
+                  className="text-sm font-serif font-bold w-6 shrink-0 select-none opacity-75"
+                >
                   {item.num}
                 </div>
 
                 {/* Text */}
-                <div className="flex-1 min-w-0 pr-1">
-                  <div className="font-serif text-[17px] font-medium text-[#18181B] leading-snug group-hover:text-[#C2410C] transition">
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs sm:text-[13px] font-semibold text-[#18181B] leading-snug truncate">
                     {item.title}
                   </div>
-                  <div className="text-xs text-[#71717A] mt-1 leading-relaxed">
+                  <div className="text-[11px] text-[#71717A] mt-0.5 line-clamp-1">
                     {item.desc}
                   </div>
                 </div>
 
                 {/* Right Arrow */}
-                <div className="pt-2 text-slate-300 group-hover:text-[#18181B] group-hover:translate-x-0.5 transition shrink-0">
+                <div className="text-slate-400 group-hover:text-[#18181B] group-hover:translate-x-0.5 transition shrink-0">
                   {item.isExternal ? (
-                    <ExternalLink className="w-4 h-4" />
+                    <ExternalLink className="w-3.5 h-3.5" />
                   ) : (
                     <ChevronRight className="w-4 h-4" />
                   )}
@@ -646,13 +644,13 @@ export function MoreMenuModal({
           </div>
 
           {/* Bottom Utilities Strip */}
-          <div className="mt-8 pt-5 border-t border-[#E8E2D9] space-y-3">
+          <div className="pt-2 space-y-2.5">
             {/* Push Notifications Toggle */}
-            <div className="bg-[#F3EFE6] border border-[#E4DEC9] rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div className="bg-white border border-[#E8E2D9] rounded-2xl p-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <Bell className="w-4 h-4 text-[#C2410C] shrink-0" />
+                <Bell style={{ color: darkColor }} className="w-4 h-4 shrink-0" />
                 <div className="min-w-0">
-                  <span className="text-xs font-medium text-[#18181B] block truncate">
+                  <span className="text-xs font-semibold text-[#18181B] block truncate">
                     Push Notifications
                   </span>
                   <span className="text-[11px] text-[#71717A] block truncate">
@@ -662,7 +660,8 @@ export function MoreMenuModal({
               </div>
               <button
                 onClick={handleNotificationRequest}
-                className="px-3 py-1.5 rounded-xl bg-[#18181B] hover:bg-black text-white font-medium text-xs shadow-sm transition cursor-pointer shrink-0 whitespace-nowrap"
+                style={{ backgroundColor: darkColor }}
+                className="px-3 py-1.5 rounded-xl hover:opacity-90 text-white font-semibold text-xs shadow-xs transition cursor-pointer shrink-0 whitespace-nowrap"
               >
                 Enable
               </button>
@@ -671,11 +670,11 @@ export function MoreMenuModal({
             {/* Profile Settings */}
             <button
               onClick={() => handleNavigate('/profile')}
-              className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-white/80 text-[#18181B] font-medium text-xs flex items-center justify-between border border-[#E8E2D9] transition cursor-pointer shadow-2xs"
+              className="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-white/80 text-[#18181B] font-semibold text-xs flex items-center justify-between border border-[#E8E2D9] transition cursor-pointer shadow-2xs"
             >
               <div className="flex items-center gap-2.5">
-                <User className="w-4 h-4 text-[#18181B]" />
-                <span>My Profile & Settings</span>
+                <User style={{ color: darkColor }} className="w-4 h-4" />
+                <span>My Profile &amp; Settings</span>
               </div>
               <ChevronRight className="w-4 h-4 text-[#71717A]" />
             </button>
@@ -683,7 +682,7 @@ export function MoreMenuModal({
             {/* Sign Out */}
             <button
               onClick={handleLogout}
-              className="w-full py-3 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium text-xs flex items-center justify-center gap-2 border border-rose-200 transition cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs flex items-center justify-center gap-2 border border-rose-200 transition cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               <span>Sign Out from Workspace</span>

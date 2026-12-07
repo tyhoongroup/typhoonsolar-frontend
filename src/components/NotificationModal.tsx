@@ -111,11 +111,13 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-lg overflow-hidden shadow-floating border border-typhoon-border flex flex-col max-h-[88vh]">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 pt-10 sm:p-4 bg-black/60 backdrop-blur-sm">
+      <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-floating border border-typhoon-border flex flex-col max-h-[82vh]">
         {/* Header */}
         <div
-          style={{ backgroundColor: theme.hex.headerBg }}
+          style={{
+            background: theme.hex.cardDarkGradient || theme.hex.cardDarkBg || theme.hex.navBg || '#0B192C',
+          }}
           className="text-white px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-3 transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
