@@ -377,6 +377,18 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
   );
   const ceiStepDocsReady = isCeiDocsSaved || isMeterInstallSaved || isCommissioningSaved || hasAllCeiDocs;
 
+  const jobData = inquiry?.installationJob;
+  const isFabUploaded = Boolean(
+    jobData?.structureDone && Array.isArray(jobData?.structurePhotos) && jobData.structurePhotos.length > 0
+  );
+  const isWiringUploaded = Boolean(
+    jobData?.wiringDone &&
+      ((Array.isArray(jobData?.wiringPhotos) && jobData.wiringPhotos.length > 0) ||
+        (Array.isArray(jobData?.inverterPhotos) && jobData.inverterPhotos.length > 0) ||
+        (Array.isArray(jobData?.earthingPhotos) && jobData.earthingPhotos.length > 0))
+  );
+  const isFabAndWiringUploaded = isFabUploaded && isWiringUploaded;
+
   return (
     <div className="min-h-screen bg-typhoon-sand pb-36 lg:pb-16">
       {/* Top Header with dynamic active user role theme */}
@@ -1451,16 +1463,44 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
 
                     {/* Sticky Bottom Action Bar above Mobile Menu for Step 3 */}
                     <div className="fixed bottom-[76px] left-0 right-0 z-30 px-4 lg:static lg:px-0 lg:z-auto">
-                      <div className="max-w-5xl mx-auto bg-white/95 backdrop-blur-md p-2.5 rounded-2xl border border-typhoon-border shadow-lg lg:shadow-none lg:bg-transparent lg:border-0 lg:p-0 flex gap-2">
+                      <div className="max-w-5xl mx-auto bg-white/95 backdrop-blur-md p-2.5 rounded-2xl border border-typhoon-border shadow-lg lg:shadow-none lg:bg-transparent lg:border-0 lg:p-0 space-y-2">
                         {!isMeterFileSubmitted ? (
-                          <button
-                            type="button"
-                            onClick={() => setShowMeterFileDatePicker(true)}
-                            className="w-full py-3.5 px-4 rounded-xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-                          >
-                            <Send className="w-4 h-4 shrink-0" />
-                            <span>Meter File Done</span>
-                          </button>
+                          showMeterFileDatePicker ? (
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                type="date"
+                                value={meterFileDate}
+                                onChange={(e) => setMeterFileDate(e.target.value)}
+                                className="flex-1 px-3 py-2.5 bg-white border border-typhoon-border rounded-xl text-xs text-typhoon-navy"
+                              />
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={handleSubmitMeterFileDate}
+                                className="px-4 py-2.5 rounded-xl bg-typhoon-navy text-white text-xs font-bold cursor-pointer"
+                              >
+                                {loading ? 'Saving...' : 'Save Meter File Date'}
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!isFabAndWiringUploaded}
+                              onClick={() => isFabAndWiringUploaded && setShowMeterFileDatePicker(true)}
+                              className={`w-full py-3.5 px-4 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 ${
+                                isFabAndWiringUploaded
+                                  ? 'bg-typhoon-navy hover:bg-typhoon-navy-light text-white shadow-md cursor-pointer'
+                                  : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                              }`}
+                            >
+                              <Send className="w-4 h-4 shrink-0" />
+                              <span>
+                                {isFabAndWiringUploaded
+                                  ? 'Meter File Done'
+                                  : 'Meter File Done (Awaiting Fab & Wiring Proofs)'}
+                              </span>
+                            </button>
+                          )
                         ) : !ceiStepDocsReady ? (
                           <button
                             type="button"
@@ -1473,43 +1513,81 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                             Upload Documents &amp; Continue →
                           </button>
                         ) : !isMeterInstallSaved ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setShowMeterInstallPicker(true)}
-                              className="flex-1 py-3 px-4 rounded-xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-                            >
-                              <Calendar className="w-4 h-4 shrink-0" />
-                              <span>Log Meter Install Date</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setIsFollowupOpen(true)}
-                              className="py-3 px-3.5 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-semibold text-xs border border-typhoon-border transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                            >
-                              <Clock className="w-4 h-4 text-typhoon-gold" />
-                              <span>Follow-up</span>
-                            </button>
-                          </>
+                          showMeterInstallPicker ? (
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                type="date"
+                                value={meterInstallDate}
+                                onChange={(e) => setMeterInstallDate(e.target.value)}
+                                className="flex-1 px-3 py-2.5 bg-white border border-typhoon-border rounded-xl text-xs text-typhoon-navy"
+                              />
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={handleSaveMeterInstallDate}
+                                className="px-4 py-2.5 rounded-xl bg-typhoon-navy text-white text-xs font-bold cursor-pointer"
+                              >
+                                {loading ? 'Saving...' : 'Save Meter Install Date'}
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setShowMeterInstallPicker(true)}
+                                className="flex-1 py-3 px-4 rounded-xl bg-typhoon-navy hover:bg-typhoon-navy-light text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                              >
+                                <Calendar className="w-4 h-4 shrink-0" />
+                                <span>Install Meter Date</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setIsFollowupOpen(true)}
+                                className="py-3 px-3.5 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-semibold text-xs border border-typhoon-border transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                              >
+                                <Clock className="w-4 h-4 text-typhoon-gold" />
+                                <span>Follow-up</span>
+                              </button>
+                            </div>
+                          )
                         ) : !isCommissioningSaved ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setShowCommissioningPicker(true)}
-                              className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-                            >
-                              <Zap className="w-4 h-4 shrink-0" />
-                              <span>Log System Install Date</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setIsFollowupOpen(true)}
-                              className="py-3 px-3.5 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-semibold text-xs border border-typhoon-border transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                            >
-                              <Clock className="w-4 h-4 text-typhoon-gold" />
-                              <span>Follow-up</span>
-                            </button>
-                          </>
+                          showCommissioningPicker ? (
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                type="date"
+                                value={commissioningDate}
+                                onChange={(e) => setCommissioningDate(e.target.value)}
+                                className="flex-1 px-3 py-2.5 bg-white border border-typhoon-border rounded-xl text-xs text-typhoon-navy"
+                              />
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={handleSaveCommissioningDate}
+                                className="px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                              >
+                                {loading ? 'Saving...' : 'Save & Move to Step 4: Subsidy →'}
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setShowCommissioningPicker(true)}
+                                className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                              >
+                                <Zap className="w-4 h-4 shrink-0" />
+                                <span>System Start Date</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setIsFollowupOpen(true)}
+                                className="py-3 px-3.5 rounded-xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-semibold text-xs border border-typhoon-border transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                              >
+                                <Clock className="w-4 h-4 text-typhoon-gold" />
+                                <span>Follow-up</span>
+                              </button>
+                            </div>
+                          )
                         ) : (
                           <button
                             type="button"
