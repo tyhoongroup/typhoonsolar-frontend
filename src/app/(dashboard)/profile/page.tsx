@@ -15,8 +15,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Header } from '@/components/Header';
-import { SummaryTiles } from '@/components/SummaryTiles';
-import { MainButton } from '@/components/MainButton';
 import { useCurrentUser } from '@/lib/use-current-user';
 import { toast } from 'sonner';
 import { fetchWithAuth } from '@/lib/api';
@@ -75,36 +73,21 @@ export default function ProfilePage() {
   };
 
   const handleLogout = () => {
-    localStorage.clear();
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('user');
     toast.success('Signed out successfully.');
     router.push('/');
   };
 
   return (
-    <div className="min-h-screen bg-typhoon-sand pb-8">
-      {/* 1. Standard Parabolic Header & Overlapping Tiles (Mobile only) */}
+    <div className="min-h-screen bg-typhoon-sand pb-28 lg:pb-8">
+      {/* 1. Standard Parabolic Header (Mobile only) */}
       <div className="lg:hidden">
         <Header
           role={user?.role || 'OPS_MANAGER'}
           initials={theme.tag}
           roleTitle="My Profile"
           subtitle={`${theme.roleName} · Typhoon Solar System`}
-        />
-
-        <SummaryTiles
-          role={user?.role || 'OPS_MANAGER'}
-          tiles={[
-            {
-              icon: <Shield className="w-4 h-4 text-emerald-600" />,
-              value: theme.tag,
-              label: theme.roleName,
-            },
-            {
-              icon: <Palette className="w-4 h-4 text-typhoon-gold" />,
-              value: '60 · 30 · 10',
-              label: 'Active Theme',
-            },
-          ]}
         />
       </div>
 
@@ -189,47 +172,6 @@ export default function ProfilePage() {
               </button>
             </div>
           </form>
-        </div>
-
-        {/* Role Theme & 60-30-10 Palette Swatches Card */}
-        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-typhoon-navy uppercase tracking-wider">
-              Role Color Hierarchy
-            </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-              Active
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-            <div className="p-2.5 rounded-xl border border-typhoon-border/80 bg-typhoon-sand/60 min-w-0">
-              <div
-                style={{ backgroundColor: theme.hex.lightBg }}
-                className="w-full h-8 rounded-lg border border-black/10 mx-auto mb-1.5 shadow-sm"
-              />
-              <span className="text-[10px] font-bold text-typhoon-navy block truncate">60% Canvas</span>
-              <span className="text-[9px] text-typhoon-muted font-mono truncate block">{theme.hex.lightBg}</span>
-            </div>
-
-            <div className="p-2.5 rounded-xl border border-typhoon-border/80 bg-typhoon-sand/60 min-w-0">
-              <div
-                style={{ backgroundColor: theme.hex.cardDarkBg }}
-                className="w-full h-8 rounded-lg mx-auto mb-1.5 shadow-sm"
-              />
-              <span className="text-[10px] font-bold text-typhoon-navy block truncate">30% Structure</span>
-              <span className="text-[9px] text-typhoon-muted font-mono truncate block">{theme.hex.cardDarkBg}</span>
-            </div>
-
-            <div className="p-2.5 rounded-xl border border-typhoon-border/80 bg-typhoon-sand/60 min-w-0">
-              <div
-                style={{ backgroundColor: theme.hex.accentBg }}
-                className="w-full h-8 rounded-lg mx-auto mb-1.5 shadow-sm"
-              />
-              <span className="text-[10px] font-bold text-typhoon-navy block truncate">10% Accent</span>
-              <span className="text-[9px] text-typhoon-muted font-mono truncate block">{theme.hex.accentBg}</span>
-            </div>
-          </div>
         </div>
 
         {/* Account Sign Out Action */}
