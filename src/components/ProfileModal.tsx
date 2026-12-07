@@ -48,15 +48,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     router.push('/');
   };
 
-  const handleSwitchAccount = () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('user');
-    localStorage.removeItem('typhoon_saved_profile');
-    toast.info('Switched account. Please choose or enter your credentials.');
-    onClose();
-    router.push('/');
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white rounded-[32px] max-w-sm w-full p-6 shadow-2xl border border-typhoon-border relative overflow-hidden">
@@ -130,18 +121,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         <div className="space-y-2.5">
           <button
             onClick={handleLogout}
-            className="w-full py-3.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs tracking-wide border border-rose-200 flex items-center justify-center gap-2 transition"
+            className="w-full py-3.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs tracking-wide border border-rose-200 flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <LogOut className="w-4 h-4 text-rose-600" />
             <span>Sign Out / Logout</span>
-          </button>
-
-          <button
-            onClick={handleSwitchAccount}
-            className="w-full py-3 px-4 rounded-2xl bg-typhoon-sand hover:bg-typhoon-sand-dark text-typhoon-navy font-semibold text-xs tracking-wide border border-typhoon-border flex items-center justify-center gap-2 transition"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-typhoon-muted" />
-            <span>Switch Profile / Another Number</span>
           </button>
         </div>
 
