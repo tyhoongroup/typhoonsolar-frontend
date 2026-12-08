@@ -63,13 +63,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Brand Header */}
       <div className="flex flex-col min-h-0 flex-1">
         <div className="p-4 border-b border-white/10 flex items-center justify-between gap-2">
-          <div className="bg-white/95 px-2.5 py-1 rounded-xl shadow-xs shrink-0">
-            <img
-              src="/images/typhoon-logo.png"
-              alt="Typhoon Solar"
-              className="h-7 w-auto object-contain"
-            />
-          </div>
+          <img
+            src="/images/typhoon-logo.png"
+            alt="Typhoon Solar"
+            className="h-8 w-auto object-contain shrink-0"
+          />
           <span
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.12)',

@@ -296,13 +296,11 @@ export default function NewQuotationPage() {
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <div className="bg-white px-4 py-1.5 rounded-full shadow-xs">
-              <img
-                src="/images/typhoon-logo.png"
-                alt="Typhoon Solar"
-                className="h-6 w-auto object-contain"
-              />
-            </div>
+            <img
+              src="/images/typhoon-logo.png"
+              alt="Typhoon Solar"
+              className="h-7 w-auto object-contain"
+            />
           </div>
 
           <h1 style={{ color: headerTextColor }} className="text-3xl font-serif font-bold tracking-tight">

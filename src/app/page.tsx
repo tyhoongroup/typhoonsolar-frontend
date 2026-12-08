@@ -126,13 +126,11 @@ export default function LoginPage() {
 
           {/* Top Brand Logo */}
           <div className="relative z-10 flex items-center justify-between">
-            <div className="bg-white/95 px-3.5 py-2 rounded-2xl shadow-md">
-              <img
-                src="/images/typhoon-logo.png"
-                alt="Typhoon Solar"
-                className="h-9 w-auto object-contain"
-              />
-            </div>
+            <img
+              src="/images/typhoon-logo.png"
+              alt="Typhoon Solar"
+              className="h-10 w-auto object-contain"
+            />
             <BackendStatusBadge />
           </div>
 
@@ -241,13 +239,11 @@ export default function LoginPage() {
             className="text-white pt-10 pb-10 px-6 rounded-b-[40px] relative shadow-soft transition-colors duration-300"
           >
             <div className="flex items-center justify-between gap-2 flex-wrap mb-4 relative z-10">
-              <div className="bg-white/95 px-3 py-1.5 rounded-xl shadow-xs">
-                <img
-                  src="/images/typhoon-logo.png"
-                  alt="Typhoon Solar"
-                  className="h-6 w-auto object-contain"
-                />
-              </div>
+              <img
+                src="/images/typhoon-logo.png"
+                alt="Typhoon Solar"
+                className="h-7 w-auto object-contain"
+              />
               <BackendStatusBadge />
             </div>
 

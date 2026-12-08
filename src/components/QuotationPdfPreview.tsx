@@ -313,13 +313,11 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
           <div className={`quotation-page ${currentPage === 1 ? 'flex' : 'hidden print:flex'} p-4 sm:p-8 flex-col justify-between min-h-[540px] sm:min-h-[680px]`}>
               {/* Header: Center Typhoon Solar Logo */}
               <div className="text-center pt-1 flex flex-col items-center">
-                <div className="bg-white px-4 py-1.5 rounded-full border border-slate-200 shadow-sm inline-flex items-center justify-center mb-2">
-                  <img
-                    src="/images/typhoon-logo.png"
-                    alt="Typhoon Solar System"
-                    className="h-9 sm:h-12 w-auto object-contain"
-                  />
-                </div>
+                <img
+                  src="/images/typhoon-logo.png"
+                  alt="Typhoon Solar System"
+                  className="h-10 sm:h-12 w-auto object-contain mb-2"
+                />
                 <div className="text-[10px] sm:text-xs font-bold text-[#0B1E36] tracking-wider uppercase leading-snug">
                   SOLAR ROOFTOP SOLUTION · EPC SERVICES &amp; INSTALLATION
                 </div>
