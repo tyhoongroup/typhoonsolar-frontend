@@ -4,22 +4,31 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   X,
-  User,
   Bell,
   LogOut,
-  Folder,
   Hash,
   FileText,
   IndianRupee,
-  Layers,
   Wrench,
   PlusCircle,
   Package,
   Users,
-  ClipboardList,
   CheckCircle2,
   Receipt,
   Clock,
+  Settings,
+  Hammer,
+  Zap,
+  Truck,
+  Wallet,
+  ShieldCheck,
+  Gauge,
+  CalendarClock,
+  Boxes,
+  FolderOpen,
+  PhoneCall,
+  Headphones,
+  Sun,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { requestNotificationPermission, triggerSystemNotification } from '@/lib/fcm-client';
@@ -361,24 +370,53 @@ export function MoreMenuModal({
     const p = item.path.toLowerCase();
     const t = item.title.toLowerCase();
     const cls = 'w-5 h-5';
-    if (p.includes('/profile')) return <User className={cls} />;
-    if (p.includes('/service/new')) return <Wrench className={cls} />;
-    if (p.includes('/followups')) return <Bell className={cls} />;
-    if (p.includes('/inquiries/new')) return <PlusCircle className={cls} />;
-    if (p.includes('/quotations')) return <Receipt className={cls} />;
-    if (p.includes('/payments')) return <IndianRupee className={cls} />;
-    if (p.includes('/team')) return <Users className={cls} />;
-    if (p.includes('/stock') || p.includes('/material')) return <Package className={cls} />;
-    if (p.includes('/fabrication') || p.includes('/wiring') || p.includes('/installation') || p.includes('/service')) {
-      return <ClipboardList className={cls} />;
-    }
+
+    // Settings & Profile
+    if (p.includes('/profile') || t.includes('setting')) return <Settings className={cls} />;
+
+    // After-Service & Service Tickets
+    if (p.includes('/service/new') || t.includes('after-service')) return <Headphones className={cls} />;
+    if (t.includes('resolved')) return <CheckCircle2 className={cls} />;
+    if (p.includes('/service') || t.includes('ticket')) return <Wrench className={cls} />;
+
+    // Follow-ups & Reminders
+    if (p.includes('/followups') || t.includes('follow-up')) return <CalendarClock className={cls} />;
+
+    // Inquiries / Leads & Quotations
+    if (p.includes('/inquiries/new') || t.includes('add new')) return <PlusCircle className={cls} />;
+    if (p.includes('/inquiries') || t.includes('lead')) return <PhoneCall className={cls} />;
+    if (p.includes('/quotations') || t.includes('quotation')) return <FileText className={cls} />;
+
+    // Payments & Accounts
+    if (t.includes('paid receipt') || t.includes('receipt')) return <Receipt className={cls} />;
+    if (t.includes('pending payment') || t.includes('due')) return <Clock className={cls} />;
+    if (p.includes('/payments') || t.includes('payment') || t.includes('ledger')) return <Wallet className={cls} />;
+
+    // Portal & Subsidy
     if (t.includes('sr number') || p.includes('tab=sr')) return <Hash className={cls} />;
-    if (t.includes('meter') || p.includes('tab=meter')) return <FileText className={cls} />;
+    if (t.includes('meter') || p.includes('tab=meter')) return <Gauge className={cls} />;
     if (t.includes('subsidy') || p.includes('tab=subsidy')) return <IndianRupee className={cls} />;
-    if (t.includes('file') || p === '/projects') return <Layers className={cls} />;
-    if (t.includes('completed') || t.includes('resolved')) return <CheckCircle2 className={cls} />;
-    if (t.includes('pending')) return <Clock className={cls} />;
-    return <Folder className={cls} />;
+    if (p.includes('/portal') || t.includes('portal')) return <ShieldCheck className={cls} />;
+
+    // Team & SLA
+    if (p.includes('/team') || t.includes('team')) return <Users className={cls} />;
+
+    // Stock & Material
+    if (t.includes('unload') || p.includes('tab=unloaded')) return <Truck className={cls} />;
+    if (t.includes('pending material') || p.includes('tab=pending')) return <Clock className={cls} />;
+    if (p.includes('/stock') || t.includes('stock')) return <Boxes className={cls} />;
+    if (p.includes('/material') || t.includes('material')) return <Package className={cls} />;
+
+    // Fabrication, Wiring & Installation
+    if (t.includes('completed') || p.includes('tab=done')) return <CheckCircle2 className={cls} />;
+    if (p.includes('/fabrication') || t.includes('fabrication')) return <Hammer className={cls} />;
+    if (p.includes('/wiring') || t.includes('wiring')) return <Zap className={cls} />;
+    if (p.includes('/installation') || t.includes('install')) return <Sun className={cls} />;
+
+    // Project Files & Documents
+    if (t.includes('document') || t.includes('file') || p === '/projects') return <FolderOpen className={cls} />;
+
+    return <FolderOpen className={cls} />;
   };
 
   const getShortLabel = (title: string) => {
