@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, ArrowRight, AlertCircle } from 'lucide-react';
-import { BackendStatusBadge } from '@/components/BackendStatusBadge';
 import { getRoleTheme } from '@/lib/role-theme';
 
 interface SavedProfile {
@@ -131,7 +130,6 @@ export default function LoginPage() {
               alt="Typhoon Solar"
               className="h-10 w-auto object-contain"
             />
-            <BackendStatusBadge />
           </div>
 
           {/* Center Pitch */}
@@ -244,7 +242,6 @@ export default function LoginPage() {
                 alt="Typhoon Solar"
                 className="h-7 w-auto object-contain"
               />
-              <BackendStatusBadge />
             </div>
 
             <h1 className="text-3xl font-serif font-bold text-white tracking-tight">
