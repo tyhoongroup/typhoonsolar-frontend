@@ -7,8 +7,19 @@ import {
   User,
   Bell,
   LogOut,
-  ChevronRight,
-  ExternalLink,
+  Folder,
+  Hash,
+  FileText,
+  IndianRupee,
+  Layers,
+  Wrench,
+  PlusCircle,
+  Package,
+  Users,
+  ClipboardList,
+  CheckCircle2,
+  Receipt,
+  Clock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { requestNotificationPermission, triggerSystemNotification } from '@/lib/fcm-client';
@@ -344,145 +355,185 @@ export function MoreMenuModal({
   const roleTheme = getRoleTheme(user?.role);
   const darkColor = roleTheme.hex.cardDarkBg || roleTheme.hex.navBg || '#0B192C';
   const accentColor = roleTheme.hex.accentBg || '#F5A623';
-  const lightBg = roleTheme.hex.lightBg || '#FBF9F5';
+  const tileBg = `color-mix(in srgb, ${accentColor} 14%, #ffffff)`;
+
+  const getTileIcon = (item: MenuItem) => {
+    const p = item.path.toLowerCase();
+    const t = item.title.toLowerCase();
+    const cls = 'w-5 h-5';
+    if (p.includes('/profile')) return <User className={cls} />;
+    if (p.includes('/service/new')) return <Wrench className={cls} />;
+    if (p.includes('/followups')) return <Bell className={cls} />;
+    if (p.includes('/inquiries/new')) return <PlusCircle className={cls} />;
+    if (p.includes('/quotations')) return <Receipt className={cls} />;
+    if (p.includes('/payments')) return <IndianRupee className={cls} />;
+    if (p.includes('/team')) return <Users className={cls} />;
+    if (p.includes('/stock') || p.includes('/material')) return <Package className={cls} />;
+    if (p.includes('/fabrication') || p.includes('/wiring') || p.includes('/installation') || p.includes('/service')) {
+      return <ClipboardList className={cls} />;
+    }
+    if (t.includes('sr number') || p.includes('tab=sr')) return <Hash className={cls} />;
+    if (t.includes('meter') || p.includes('tab=meter')) return <FileText className={cls} />;
+    if (t.includes('subsidy') || p.includes('tab=subsidy')) return <IndianRupee className={cls} />;
+    if (t.includes('file') || p === '/projects') return <Layers className={cls} />;
+    if (t.includes('completed') || t.includes('resolved')) return <CheckCircle2 className={cls} />;
+    if (t.includes('pending')) return <Clock className={cls} />;
+    return <Folder className={cls} />;
+  };
+
+  const getShortLabel = (title: string) => {
+    const t = title.toLowerCase();
+    if (t.includes('portal project')) return 'Projects';
+    if (t.includes('sr number')) return 'SR Number';
+    if (t.includes('meter file')) return 'Meter & Dates';
+    if (t.includes('subsidy')) return 'Subsidy';
+    if (t.includes('follow-up')) return 'Follow-ups';
+    if (t.includes('all project files') || t === 'all projects') return 'All Files';
+    if (t.includes('after-service')) return 'After-Service';
+    if (t.includes('my leads')) return 'My Leads';
+    if (t.includes('add new inquiry') || t.includes('add new solar')) return 'New Lead';
+    if (t.includes('quotation')) return 'Quotation';
+    if (t.includes('customer document')) return 'Documents';
+    if (t.includes('payment status') || t.includes('all payment')) return 'Payments';
+    if (t.includes('pending payment')) return 'Due Pay';
+    if (t.includes('paid receipt')) return 'Receipts';
+    if (t.includes('material & dispatch')) return 'Material';
+    if (t.includes('pending material')) return 'Pending BOM';
+    if (t.includes('unload')) return 'Unload';
+    if (t.includes('stock')) return 'Stock';
+    if (t.includes('fabrication')) return 'Fabrication';
+    if (t.includes('wiring')) return 'Wiring';
+    if (t.includes('installation')) return 'Install Jobs';
+    if (t.includes('completed')) return 'Completed';
+    if (t.includes('service ticket')) return 'Tickets';
+    if (t.includes('resolved')) return 'Resolved';
+    if (t.includes('team work')) return 'Team SLA';
+    if (t.includes('all leads')) return 'All Leads';
+    if (t.includes('portal & subsidy')) return 'Portal';
+    return title.split(' ').slice(0, 2).join(' ');
+  };
+
+  const gridItems = [
+    ...roleConfig.items,
+    {
+      num: '00',
+      title: 'Settings',
+      desc: 'My Profile & Settings',
+      path: '/profile',
+    },
+  ];
+
+  const greetingClean = timeGreeting.replace(',', '');
 
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs transition-opacity duration-300 pt-10 px-2 sm:p-4"
+      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs transition-opacity duration-300 pt-10 px-0 sm:p-4"
     >
       {/* Modal / Bottom Sheet Card */}
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ backgroundColor: lightBg }}
-        className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden max-h-[82vh] flex flex-col shadow-2xl animate-in slide-in-from-bottom duration-300 border border-[#E8E2D9]"
+        className="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] overflow-hidden max-h-[85vh] flex flex-col shadow-2xl animate-in slide-in-from-bottom duration-300"
       >
-        {/* Colored Role Header Strip */}
-        <div
-          style={{
-            background: roleTheme.hex.cardDarkGradient || darkColor,
-          }}
-          className="px-5 pt-3 pb-4 text-white relative shrink-0"
-        >
-          <div className="w-10 h-1 bg-white/30 rounded-full mx-auto mb-2.5" />
+        {/* Drag Handle */}
+        <div className="pt-2.5 pb-1 flex justify-center shrink-0">
+          <div className="w-10 h-1 bg-slate-200 rounded-full" />
+        </div>
+
+        {/* Clean Header Row */}
+        <div className="px-5 pt-2 pb-4 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              style={{ backgroundColor: darkColor }}
+              className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-xs"
+            >
+              {roleTheme.tag}
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 leading-tight truncate">
+                {greetingClean}, {firstName}
+              </h2>
+              <p className="text-xs text-slate-500 truncate mt-0.5">
+                {roleTheme.roleName} · Typhoon Solar System
+              </p>
+            </div>
+          </div>
+
           <button
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-3 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
+            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
-
-          <div
-            style={{ color: accentColor }}
-            className="text-[10px] font-bold tracking-[0.18em] uppercase mb-1 font-sans"
-          >
-            {roleConfig.roleTag}
-          </div>
-
-          <h2 className="text-xl sm:text-2xl font-serif text-white font-semibold leading-snug tracking-tight">
-            {timeGreeting}, {firstName}.
-          </h2>
         </div>
 
-        {/* Scrollable Main Content */}
-        <div className="px-4 sm:px-5 py-4 overflow-y-auto flex-1 space-y-4">
-          {/* Primary CTA Pill Button */}
-          <button
-            onClick={() => handleNavigate(roleConfig.primaryCta.path)}
-            style={{
-              backgroundColor: accentColor,
-              color: roleTheme.hex.accentTextColor || '#0B192C',
-            }}
-            className="w-full hover:opacity-95 active:scale-[0.99] rounded-2xl py-3 px-4 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
-          >
-            <span className="text-base leading-none font-bold">+</span>
-            <span>{roleConfig.primaryCta.label.replace(/^\+\s*/, '')}</span>
-          </button>
-
-          {/* Numbered Menu Rows */}
-          <div className="bg-white rounded-2xl border border-[#E8E2D9] divide-y divide-[#E8E2D9]/70 px-3">
-            {roleConfig.items.map((item, idx) => (
+        {/* Scrollable Body */}
+        <div className="px-5 pb-5 overflow-y-auto flex-1 space-y-5">
+          {/* 4-Column Icon Tile Grid */}
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4 pt-1">
+            {gridItems.map((item, idx) => (
               <button
                 key={idx}
                 onClick={() => handleItemClick(item)}
-                className="w-full py-3 flex items-center gap-3 text-left group hover:bg-black/[0.02] rounded-xl transition cursor-pointer"
+                className="flex flex-col items-center group cursor-pointer active:scale-95 transition"
               >
-                {/* Number */}
                 <div
-                  style={{ color: darkColor }}
-                  className="text-sm font-serif font-bold w-6 shrink-0 select-none opacity-75"
+                  style={{ backgroundColor: tileBg, color: darkColor }}
+                  className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xs group-hover:shadow-sm transition"
                 >
-                  {item.num}
+                  {getTileIcon(item)}
                 </div>
-
-                {/* Text */}
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs sm:text-[13px] font-semibold text-[#18181B] leading-snug truncate">
-                    {item.title}
-                  </div>
-                  <div className="text-[11px] text-[#71717A] mt-0.5 line-clamp-1">
-                    {item.desc}
-                  </div>
-                </div>
-
-                {/* Right Arrow */}
-                <div className="text-slate-400 group-hover:text-[#18181B] group-hover:translate-x-0.5 transition shrink-0">
-                  {item.isExternal ? (
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  ) : (
-                    <ChevronRight className="w-4 h-4" />
-                  )}
-                </div>
+                <span className="text-[11px] font-medium text-slate-800 text-center leading-tight mt-1.5 line-clamp-2 px-0.5">
+                  {getShortLabel(item.title)}
+                </span>
               </button>
             ))}
           </div>
 
-          {/* Bottom Utilities Strip */}
-          <div className="pt-2 space-y-2.5">
-            {/* Push Notifications Toggle */}
-            <div className="bg-white border border-[#E8E2D9] rounded-2xl p-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <Bell style={{ color: darkColor }} className="w-4 h-4 shrink-0" />
-                <div className="min-w-0">
-                  <span className="text-xs font-semibold text-[#18181B] block truncate">
-                    Push Notifications
-                  </span>
-                  <span className="text-[11px] text-[#71717A] block truncate">
-                    Live project SLA alerts
-                  </span>
-                </div>
+          {/* Primary Role CTA Pill */}
+          <button
+            onClick={() => handleNavigate(roleConfig.primaryCta.path)}
+            style={{
+              background: roleTheme.hex.cardDarkGradient || darkColor,
+              color: '#FFFFFF',
+            }}
+            className="w-full hover:opacity-95 active:scale-[0.99] rounded-2xl py-3.5 px-4 font-semibold text-sm flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer"
+          >
+            <span>+</span>
+            <span>{roleConfig.primaryCta.label.replace(/^\+\s*/, '')}</span>
+          </button>
+
+          {/* Push Notifications Card */}
+          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <Bell style={{ color: darkColor }} className="w-4 h-4 shrink-0" />
+              <div className="min-w-0">
+                <span className="text-xs font-semibold text-slate-900 block truncate">
+                  Push notifications
+                </span>
+                <span className="text-[11px] text-slate-500 block truncate">
+                  Live project SLA alerts
+                </span>
               </div>
-              <button
-                onClick={handleNotificationRequest}
-                style={{ backgroundColor: darkColor }}
-                className="px-3 py-1.5 rounded-xl hover:opacity-90 text-white font-semibold text-xs shadow-xs transition cursor-pointer shrink-0 whitespace-nowrap"
-              >
-                Enable
-              </button>
             </div>
-
-            {/* Profile Settings */}
             <button
-              onClick={() => handleNavigate('/profile')}
-              className="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-white/80 text-[#18181B] font-semibold text-xs flex items-center justify-between border border-[#E8E2D9] transition cursor-pointer shadow-2xs"
+              onClick={handleNotificationRequest}
+              style={{ backgroundColor: darkColor }}
+              className="px-4 py-1.5 rounded-full hover:opacity-90 text-white font-semibold text-xs shadow-xs transition cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <div className="flex items-center gap-2.5">
-                <User style={{ color: darkColor }} className="w-4 h-4" />
-                <span>My Profile &amp; Settings</span>
-              </div>
-              <ChevronRight className="w-4 h-4 text-[#71717A]" />
-            </button>
-
-            {/* Sign Out */}
-            <button
-              onClick={handleLogout}
-              className="w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs flex items-center justify-center gap-2 border border-rose-200 transition cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Sign Out from Workspace</span>
+              Enable
             </button>
           </div>
+
+          {/* Sign Out Link */}
+          <button
+            onClick={handleLogout}
+            className="w-full py-2 text-rose-600 hover:text-rose-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </div>
     </div>
