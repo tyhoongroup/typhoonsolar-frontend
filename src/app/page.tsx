@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, ArrowRight, AlertCircle, ShieldCheck, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { Lock, ArrowRight, AlertCircle, ShieldCheck, KeyRound, Eye, EyeOff, UserCheck } from 'lucide-react';
 import { getRoleTheme } from '@/lib/role-theme';
 
 interface SavedProfile {
@@ -13,12 +13,21 @@ interface SavedProfile {
   lastLoginText: string;
 }
 
+interface LoginProfileOption {
+  employeeCode: string;
+  fullName: string;
+  role: string;
+  hasPin: boolean;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [userId, setUserId] = useState('');
-  const [authMode, setAuthMode] = useState<'pin' | 'password'>('password');
+  const [authMode, setAuthMode] = useState<'password' | 'pin'>('password');
   const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
+  const [selectedPinUserId, setSelectedPinUserId] = useState('');
+  const [profiles, setProfiles] = useState<LoginProfileOption[]>([]);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -38,17 +47,39 @@ export default function LoginPage() {
       setSavedRole(queryRole);
     }
 
+    let savedId = '';
     const stored = localStorage.getItem('typhoon_saved_profile');
     if (stored) {
       try {
         const parsed: SavedProfile = JSON.parse(stored);
-        if (parsed.userId) setUserId(parsed.userId);
-        else if (parsed.phone) setUserId(parsed.phone);
+        if (parsed.userId) {
+          setUserId(parsed.userId);
+          setSelectedPinUserId(parsed.userId);
+          savedId = parsed.userId;
+        } else if (parsed.phone) {
+          setUserId(parsed.phone);
+        }
         if (!queryRole && parsed.role) setSavedRole(parsed.role);
       } catch {
         localStorage.removeItem('typhoon_saved_profile');
       }
     }
+
+    fetch('/api/v1/auth/login-profiles')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        const list: LoginProfileOption[] = Array.isArray(res) ? res : res?.data || [];
+        if (Array.isArray(list) && list.length > 0) {
+          setProfiles(list);
+          if (!savedId) {
+            const firstWithPin = list.find((p) => p.hasPin) || list[0];
+            if (firstWithPin) {
+              setSelectedPinUserId(firstWithPin.employeeCode);
+            }
+          }
+        }
+      })
+      .catch(() => {});
   }, [router]);
 
   const executeLogin = async (loginUserId: string, loginSecret: string) => {
@@ -98,17 +129,22 @@ export default function LoginPage() {
 
   const handleFormLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userId.trim()) {
-      setError('Please enter your User ID (e.g. ADM-001).');
-      return;
-    }
     if (authMode === 'pin') {
+      const targetId = selectedPinUserId.trim() || userId.trim();
+      if (!targetId) {
+        setError('Please select who you are.');
+        return;
+      }
       if (!/^\d{4}$/.test(pin)) {
         setError('Please enter your 4-digit security PIN.');
         return;
       }
-      executeLogin(userId, pin);
+      executeLogin(targetId, pin);
     } else {
+      if (!userId.trim()) {
+        setError('Please enter your User ID (e.g. ADM-001).');
+        return;
+      }
       if (!password || password.length < 4) {
         setError('Please enter your password.');
         return;
@@ -179,7 +215,7 @@ export default function LoginPage() {
               <div>
                 <h2 className="text-2xl font-serif font-bold text-typhoon-navy">Secure Sign In</h2>
                 <p className="text-xs text-typhoon-muted mt-1">
-                  Enter your permanent User ID (e.g. ADM-001) with your 4-digit PIN or password.
+                  Sign in with your User ID &amp; Password, or pick your name and enter your 4-digit PIN.
                 </p>
               </div>
 
@@ -191,22 +227,6 @@ export default function LoginPage() {
               )}
 
               <form onSubmit={handleFormLogin} className="space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
-                    User ID
-                  </label>
-                  <div className="relative flex items-center">
-                    <ShieldCheck className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
-                    <input
-                      type="text"
-                      value={userId}
-                      onChange={(e) => setUserId(e.target.value.toUpperCase())}
-                      placeholder="e.g. ADM-001 or SLS-001"
-                      className="w-full pl-10 pr-4 py-3 bg-typhoon-sand/30 rounded-xl text-xs text-typhoon-navy font-semibold tracking-wide border border-typhoon-border focus:border-typhoon-navy focus:outline-none transition shadow-xs"
-                    />
-                  </div>
-                </div>
-
                 <div className="grid grid-cols-2 gap-1.5 p-1 bg-typhoon-sand/50 rounded-xl border border-typhoon-border/60">
                   <button
                     type="button"
@@ -220,7 +240,7 @@ export default function LoginPage() {
                         : 'text-typhoon-muted hover:text-typhoon-navy'
                     }`}
                   >
-                    Password
+                    User ID &amp; Password
                   </button>
                   <button
                     type="button"
@@ -234,51 +254,97 @@ export default function LoginPage() {
                         : 'text-typhoon-muted hover:text-typhoon-navy'
                     }`}
                   >
-                    4-Digit PIN
+                    Quick 4-Digit PIN
                   </button>
                 </div>
 
                 {authMode === 'pin' ? (
-                  <div>
-                    <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
-                      4-Digit Security PIN
-                    </label>
-                    <div className="relative flex items-center">
-                      <KeyRound className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
-                      <input
-                        type="password"
-                        inputMode="numeric"
-                        maxLength={4}
-                        value={pin}
-                        onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                        placeholder="• • • •"
-                        className="w-full pl-10 pr-4 py-3 bg-typhoon-sand/30 rounded-xl text-sm text-typhoon-navy font-mono font-bold tracking-[0.45em] border border-typhoon-border focus:border-typhoon-navy focus:outline-none transition shadow-xs"
-                      />
+                  <>
+                    <div>
+                      <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
+                        Who are you?
+                      </label>
+                      <div className="relative flex items-center">
+                        <UserCheck className="w-4 h-4 text-typhoon-muted absolute left-3.5 pointer-events-none" />
+                        <select
+                          value={selectedPinUserId}
+                          onChange={(e) => {
+                            const code = e.target.value;
+                            setSelectedPinUserId(code);
+                            const matched = profiles.find((p) => p.employeeCode === code);
+                            if (matched?.role) setSavedRole(matched.role);
+                          }}
+                          className="w-full pl-10 pr-4 py-3 bg-typhoon-sand/30 rounded-xl text-xs text-typhoon-navy font-semibold border border-typhoon-border focus:border-typhoon-navy focus:outline-none transition shadow-xs"
+                        >
+                          <option value="">Select your name...</option>
+                          {profiles.map((p) => (
+                            <option key={p.employeeCode} value={p.employeeCode}>
+                              {p.fullName} · {p.employeeCode}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
-                  </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
+                        4-Digit Security PIN
+                      </label>
+                      <div className="relative flex items-center">
+                        <KeyRound className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          maxLength={4}
+                          value={pin}
+                          onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                          placeholder="• • • •"
+                          className="w-full pl-10 pr-4 py-3 bg-typhoon-sand/30 rounded-xl text-sm text-typhoon-navy font-mono font-bold tracking-[0.45em] border border-typhoon-border focus:border-typhoon-navy focus:outline-none transition shadow-xs"
+                        />
+                      </div>
+                    </div>
+                  </>
                 ) : (
-                  <div>
-                    <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
-                      Password
-                    </label>
-                    <div className="relative flex items-center">
-                      <Lock className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Enter password"
-                        className="w-full pl-10 pr-10 py-3 bg-typhoon-sand/30 rounded-xl text-xs text-typhoon-navy font-medium border border-typhoon-border focus:border-typhoon-navy focus:outline-none transition shadow-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 text-typhoon-muted hover:text-typhoon-navy cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                  <>
+                    <div>
+                      <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
+                        User ID
+                      </label>
+                      <div className="relative flex items-center">
+                        <ShieldCheck className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
+                        <input
+                          type="text"
+                          value={userId}
+                          onChange={(e) => setUserId(e.target.value.toUpperCase())}
+                          placeholder="e.g. ADM-001 or SLS-001"
+                          className="w-full pl-10 pr-4 py-3 bg-typhoon-sand/30 rounded-xl text-xs text-typhoon-navy font-semibold tracking-wide border border-typhoon-border focus:border-typhoon-navy focus:outline-none transition shadow-xs"
+                        />
+                      </div>
                     </div>
-                  </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
+                        Password
+                      </label>
+                      <div className="relative flex items-center">
+                        <Lock className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Enter password"
+                          className="w-full pl-10 pr-10 py-3 bg-typhoon-sand/30 rounded-xl text-xs text-typhoon-navy font-medium border border-typhoon-border focus:border-typhoon-navy focus:outline-none transition shadow-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 text-typhoon-muted hover:text-typhoon-navy cursor-pointer"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 <button
@@ -332,22 +398,6 @@ export default function LoginPage() {
             )}
 
             <form onSubmit={handleFormLogin} className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
-                  User ID
-                </label>
-                <div className="relative flex items-center">
-                  <ShieldCheck className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
-                  <input
-                    type="text"
-                    value={userId}
-                    onChange={(e) => setUserId(e.target.value.toUpperCase())}
-                    placeholder="e.g. ADM-001 or SLS-001"
-                    className="w-full pl-10 pr-4 py-3 bg-white rounded-xl text-xs text-typhoon-navy font-semibold tracking-wide placeholder:text-typhoon-muted border border-typhoon-border focus:border-typhoon-gold focus:outline-none transition shadow-sm"
-                  />
-                </div>
-              </div>
-
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-white rounded-xl border border-typhoon-border shadow-2xs">
                 <button
                   type="button"
@@ -361,7 +411,7 @@ export default function LoginPage() {
                       : 'text-typhoon-muted'
                   }`}
                 >
-                  Password
+                  User ID &amp; Password
                 </button>
                 <button
                   type="button"
@@ -375,51 +425,97 @@ export default function LoginPage() {
                       : 'text-typhoon-muted'
                   }`}
                 >
-                  4-Digit PIN
+                  Quick 4-Digit PIN
                 </button>
               </div>
 
               {authMode === 'pin' ? (
-                <div>
-                  <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
-                    4-Digit Security PIN
-                  </label>
-                  <div className="relative flex items-center">
-                    <KeyRound className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
-                    <input
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={4}
-                      value={pin}
-                      onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                      placeholder="• • • •"
-                      className="w-full pl-10 pr-4 py-3 bg-white rounded-xl text-sm text-typhoon-navy font-mono font-bold tracking-[0.45em] placeholder:text-typhoon-muted border border-typhoon-border focus:border-typhoon-gold focus:outline-none transition shadow-sm"
-                    />
+                <>
+                  <div>
+                    <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
+                      Who are you?
+                    </label>
+                    <div className="relative flex items-center">
+                      <UserCheck className="w-4 h-4 text-typhoon-muted absolute left-3.5 pointer-events-none" />
+                      <select
+                        value={selectedPinUserId}
+                        onChange={(e) => {
+                          const code = e.target.value;
+                          setSelectedPinUserId(code);
+                          const matched = profiles.find((p) => p.employeeCode === code);
+                          if (matched?.role) setSavedRole(matched.role);
+                        }}
+                        className="w-full pl-10 pr-4 py-3 bg-white rounded-xl text-xs text-typhoon-navy font-semibold border border-typhoon-border focus:border-typhoon-gold focus:outline-none transition shadow-sm"
+                      >
+                        <option value="">Select your name...</option>
+                        {profiles.map((p) => (
+                          <option key={p.employeeCode} value={p.employeeCode}>
+                            {p.fullName} · {p.employeeCode}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
+                      4-Digit Security PIN
+                    </label>
+                    <div className="relative flex items-center">
+                      <KeyRound className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={4}
+                        value={pin}
+                        onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        placeholder="• • • •"
+                        className="w-full pl-10 pr-4 py-3 bg-white rounded-xl text-sm text-typhoon-navy font-mono font-bold tracking-[0.45em] placeholder:text-typhoon-muted border border-typhoon-border focus:border-typhoon-gold focus:outline-none transition shadow-sm"
+                      />
+                    </div>
+                  </div>
+                </>
               ) : (
-                <div>
-                  <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
-                    Password
-                  </label>
-                  <div className="relative flex items-center">
-                    <Lock className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter password"
-                      className="w-full pl-10 pr-10 py-3 bg-white rounded-xl text-xs text-typhoon-navy font-medium placeholder:text-typhoon-muted border border-typhoon-border focus:border-typhoon-gold focus:outline-none transition shadow-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 text-typhoon-muted hover:text-typhoon-navy cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                <>
+                  <div>
+                    <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
+                      User ID
+                    </label>
+                    <div className="relative flex items-center">
+                      <ShieldCheck className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
+                      <input
+                        type="text"
+                        value={userId}
+                        onChange={(e) => setUserId(e.target.value.toUpperCase())}
+                        placeholder="e.g. ADM-001 or SLS-001"
+                        className="w-full pl-10 pr-4 py-3 bg-white rounded-xl text-xs text-typhoon-navy font-semibold tracking-wide placeholder:text-typhoon-muted border border-typhoon-border focus:border-typhoon-gold focus:outline-none transition shadow-sm"
+                      />
+                    </div>
                   </div>
-                </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
+                      Password
+                    </label>
+                    <div className="relative flex items-center">
+                      <Lock className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter password"
+                        className="w-full pl-10 pr-10 py-3 bg-white rounded-xl text-xs text-typhoon-navy font-medium placeholder:text-typhoon-muted border border-typhoon-border focus:border-typhoon-gold focus:outline-none transition shadow-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 text-typhoon-muted hover:text-typhoon-navy cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                </>
               )}
 
               <button
