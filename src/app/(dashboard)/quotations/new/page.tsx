@@ -112,8 +112,10 @@ export default function NewQuotationPage() {
 
   // Live BOM & Excel Formula Calculations
   const capacityKw = Number(((wattage * numPanels) / 1000).toFixed(3));
+  const isCommercialQuote =
+    Boolean(inquiry?.structureType?.toLowerCase().includes('commercial')) || capacityKw > 10;
   const meterChargeT = Number(meterChargeInput || 0);
-  const gedaFee = capacityKw > 10 ? 15463 : 2500;
+  const gedaFee = isCommercialQuote ? 15463 : 0;
 
   const panelsCostBase = bomList.filter((i) => i.srNo === 1).reduce((s, i) => s + i.qty * i.rate, 0);
   const inverterCostBase = bomList.filter((i) => i.srNo === 2).reduce((s, i) => s + i.qty * i.rate, 0);
@@ -170,10 +172,19 @@ export default function NewQuotationPage() {
   const systemCostR = isCostManual
     ? Math.max(0, totalProjectCostQ - meterChargeT - gedaFee)
     : autoSystemCostR;
-  const ratePerKwS = capacityKw > 0 ? Math.round(systemCostR / capacityKw) : 0;
-  const subsidyU = capacityKw <= 2 ? Math.round(capacityKw * 30000) : 60000;
-  const subsidyV = capacityKw < 2 ? 0 : capacityKw > 3 ? 18000 : Math.round((capacityKw - 2) * 18000);
-  const totalSubsidyW = Math.min(78000, subsidyU + subsidyV);
+  const ratePerKwS = capacityKw > 0 ? Number((systemCostR / capacityKw).toFixed(2)) : 0;
+  const subsidyU = isCommercialQuote
+    ? 0
+    : capacityKw <= 2
+    ? Math.round(capacityKw * 30000)
+    : 60000;
+  const subsidyV =
+    isCommercialQuote || capacityKw <= 2
+      ? 0
+      : capacityKw > 3
+      ? 18000
+      : Math.round((capacityKw - 2) * 18000);
+  const totalSubsidyW = isCommercialQuote ? 0 : Math.min(78000, subsidyU + subsidyV);
   const costAfterSubsidyX = Math.max(0, totalProjectCostQ - totalSubsidyW);
   const firstPayment80Y = Math.round(totalProjectCostQ * 0.8);
   const finalPayment20Z = totalProjectCostQ - firstPayment80Y;
@@ -904,7 +915,8 @@ export default function NewQuotationPage() {
             customerName: inquiry?.customerName || 'MAJIDBHAI CHAUHAN',
             contactNo: inquiry?.customerPhone ? `+91 ${inquiry.customerPhone}` : '+91 96248 28181',
             address: inquiry?.address || inquiry?.city || 'Vadodara, Gujarat',
-            projectType: inquiry?.requestedKw && Number(inquiry.requestedKw) > 10 ? 'Commercial Solar Project' : 'Residential Solar Project',
+            projectType: isCommercialQuote ? 'Commercial Solar Project' : 'Residential Solar Project',
+            isCommercial: isCommercialQuote,
             systemSizeKw: capacityKw,
             panelWattage: wattage,
             panelBrand: panelMaker,
@@ -922,6 +934,9 @@ export default function NewQuotationPage() {
             inverterGstAmount: inverterGst,
             servicesGstAmount: bosAndLabourGst,
             totalCost: totalProjectCostQ,
+            subsidyUpto2Kw: subsidyU,
+            subsidy2To3Kw: subsidyV,
+            stateSubsidy: 0,
             subsidyAmount: totalSubsidyW,
             netCostAfterSubsidy: costAfterSubsidyX,
             firstPaymentAmount: firstPayment80Y,

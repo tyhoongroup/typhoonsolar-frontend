@@ -49,24 +49,39 @@ export default function QuotationPreviewStandalonePage() {
   }
 
   const capacityKw = Number(quotation?.plantCapacityKw || inquiry?.requestedKw || 0);
+  const isCommercial =
+    Boolean(inquiry?.structureType?.toLowerCase().includes('commercial')) || capacityKw > 10;
   const totalCost = Number(quotation?.grossCost || inquiry?.dealAmount || Math.round(capacityKw * 50000));
-  const ratePerKw = capacityKw > 0 ? Math.round(totalCost / capacityKw) : 0;
-  const gedaFee = capacityKw > 10 ? 15463 : 2500;
+  const gedaFee = isCommercial ? 15463 : 0;
   const meterCharge = quotation?.meterCharges
     ? Number(quotation.meterCharges)
     : inquiry?.meterPhase?.toLowerCase().includes('three')
     ? 4950
     : 2950;
   const systemCost = Math.max(0, totalCost - gedaFee - meterCharge);
+  const ratePerKw = capacityKw > 0 ? Number((systemCost / capacityKw).toFixed(2)) : 0;
 
-  const subsidyU = capacityKw <= 2 ? Math.round(capacityKw * 30000) : 60000;
-  const subsidyV = capacityKw < 2 ? 0 : capacityKw > 3 ? 18000 : Math.round((capacityKw - 2) * 18000);
-  const centralSubsidy = quotation?.centralSubsidy !== undefined
+  const subsidyU = isCommercial
+    ? 0
+    : capacityKw <= 2
+    ? Math.round(capacityKw * 30000)
+    : 60000;
+  const subsidyV =
+    isCommercial || capacityKw <= 2
+      ? 0
+      : capacityKw > 3
+      ? 18000
+      : Math.round((capacityKw - 2) * 18000);
+  const stateSubsidy = isCommercial ? 0 : Number(quotation?.stateSubsidy || 0);
+  const centralSubsidy = isCommercial
+    ? 0
+    : quotation?.centralSubsidy !== undefined
     ? Number(quotation.centralSubsidy)
     : Math.min(78000, subsidyU + subsidyV);
+  const totalSubsidy = centralSubsidy + stateSubsidy;
   const netCustomerCost = quotation?.netCustomerCost !== undefined
     ? Number(quotation.netCustomerCost)
-    : Math.max(0, totalCost - centralSubsidy);
+    : Math.max(0, totalCost - totalSubsidy);
   const firstPaymentAmount = Math.round(totalCost * 0.8);
   const finalPaymentAmount = totalCost - firstPaymentAmount;
 
@@ -74,7 +89,7 @@ export default function QuotationPreviewStandalonePage() {
   const annualSavingsRs = Number(quotation?.annualSavingsRs || Math.round(annualGenerationKwh * 7.5));
   const paybackYears = Number(
     quotation?.paybackPeriodYears ||
-      (annualSavingsRs > 0 ? (netCustomerCost / annualSavingsRs).toFixed(2) : 0)
+      (annualSavingsRs > 0 ? ((isCommercial ? totalCost : netCustomerCost) / annualSavingsRs).toFixed(2) : 0)
   );
   const co2ReductionTonnes = Number(quotation?.co2ReductionTonnes || Math.round((annualGenerationKwh * 0.85) / 1000));
   const treesSavedAnnually = Number(quotation?.treesSavedAnnually || Math.round((co2ReductionTonnes * 1000) / 21.77));
@@ -89,7 +104,8 @@ export default function QuotationPreviewStandalonePage() {
     customerName: inquiry?.customerName || 'Customer',
     contactNo: inquiry?.customerPhone ? `+91 ${inquiry.customerPhone}` : 'N/A',
     address: fullAddress || 'Gujarat',
-    projectType: capacityKw > 10 ? 'Commercial Solar Project' : `${inquiry?.structureType || 'Residential'} Solar Project`,
+    projectType: isCommercial ? 'Commercial Solar Project' : `${inquiry?.structureType || 'Residential'} Solar Project`,
+    isCommercial,
     systemSizeKw: capacityKw,
     panelWattage: Number(quotation?.panelWattage || 580),
     panelBrand: quotation?.panelBrand || 'Waaree',
@@ -103,7 +119,10 @@ export default function QuotationPreviewStandalonePage() {
     gedaFee,
     meterCharges: meterCharge,
     totalCost,
-    subsidyAmount: centralSubsidy,
+    subsidyUpto2Kw: subsidyU,
+    subsidy2To3Kw: subsidyV,
+    stateSubsidy,
+    subsidyAmount: totalSubsidy,
     netCostAfterSubsidy: netCustomerCost,
     firstPaymentAmount,
     finalPaymentAmount,
