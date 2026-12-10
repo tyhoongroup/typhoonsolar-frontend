@@ -291,6 +291,7 @@ export default function DashboardLayout({
           { id: 'home', label: 'Home', iconName: 'home', href: '/dashboard' },
           { id: 'stock', label: 'Stock', iconName: 'stock', href: '/stock' },
           { id: 'material', label: 'Material', iconName: 'material', href: '/material' },
+          { id: 'new_inquiry', label: 'Inquiry', iconName: 'inquiries', href: '/inquiries/new' },
           { id: 'more', label: 'More', iconName: 'more', href: '#more' },
         ],
         desktop: [

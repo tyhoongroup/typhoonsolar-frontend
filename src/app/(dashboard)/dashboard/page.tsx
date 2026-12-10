@@ -214,7 +214,13 @@ export default function DashboardPage() {
     const firstUnassigned = unassignedSales[0];
     const targetAssignId = firstUnassigned?.followupId || firstUnassigned?.id || todayPriority?.followupId || todayPriority?.id || 'F-1024';
 
-    const opsActiveTab = ['sales', 'service', 'sla'].includes(mobileTab) ? mobileTab : 'sales';
+    const opsActiveTab = ['sales', 'service', 'sla'].includes(mobileTab)
+      ? mobileTab
+      : salesInquiries.length > 0
+      ? 'sales'
+      : liveServiceTickets.length > 0
+      ? 'service'
+      : 'sla';
 
     const opsSalesItems: UpNextItem[] = salesInquiries.slice(0, 8).map((inq: any, idx: number) => ({
       id: String(idx + 1),
@@ -307,7 +313,7 @@ export default function DashboardPage() {
               <p className="text-xs text-slate-500 mt-1">
                 {user.role === 'ADMIN'
                   ? 'Full system access · Manage users, permanent IDs, roles and all departments'
-                  : '14 active rooftop solar projects across Anand, Vadodara & Nadiad'}
+                  : `${salesInquiries.length} active solar inquiries · ${liveServiceTickets.length} service tickets`}
               </p>
             </div>
             <div className="flex items-center gap-2.5">
@@ -379,61 +385,52 @@ export default function DashboardPage() {
             <div className="col-span-4">
               <SidePanel
                 priorityTask={{
-                  title: 'F-1024 · Escalated Follow-Up Call',
-                  subtitle: '6.0 kW · Ramesh Patel · Committed follow-up time was 11:00 AM',
-                  badgeText: 'CRITICAL SLA',
-                  onClick: () => router.push('/inquiries/F-1024'),
+                  title: unassignedService.length > 0
+                    ? `Assign Tech · ${unassignedService[0].ticketNo}`
+                    : todayPriority
+                    ? `${todayPriority.followupId || todayPriority.id} · ${todayPriority.customerName}`
+                    : 'All Inquiries Up to Date',
+                  subtitle: unassignedService.length > 0
+                    ? `${unassignedService[0].inquiry?.customerName || 'Customer'} · ${unassignedService[0].issueType || 'After-Service'}`
+                    : todayPriority
+                    ? `${todayPriority.requestedKw} kW · ${todayPriority.city || 'Vadodara'} · ${formatStageLabel(todayPriority.currentStage)}`
+                    : 'No pending escalations or unassigned tickets',
+                  badgeText: unassignedService.length > 0 ? 'SERVICE' : todayPriority?.isUrgent ? 'URGENT' : 'LIVE',
+                  onClick: () =>
+                    router.push(
+                      unassignedService.length > 0
+                        ? `/service/assign/${unassignedService[0].ticketNo}`
+                        : todayPriority
+                        ? `/inquiries/${todayPriority.followupId || todayPriority.id}`
+                        : '/inquiries'
+                    ),
                 }}
-                teamStatuses={[
-                  {
-                    id: 'amit-1',
-                    salespersonName: 'Amit Patel',
-                    role: 'Sales Representative',
-                    customerName: 'Ramesh Patel',
-                    inquiryCode: 'F-1024',
-                    statusText: 'Overdue (2h)',
-                    isOverdue: true,
-                    notes: 'Customer inquired about PM Surya Ghar ₹78,000 subsidy eligibility. Terrace shadow cleared. Requested site visit.',
-                    nextAction: 'Visit terrace for structural survey & take photo of DISCOM meter',
-                    committedDate: 'Today 11:00 AM (Overdue)',
-                  },
-                  {
-                    id: 'kunal-1',
-                    salespersonName: 'Kunal Joshi',
-                    role: 'Senior Sales Rep',
-                    customerName: 'Nilesh Desai',
-                    inquiryCode: 'F-1021',
-                    statusText: 'Negotiation',
-                    isOverdue: false,
-                    notes: 'Quotation sent for 6.0 kW Three Phase (₹2,75,000). Customer asked for 10-year inverter warranty. Ready to book with ₹20,000 token.',
-                    nextAction: 'Send updated quotation with warranty clause via WhatsApp',
-                    committedDate: 'Today 3:30 PM',
-                  },
-                  {
-                    id: 'priya-1',
-                    salespersonName: 'Priya Sharma',
-                    role: 'Sales Engineer',
-                    customerName: 'Bhavna Joshi',
-                    inquiryCode: 'F-1018',
-                    statusText: 'Docs Pending',
-                    isOverdue: false,
-                    notes: 'Deal closed for 3.24 kW. Electricity bill received. Aadhaar and property tax receipt pending from customer father.',
-                    nextAction: 'Collect Aadhaar OTP & property tax bill for Surya Gujarat portal upload',
-                    committedDate: 'Tomorrow 10:00 AM',
-                  },
-                  {
-                    id: 'sohail-1',
-                    salespersonName: 'Sohail Khan',
-                    role: 'Store Lead',
-                    customerName: 'Diwan Zakirbhai',
-                    inquiryCode: 'F-1015',
-                    statusText: 'Dispatch Ready',
-                    isOverdue: false,
-                    notes: 'All 18 panels (550W DCR) and 10 kW Growatt inverter staged in warehouse. Driver assigned for morning delivery.',
-                    nextAction: 'Dispatch vehicle and send driver phone number to customer',
-                    committedDate: 'Tomorrow 9:00 AM',
-                  },
-                ]}
+                teamStatuses={
+                  liveFollowups.length > 0
+                    ? liveFollowups.slice(0, 4).map((f: any, idx: number) => {
+                        const isOver = f.status !== 'DONE' && f.committedDate && new Date(f.committedDate) < new Date();
+                        return {
+                          id: f.id || String(idx),
+                          salespersonName: f.createdBy?.fullName || 'Team Member',
+                          role: formatStageLabel(f.inquiry?.currentStage || 'ACTIVE'),
+                          customerName: f.inquiry?.customerName || 'Customer',
+                          inquiryCode: f.inquiry?.followupId || '',
+                          statusText: f.status === 'DONE' ? 'Done' : isOver ? 'Overdue' : 'Scheduled',
+                          isOverdue: Boolean(isOver),
+                          notes: f.description || 'Follow-up scheduled',
+                          committedDate: f.committedDate ? new Date(f.committedDate).toLocaleDateString('en-IN') : 'Today',
+                        };
+                      })
+                    : [
+                        {
+                          id: 'empty-followup',
+                          name: 'No Pending Follow-ups',
+                          role: 'Live',
+                          statusText: 'All caught up',
+                          isOverdue: false,
+                        },
+                      ]
+                }
                 onMemberClick={() => router.push('/team')}
               />
             </div>
@@ -557,7 +554,13 @@ export default function DashboardPage() {
     const quoteLeads = myLeads.filter((i: any) =>
       ['QUOTATION_SENT', 'DEAL_CLOSED'].includes(i.currentStage)
     );
-    const salesTab = ['visits', 'quotes', 'all'].includes(mobileTab) ? mobileTab : 'visits';
+    const salesTab = ['visits', 'quotes', 'all'].includes(mobileTab)
+      ? mobileTab
+      : visitLeads.length > 0
+      ? 'visits'
+      : quoteLeads.length > 0
+      ? 'quotes'
+      : 'all';
     const salesTabSource =
       salesTab === 'quotes' ? quoteLeads : salesTab === 'all' ? myLeads : visitLeads;
 
@@ -624,8 +627,7 @@ export default function DashboardPage() {
         : 'bg-sky-50 text-sky-700 border-sky-200',
     }));
 
-    const desktopSalesRows: DataRowItem[] =
-      liveDesktopSalesRows.length > 0 ? liveDesktopSalesRows : defaultDesktopSalesRows;
+    const desktopSalesRows: DataRowItem[] = liveDesktopSalesRows;
 
     return (
       <div>
@@ -697,9 +699,9 @@ export default function DashboardPage() {
             <div className="col-span-8">
               <DataTable
                 filterChips={[
-                  { id: 'all', label: 'All My Inquiries (5)' },
-                  { id: 'visit', label: 'Surveys Due (2)' },
-                  { id: 'quote', label: 'Quotes Needed (1)' },
+                  { id: 'all', label: `All My Leads (${myLeads.length})` },
+                  { id: 'visit', label: `Visits (${visitLeads.length})` },
+                  { id: 'quote', label: `Quotes (${quoteLeads.length})` },
                 ]}
                 activeChip={activeFilter}
                 onChipSelect={setActiveFilter}
@@ -711,15 +713,33 @@ export default function DashboardPage() {
             <div className="col-span-4">
               <SidePanel
                 priorityTask={{
-                  title: 'Site Visit · F-1024',
-                  subtitle: 'Upload roof dimensions and shadow photos for Ramesh Patel',
-                  badgeText: 'TODAY 2 PM',
-                  onClick: () => router.push('/inquiries/F-1024'),
+                  title: salesPriority
+                    ? `${salesPriority.followupId || salesPriority.id} · ${salesPriority.customerName}`
+                    : 'No Active Leads',
+                  subtitle: salesPriority
+                    ? `${salesPriority.requestedKw} kW · ${salesPriority.city || 'Vadodara'} · ${formatStageLabel(salesPriority.currentStage)}`
+                    : 'Add a new solar inquiry to start your pipeline',
+                  badgeText: salesPriority?.isUrgent ? 'URGENT' : 'NEXT UP',
+                  onClick: () =>
+                    router.push(
+                      salesPriority
+                        ? `/inquiries/${salesPriority.followupId || salesPriority.id}`
+                        : '/inquiries/new'
+                    ),
                 }}
-                teamStatuses={[
-                  { id: '1', name: 'Nilesh Desai (F-1022)', role: '6 kW Quote', statusText: 'Decision by tomorrow', isOverdue: false },
-                  { id: '2', name: 'Chetan Shah (F-1019)', role: '3.24 kW Subsidy', statusText: 'Awaiting father call', isOverdue: false },
-                ]}
+                teamStatuses={
+                  liveFollowups.length > 0
+                    ? liveFollowups.slice(0, 3).map((f: any, idx: number) => ({
+                        id: f.id || String(idx),
+                        name: `${f.inquiry?.customerName || 'Customer'} (${f.inquiry?.followupId || ''})`,
+                        role: f.status === 'DONE' ? 'Done' : 'Follow-up',
+                        statusText: f.description || 'Scheduled call/visit',
+                        isOverdue: Boolean(f.status !== 'DONE' && f.committedDate && new Date(f.committedDate) < new Date()),
+                      }))
+                    : [
+                        { id: '1', name: 'No Upcoming Follow-ups', role: 'Live', statusText: 'Tap any lead to log a call or visit', isOverdue: false },
+                      ]
+                }
               />
             </div>
           </div>
@@ -798,24 +818,35 @@ export default function DashboardPage() {
   // 3. MATERIAL MANAGER (Sohail bhai - Matching Screen 3)
   // =========================================================================
   if (user.role === 'STOCK_MANAGER') {
-    const desktopStockRows: DataRowItem[] = [
-      {
-        id: 'SK-1',
-        icon: <Package className="w-4 h-4 text-orange-600" />,
-        title: 'Add & Manage Warehouse Stock',
-        subtitle: 'Add items by Category, Brand, Subcategory, Name & Description',
-        badgeText: 'Open Stock',
-        badgeStyle: 'bg-orange-50 text-orange-700 border-orange-200',
-      },
-      {
-        id: 'SK-2',
-        icon: <Truck className="w-4 h-4 text-emerald-600" />,
-        title: 'Material Planning Queue',
-        subtitle: 'View live BOM allocations & stock consumption',
-        badgeText: 'View Queue',
-        badgeStyle: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      },
-    ];
+    const lowStockItems = liveInventory.filter(
+      (item: any) => Number(item.quantity || 0) <= Number(item.minStockLevel || 5)
+    );
+    const desktopStockRows: DataRowItem[] =
+      liveInventory.length > 0
+        ? liveInventory.slice(0, 12).map((item: any) => {
+            const qty = Number(item.quantity || 0);
+            const isLow = qty <= Number(item.minStockLevel || 5);
+            return {
+              id: item.id,
+              icon: <Package className={`w-4 h-4 ${isLow ? 'text-rose-600' : 'text-orange-600'}`} />,
+              title: item.name,
+              subtitle: `${item.category?.name || 'Item'} · ${item.brand?.name || 'Standard'} · ${qty} ${item.uom || 'Nos'}`,
+              badgeText: isLow ? 'Low Stock' : `${qty} In Stock`,
+              badgeStyle: isLow
+                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            };
+          })
+        : [
+            {
+              id: 'SK-1',
+              icon: <Package className="w-4 h-4 text-orange-600" />,
+              title: 'Add & Manage Warehouse Stock',
+              subtitle: 'Add items by Category, Brand, Subcategory, Name & Description',
+              badgeText: 'Open Stock',
+              badgeStyle: 'bg-orange-50 text-orange-700 border-orange-200',
+            },
+          ];
 
     return (
       <div>
@@ -842,11 +873,11 @@ export default function DashboardPage() {
           <div className="grid grid-cols-12 gap-6 items-start">
             <div className="col-span-8">
               <DataTable
-                filterChips={[{ id: 'all', label: 'All Stock Tools (2)' }]}
+                filterChips={[{ id: 'all', label: `Warehouse Stock (${liveInventory.length})` }]}
                 activeChip="all"
                 onChipSelect={() => {}}
                 items={desktopStockRows}
-                onRowClick={(id) => router.push(id === 'SK-1' ? '/stock' : '/material')}
+                onRowClick={() => router.push('/stock')}
               />
             </div>
             <div className="col-span-4">
@@ -880,10 +911,11 @@ export default function DashboardPage() {
             subtitle="Category, brand & warehouse stock"
           />
           {(() => {
-            const lowStockItems = liveInventory.filter(
-              (item: any) => Number(item.quantity || 0) <= Number(item.minStockLevel || 5)
-            );
-            const stockTab = ['low', 'all'].includes(mobileTab) ? mobileTab : 'low';
+            const stockTab = ['low', 'all'].includes(mobileTab)
+              ? mobileTab
+              : lowStockItems.length > 0
+              ? 'low'
+              : 'all';
             const stockList = (stockTab === 'low' ? lowStockItems : liveInventory).slice(0, 8);
             const firstLow = lowStockItems[0] || liveInventory[0];
             return (
@@ -952,43 +984,38 @@ export default function DashboardPage() {
 
   // =========================================================================
   if (user.role === 'MATERIAL_MANAGER') {
-    const mobileUpNext: UpNextItem[] = [
-      {
-        id: '1',
-        icon: <Package className="w-4 h-4" />,
-        title: 'Material unload · F-1018',
-        subtitle: 'Add date and upload delivery proof · Bhavna Joshi',
-        badgeText: 'Today',
-        badgeType: 'today',
-      },
-      {
-        id: '2',
-        icon: <FileText className="w-4 h-4" />,
-        title: 'Verify serial numbers',
-        subtitle: 'Panel and inverter barcode scan',
-        badgeText: 'Review',
-        badgeType: 'docs',
-      },
-    ];
+    const matToSend = liveMaterialQueue.filter(
+      (p: any) => !p.materialDispatch?.actualUnloadDate && p.currentStage === 'SR_NUMBER_ISSUED'
+    );
+    const matUnload = liveMaterialQueue.filter(
+      (p: any) => p.currentStage === 'MATERIAL_PLANNED' && !p.materialDispatch?.actualUnloadDate
+    );
+    const matProofs = liveMaterialQueue.filter(
+      (p: any) => p.materialDispatch?.actualUnloadDate || ['MATERIAL_UNLOADED', 'INSTALLATION_DONE'].includes(p.currentStage)
+    );
+    const matPriority = matToSend[0] || matUnload[0] || matProofs[0] || liveMaterialQueue[0];
 
-    const desktopMaterialRows: DataRowItem[] = [
-      {
-        id: 'F-1018',
-        icon: <Package className="w-4 h-4 text-emerald-600" />,
-        title: 'F-1018 · Bhavna Joshi',
-        subtitle: 'SR No. Issued · Plan 3.24 kW panels & structure delivery',
-        badgeText: 'Plan Dispatch',
-        badgeStyle: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      },
-      {
-        id: 'F-1015',
-        icon: <Upload className="w-4 h-4 text-sky-600" />,
-        title: 'F-1015 · Diwan Zakirbhai',
-        subtitle: 'Material Delivered · Upload rooftop photo proof to notify Meera',
-        badgeText: 'Proof Pending',
-        badgeStyle: 'bg-sky-50 text-sky-700 border-sky-200',
-      },
-    ];
+    const desktopMatSource =
+      activeFilter === 'plan'
+        ? matToSend
+        : activeFilter === 'proof'
+        ? matProofs
+        : liveMaterialQueue;
+
+    const desktopMaterialRows: DataRowItem[] = desktopMatSource.map((p: any) => ({
+      id: p.followupId || p.id,
+      icon: p.materialDispatch?.actualUnloadDate ? (
+        <Upload className="w-4 h-4 text-sky-600" />
+      ) : (
+        <Package className="w-4 h-4 text-emerald-600" />
+      ),
+      title: `${p.followupId || p.id} · ${p.customerName}`,
+      subtitle: `${p.requestedKw} kW · ${p.city || 'Vadodara'} · ${p.portalApplication?.srNumber || 'SR Issued'}`,
+      badgeText: formatStageLabel(p.currentStage),
+      badgeStyle: p.currentStage === 'SR_NUMBER_ISSUED'
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : 'bg-sky-50 text-sky-700 border-sky-200',
+    }));
 
     return (
       <div>
@@ -1011,7 +1038,7 @@ export default function DashboardPage() {
                 <Package className="w-6 h-6 text-typhoon-gold" />
               </div>
               <div>
-                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">4</span>
+                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">{matToSend.length}</span>
                 <span className="text-xs text-typhoon-muted font-medium mt-1 block">SR No. Received</span>
               </div>
             </div>
@@ -1021,8 +1048,8 @@ export default function DashboardPage() {
                 <Upload className="w-6 h-6 text-amber-600" />
               </div>
               <div>
-                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">1</span>
-                <span className="text-xs text-typhoon-muted font-medium mt-1 block">Unloading Today</span>
+                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">{matUnload.length}</span>
+                <span className="text-xs text-typhoon-muted font-medium mt-1 block">Ready to Unload</span>
               </div>
             </div>
 
@@ -1031,8 +1058,8 @@ export default function DashboardPage() {
                 <FileText className="w-6 h-6 text-sky-600" />
               </div>
               <div>
-                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">3</span>
-                <span className="text-xs text-typhoon-muted font-medium mt-1 block">Proof Verified</span>
+                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">{matProofs.length}</span>
+                <span className="text-xs text-typhoon-muted font-medium mt-1 block">Unloaded / Proofs</span>
               </div>
             </div>
 
@@ -1041,8 +1068,8 @@ export default function DashboardPage() {
                 <CheckCircle2 className="w-6 h-6 text-emerald-600" />
               </div>
               <div>
-                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">₹8.4L</span>
-                <span className="text-xs text-typhoon-muted font-medium mt-1 block">Milestones Triggered</span>
+                <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">{liveMaterialQueue.length}</span>
+                <span className="text-xs text-typhoon-muted font-medium mt-1 block">Total Material Queue</span>
               </div>
             </div>
           </div>
@@ -1051,9 +1078,9 @@ export default function DashboardPage() {
             <div className="col-span-8">
               <DataTable
                 filterChips={[
-                  { id: 'all', label: 'All Dispatches (4)' },
-                  { id: 'plan', label: 'Plan Dispatch (1)' },
-                  { id: 'proof', label: 'Proof Pending (1)' },
+                  { id: 'all', label: `All Dispatches (${liveMaterialQueue.length})` },
+                  { id: 'plan', label: `Plan Dispatch (${matToSend.length})` },
+                  { id: 'proof', label: `Unloaded (${matProofs.length})` },
                 ]}
                 activeChip={activeFilter}
                 onChipSelect={setActiveFilter}
@@ -1065,14 +1092,31 @@ export default function DashboardPage() {
             <div className="col-span-4">
               <SidePanel
                 priorityTask={{
-                  title: 'SR No. Received · F-1024',
-                  subtitle: 'Allocate panels and arrange tempo for Ramesh Patel',
-                  badgeText: 'PLAN DISPATCH',
-                  onClick: () => router.push('/material/projects/F-1024'),
+                  title: matPriority
+                    ? `${matPriority.followupId || matPriority.id} · ${matPriority.customerName}`
+                    : 'Material Queue Up to Date',
+                  subtitle: matPriority
+                    ? `${matPriority.requestedKw} kW · ${matPriority.city || 'Vadodara'} · ${formatStageLabel(matPriority.currentStage)}`
+                    : 'New SR-issued projects appear here automatically',
+                  badgeText: matPriority ? formatStageLabel(matPriority.currentStage) : 'QUEUE',
+                  onClick: () =>
+                    router.push(
+                      matPriority
+                        ? `/material/projects/${matPriority.followupId || matPriority.id}`
+                        : '/material'
+                    ),
                 }}
-                teamStatuses={[
-                  { id: '1', name: 'Diwan Zakirbhai (F-1015)', role: '10 kW', statusText: 'Unloaded, awaiting photo proof', isOverdue: false },
-                ]}
+                teamStatuses={
+                  liveMaterialQueue.length > 0
+                    ? liveMaterialQueue.slice(0, 3).map((p: any) => ({
+                        id: p.followupId || p.id,
+                        name: `${p.customerName} (${p.followupId || p.id})`,
+                        role: `${p.requestedKw} kW`,
+                        statusText: formatStageLabel(p.currentStage),
+                        isOverdue: false,
+                      }))
+                    : [{ id: '1', name: 'No Pending Dispatches', role: 'Live', statusText: 'All material tasks cleared', isOverdue: false }]
+                }
               />
             </div>
           </div>
@@ -1087,19 +1131,15 @@ export default function DashboardPage() {
             subtitle="Stock, dispatch and orders"
           />
           {(() => {
-            const matToSend = liveMaterialQueue.filter(
-              (p: any) => !p.materialDispatch?.actualUnloadDate && p.currentStage === 'SR_NUMBER_ISSUED'
-            );
-            const matUnload = liveMaterialQueue.filter(
-              (p: any) => p.currentStage === 'MATERIAL_PLANNED' && !p.materialDispatch?.actualUnloadDate
-            );
-            const matProofs = liveMaterialQueue.filter(
-              (p: any) => p.materialDispatch?.actualUnloadDate || ['MATERIAL_UNLOADED', 'INSTALLATION_DONE'].includes(p.currentStage)
-            );
-            const matTab = ['pending', 'unload', 'proofs'].includes(mobileTab) ? mobileTab : 'pending';
+            const matTab = ['pending', 'unload', 'proofs'].includes(mobileTab)
+              ? mobileTab
+              : matToSend.length > 0
+              ? 'pending'
+              : matUnload.length > 0
+              ? 'unload'
+              : 'proofs';
             const matSource =
               matTab === 'unload' ? matUnload : matTab === 'proofs' ? matProofs : matToSend;
-            const matPriority = matToSend[0] || matUnload[0] || matProofs[0] || liveMaterialQueue[0];
 
             return (
               <>
@@ -1188,6 +1228,53 @@ export default function DashboardPage() {
   // =========================================================================
   // 4. ACCOUNTANT (Meera - Matching Screen 1)
   // =========================================================================
+  const dealProjects = liveInquiries.filter(
+    (i: any) =>
+      !String(i.followupId || '').startsWith('F-SVC-') &&
+      (Number(i.dealAmount || 0) > 0 || (Array.isArray(i.payments) && i.payments.length > 0))
+  );
+  const getPendingAmt = (p: any) => {
+    const payments = Array.isArray(p.payments) ? p.payments : [];
+    if (payments.length === 0) return Math.max(0, Number(p.dealAmount || 0));
+    return payments
+      .filter((m: any) => m.status !== 'PAID')
+      .reduce((s: number, m: any) => s + Math.max(0, Number(m.amount || 0) - Number(m.paidAmount || 0)), 0);
+  };
+
+  const dueProjects = dealProjects.filter((p: any) => getPendingAmt(p) > 0);
+  const billReadyProjects = dealProjects.filter(
+    (p: any) =>
+      ['SUBSIDY_DISBURSED', 'SUBSIDY_RECEIVED', 'COMPLETED'].includes(p.currentStage) ||
+      ['DISBURSED', 'RECEIVED'].includes(p.portalApplication?.subsidyStatus)
+  );
+  const paidProjects = dealProjects.filter((p: any) => getPendingAmt(p) === 0 && (p.payments || []).length > 0);
+  const accPriority = billReadyProjects[0] || dueProjects[0] || dealProjects[0];
+  const totalPendingRupees = dueProjects.reduce((sum: number, p: any) => sum + getPendingAmt(p), 0);
+
+  const desktopAccSource =
+    activeFilter === 'due'
+      ? dueProjects
+      : activeFilter === 'bill'
+      ? billReadyProjects
+      : activeFilter === 'paid'
+      ? paidProjects
+      : dealProjects;
+
+  const desktopAccRows: DataRowItem[] = desktopAccSource.map((p: any) => {
+    const pending = getPendingAmt(p);
+    return {
+      id: p.followupId || p.id,
+      icon: <IndianRupee className={`w-4 h-4 ${pending > 0 ? 'text-rose-600' : 'text-emerald-600'}`} />,
+      title: `${p.followupId || p.id} · ${p.customerName}`,
+      subtitle: `Deal ₹${Number(p.dealAmount || 0).toLocaleString('en-IN')} · Pending ₹${pending.toLocaleString('en-IN')} · ${p.city || 'Vadodara'}`,
+      badgeText: pending > 0 ? 'Payment Due' : 'Paid',
+      badgeStyle:
+        pending > 0
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    };
+  });
+
   return (
     <div>
       {/* DESKTOP */}
@@ -1209,7 +1296,9 @@ export default function DashboardPage() {
               <IndianRupee className="w-6 h-6 text-amber-600" />
             </div>
             <div>
-              <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">₹8.4L</span>
+              <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">
+                ₹{totalPendingRupees.toLocaleString('en-IN')}
+              </span>
               <span className="text-xs text-typhoon-muted font-medium mt-1 block">Pending Collections</span>
             </div>
           </div>
@@ -1219,8 +1308,8 @@ export default function DashboardPage() {
               <CheckCircle2 className="w-6 h-6 text-emerald-600" />
             </div>
             <div>
-              <span className="text-2xl font-serif font-bold text-emerald-700 block leading-none">82%</span>
-              <span className="text-xs text-typhoon-muted font-medium mt-1 block">Collection Rate</span>
+              <span className="text-2xl font-serif font-bold text-emerald-700 block leading-none">{paidProjects.length}</span>
+              <span className="text-xs text-typhoon-muted font-medium mt-1 block">Fully Paid Projects</span>
             </div>
           </div>
 
@@ -1229,8 +1318,8 @@ export default function DashboardPage() {
               <Clock className="w-6 h-6 text-sky-600" />
             </div>
             <div>
-              <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">3</span>
-              <span className="text-xs text-typhoon-muted font-medium mt-1 block">Net Meter handovers</span>
+              <span className="text-2xl font-serif font-bold text-typhoon-navy block leading-none">{billReadyProjects.length}</span>
+              <span className="text-xs text-typhoon-muted font-medium mt-1 block">Ready for Bill</span>
             </div>
           </div>
 
@@ -1239,8 +1328,8 @@ export default function DashboardPage() {
               <AlertTriangle className="w-6 h-6 text-rose-600" />
             </div>
             <div>
-              <span className="text-2xl font-serif font-bold text-rose-700 block leading-none">1</span>
-              <span className="text-xs text-rose-600 font-medium mt-1 block">Overdue Payment</span>
+              <span className="text-2xl font-serif font-bold text-rose-700 block leading-none">{dueProjects.length}</span>
+              <span className="text-xs text-rose-600 font-medium mt-1 block">Payment Due</span>
             </div>
           </div>
         </div>
@@ -1249,45 +1338,46 @@ export default function DashboardPage() {
           <div className="col-span-8">
             <DataTable
               filterChips={[
-                { id: 'all', label: 'All Milestones (8)' },
-                { id: '80', label: '80% Unload (5)' },
-                { id: '20', label: '20% Net Meter (3)' },
+                { id: 'all', label: `All Deals (${dealProjects.length})` },
+                { id: 'due', label: `Payment Due (${dueProjects.length})` },
+                { id: 'bill', label: `Ready for Bill (${billReadyProjects.length})` },
+                { id: 'paid', label: `Paid (${paidProjects.length})` },
               ]}
               activeChip={activeFilter}
               onChipSelect={setActiveFilter}
-              items={[
-                {
-                  id: 'F-1024',
-                  icon: <IndianRupee className="w-4 h-4 text-rose-600" />,
-                  title: 'F-1024 · Ramesh Patel',
-                  subtitle: '80% Material Unload Due: ₹1,49,171 · Unloaded 2 days ago',
-                  badgeText: 'Payment Due',
-                  badgeStyle: 'bg-rose-50 text-rose-700 border-rose-200',
-                },
-                {
-                  id: 'F-1018',
-                  icon: <IndianRupee className="w-4 h-4 text-emerald-600" />,
-                  title: 'F-1018 · Bhavna Joshi',
-                  subtitle: '80% Material Milestone: ₹1,08,464 · Paid via NEFT',
-                  badgeText: 'Collected',
-                  badgeStyle: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                },
-              ]}
-              onRowClick={(id) => router.push(`/inquiries/${id}`)}
+              items={desktopAccRows}
+              onRowClick={(id) => router.push(`/payments/${id}`)}
             />
           </div>
 
           <div className="col-span-4">
             <SidePanel
               priorityTask={{
-                title: 'Collect 80% · F-1024',
-                subtitle: 'Send WhatsApp payment link to Ramesh Patel (₹1,49,171)',
-                badgeText: 'ACTION NEEDED',
-                onClick: () => router.push('/inquiries/F-1024'),
+                title: accPriority
+                  ? `${accPriority.followupId || accPriority.id} · ${accPriority.customerName}`
+                  : 'All Payments Up to Date',
+                subtitle: accPriority
+                  ? `Pending ₹${getPendingAmt(accPriority).toLocaleString('en-IN')} · ${accPriority.city || 'Vadodara'}`
+                  : 'No pending ledgers or bills',
+                badgeText: billReadyProjects.length > 0 ? 'BILL READY' : 'DUE',
+                onClick: () =>
+                  router.push(
+                    accPriority
+                      ? `/payments/${accPriority.followupId || accPriority.id}`
+                      : '/payments'
+                  ),
               }}
-              teamStatuses={[
-                { id: '1', name: 'Ramesh Patel (F-1024)', role: '₹1.49L Due', statusText: 'Unloaded yesterday', isOverdue: true },
-              ]}
+              teamStatuses={
+                dueProjects.length > 0
+                  ? dueProjects.slice(0, 3).map((p: any) => ({
+                      id: p.followupId || p.id,
+                      name: `${p.customerName} (${p.followupId || p.id})`,
+                      role: `₹${getPendingAmt(p).toLocaleString('en-IN')}`,
+                      statusText: 'Pending collection',
+                      isOverdue: true,
+                    }))
+                  : [{ id: '1', name: 'No Pending Dues', role: 'Live', statusText: 'All ledgers up to date', isOverdue: false }]
+              }
             />
           </div>
         </div>
@@ -1302,24 +1392,13 @@ export default function DashboardPage() {
           subtitle="Invoices, payments and ledgers"
         />
         {(() => {
-          const dealProjects = liveInquiries.filter(
-            (i: any) =>
-              !String(i.followupId || '').startsWith('F-SVC-') &&
-              (Number(i.dealAmount || 0) > 0 || (Array.isArray(i.payments) && i.payments.length > 0))
-          );
-          const getPendingAmt = (p: any) =>
-            (p.payments || [])
-              .filter((m: any) => m.status !== 'PAID')
-              .reduce((s: number, m: any) => s + Math.max(0, Number(m.amount || 0) - Number(m.paidAmount || 0)), 0);
-
-          const dueProjects = dealProjects.filter((p: any) => getPendingAmt(p) > 0);
-          const billReadyProjects = dealProjects.filter((p: any) =>
-            ['SUBSIDY_DISBURSED', 'SUBSIDY_RECEIVED', 'COMPLETED'].includes(p.currentStage) ||
-            ['DISBURSED', 'RECEIVED'].includes(p.portalApplication?.subsidyStatus)
-          );
-          const paidProjects = dealProjects.filter((p: any) => getPendingAmt(p) === 0 && (p.payments || []).length > 0);
-
-          const accTab = ['due', 'bill', 'paid'].includes(mobileTab) ? mobileTab : 'due';
+          const accTab = ['due', 'bill', 'paid'].includes(mobileTab)
+            ? mobileTab
+            : dueProjects.length > 0
+            ? 'due'
+            : billReadyProjects.length > 0
+            ? 'bill'
+            : 'paid';
           const accSource =
             accTab === 'bill' ? billReadyProjects : accTab === 'paid' ? paidProjects : dueProjects;
           const accPriority = billReadyProjects[0] || dueProjects[0] || dealProjects[0];
@@ -1408,7 +1487,7 @@ function OtherRoleDashboards({ user }: { user: any }) {
   const [serviceTickets, setServiceTickets] = useState<any[]>([]);
   const [portalApps, setPortalApps] = useState<any[]>([]);
   const [jobsLoading, setJobsLoading] = useState(false);
-  const [otherTab, setOtherTab] = useState<string>('tab1');
+  const [otherTab, setOtherTab] = useState<string>('auto');
 
   useEffect(() => {
     if (
@@ -1476,7 +1555,13 @@ function OtherRoleDashboards({ user }: { user: any }) {
     const pendingJobs = allocatedJobs.filter((j) => !opts.isDone(j) && !opts.isArrived(j));
     const arrivedJobs = allocatedJobs.filter((j) => !opts.isDone(j) && opts.isArrived(j));
     const doneJobs = allocatedJobs.filter((j) => opts.isDone(j));
-    const activeTab = ['tab1', 'tab2', 'tab3'].includes(otherTab) ? otherTab : 'tab1';
+    const activeTab = ['tab1', 'tab2', 'tab3'].includes(otherTab)
+      ? otherTab
+      : pendingJobs.length > 0
+      ? 'tab1'
+      : arrivedJobs.length > 0
+      ? 'tab2'
+      : 'tab3';
     const source =
       activeTab === 'tab2' ? arrivedJobs : activeTab === 'tab3' ? doneJobs : pendingJobs;
     const priorityJob = pendingJobs[0] || arrivedJobs[0] || allocatedJobs[0];
@@ -1581,7 +1666,13 @@ function OtherRoleDashboards({ user }: { user: any }) {
         Boolean(p.meterInstalledAt) ||
         ['APPLIED', 'DISBURSED', 'RECEIVED'].includes(p.subsidyStatus)
     );
-    const portalTab = ['tab1', 'tab2', 'tab3'].includes(otherTab) ? otherTab : 'tab1';
+    const portalTab = ['tab1', 'tab2', 'tab3'].includes(otherTab)
+      ? otherTab
+      : applySrList.length > 0
+      ? 'tab1'
+      : meterList.length > 0
+      ? 'tab2'
+      : 'tab3';
     const portalSource =
       portalTab === 'tab2' ? meterList : portalTab === 'tab3' ? subsidyList : applySrList;
     const topPortal = applySrList[0] || meterList[0] || portalApps[0];
@@ -1671,17 +1762,39 @@ function OtherRoleDashboards({ user }: { user: any }) {
             Open Portal Projects
           </MainButton>
         </div>
-        <div className="hidden lg:flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Portal Overview</h1>
-            <p className="text-xs text-typhoon-muted">Manage DISCOM SR numbers, meter files, and PM Surya Ghar subsidies.</p>
+        <div className="hidden lg:block space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-serif font-bold text-typhoon-navy">Portal Overview</h1>
+              <p className="text-xs text-typhoon-muted">Manage DISCOM SR numbers, meter files, and PM Surya Ghar subsidies.</p>
+            </div>
+            <button
+              onClick={() => router.push('/portal')}
+              className="px-4 py-2.5 rounded-xl bg-typhoon-navy text-white text-xs font-bold cursor-pointer"
+            >
+              Open Portal Queue ({portalApps.length})
+            </button>
           </div>
-          <button
-            onClick={() => router.push('/portal')}
-            className="px-4 py-2.5 rounded-xl bg-typhoon-navy text-white text-xs font-bold"
-          >
-            Open Portal Queue
-          </button>
+          <DataTable
+            filterChips={[{ id: 'all', label: `Portal Applications (${portalApps.length})` }]}
+            activeChip="all"
+            onChipSelect={() => {}}
+            items={portalApps.map((p: any) => ({
+              id: p.followupId || p.id,
+              icon: <Sun className="w-4 h-4 text-teal-600" />,
+              title: `${p.followupId || p.id} · ${p.customerName || 'Customer'}`,
+              subtitle: `${p.requestedKw || 3} kW · ${p.srNumber ? `SR ${p.srNumber}` : p.discomName || 'SR Pending'}`,
+              badgeText: p.subsidyStatus && p.subsidyStatus !== 'NOT_ELIGIBLE'
+                ? formatStageLabel(p.subsidyStatus)
+                : p.srNumber
+                ? 'SR Ready'
+                : 'Apply SR',
+              badgeStyle: p.srNumber
+                ? 'bg-teal-50 text-teal-700 border-teal-200'
+                : 'bg-amber-50 text-amber-800 border-amber-200',
+            }))}
+            onRowClick={(id) => router.push(`/portal/projects/${id}`)}
+          />
         </div>
       </div>
     );
@@ -1924,7 +2037,13 @@ function OtherRoleDashboards({ user }: { user: any }) {
     );
     const resolvedTickets = serviceTickets.filter((t) => t.status === 'RESOLVED');
 
-    const svcTab = ['tab1', 'tab2', 'tab3'].includes(otherTab) ? otherTab : 'tab1';
+    const svcTab = ['tab1', 'tab2', 'tab3'].includes(otherTab)
+      ? otherTab
+      : onlyOpenTickets.length > 0
+      ? 'tab1'
+      : scheduledTickets.length > 0
+      ? 'tab2'
+      : 'tab3';
     const svcSource =
       svcTab === 'tab2'
         ? scheduledTickets

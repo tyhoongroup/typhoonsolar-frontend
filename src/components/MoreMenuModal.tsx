@@ -181,7 +181,7 @@ export function MoreMenuModal({
             label: '+ Add New Inquiry',
             path: '/inquiries/new',
           },
-          metrics: { val1: '8', label1: 'My leads', val2: '3', label2: 'Follow-ups' },
+          metrics: { val1: 'Live', label1: 'My leads', val2: 'Active', label2: 'Follow-ups' },
           items: [
             { num: '01', title: 'My Leads', desc: 'View your customer leads & site visits', path: '/inquiries' },
             { num: '02', title: 'Add New Inquiry', desc: 'Enter new customer details & kW size', path: '/inquiries/new' },
@@ -199,7 +199,7 @@ export function MoreMenuModal({
             label: '+ Open Portal Projects',
             path: '/portal',
           },
-          metrics: { val1: '12', label1: 'Portal jobs', val2: '4', label2: 'Pending' },
+          metrics: { val1: 'Live', label1: 'Portal jobs', val2: 'Active', label2: 'Pending' },
           items: [
             { num: '01', title: 'Portal Projects', desc: 'KYC upload, application & portal steps', path: '/portal?tab=docs' },
             { num: '02', title: 'Enter SR Number', desc: 'Save DISCOM SR number & receipt', path: '/portal?tab=sr' },
@@ -217,7 +217,7 @@ export function MoreMenuModal({
             label: '+ Open Material Dispatch',
             path: '/material',
           },
-          metrics: { val1: '6', label1: 'To dispatch', val2: '98%', label2: 'Ready' },
+          metrics: { val1: 'Live', label1: 'To dispatch', val2: 'BOM', label2: 'Ready' },
           items: [
             { num: '01', title: 'Material & Dispatch', desc: 'Prepare BOM, delivery call & unload', path: '/material' },
             { num: '02', title: 'Pending Material List', desc: 'Projects waiting for material planning', path: '/material?tab=pending' },
@@ -234,7 +234,7 @@ export function MoreMenuModal({
             label: '+ My Fabrication Jobs',
             path: '/fabrication',
           },
-          metrics: { val1: '3', label1: 'Assigned jobs', val2: '1', label2: 'Pending' },
+          metrics: { val1: 'Live', label1: 'Assigned', val2: 'Site', label2: 'Queue' },
           items: [
             { num: '01', title: 'My Fabrication Jobs', desc: 'Mark arrived, upload structure photos & done', path: '/fabrication' },
             { num: '02', title: 'All Projects', desc: 'Check customer address & project details', path: '/projects' },
@@ -249,7 +249,7 @@ export function MoreMenuModal({
             label: '+ My Wiring Jobs',
             path: '/wiring',
           },
-          metrics: { val1: '3', label1: 'Assigned jobs', val2: '1', label2: 'Pending' },
+          metrics: { val1: 'Live', label1: 'Assigned', val2: 'Site', label2: 'Queue' },
           items: [
             { num: '01', title: 'My Wiring Jobs', desc: 'Mark arrived, add serials & upload photos', path: '/wiring' },
             { num: '02', title: 'All Projects', desc: 'Check customer address & project details', path: '/projects' },
@@ -264,7 +264,7 @@ export function MoreMenuModal({
             label: '+ My Installation Jobs',
             path: '/installation',
           },
-          metrics: { val1: '3', label1: 'Site jobs', val2: '1', label2: 'Pending' },
+          metrics: { val1: 'Live', label1: 'Site jobs', val2: 'Active', label2: 'Queue' },
           items: [
             { num: '01', title: 'My Installation Jobs', desc: 'View assigned sites & mark work done', path: '/installation' },
             { num: '02', title: 'Completed Jobs', desc: 'View finished installations & serials', path: '/installation?tab=done' },
@@ -280,7 +280,7 @@ export function MoreMenuModal({
             label: '+ Record Payment',
             path: '/payments',
           },
-          metrics: { val1: '₹4.2L', label1: 'Collected', val2: '5', label2: 'Due' },
+          metrics: { val1: 'Live', label1: 'Ledgers', val2: 'Due', label2: 'Bills' },
           items: [
             { num: '01', title: 'All Payment Ledgers', desc: 'See paid & pending money for every project', path: '/payments' },
             { num: '02', title: 'Pending Payments', desc: 'Collect cash, UPI, cheque or NEFT', path: '/payments?tab=due' },
@@ -297,7 +297,7 @@ export function MoreMenuModal({
             label: '+ Open Service Tickets',
             path: '/service',
           },
-          metrics: { val1: '4', label1: 'Open tickets', val2: '1', label2: 'Urgent' },
+          metrics: { val1: 'Live', label1: 'Tickets', val2: 'Active', label2: 'Queue' },
           items: [
             { num: '01', title: 'My Service Tickets', desc: 'View assigned complaints & resolve them', path: '/service' },
             { num: '02', title: 'Resolved Tickets', desc: 'View completed service & repair work', path: '/service?tab=resolved' },
@@ -321,8 +321,6 @@ export function MoreMenuModal({
           ],
         };
 
-      case 'OPS_MANAGER':
-      case 'ADMIN':
       case 'ADMIN':
         return {
           roleTag: 'ADMIN PORTAL',
@@ -343,14 +341,15 @@ export function MoreMenuModal({
           ],
         };
 
+      case 'OPS_MANAGER':
       default:
         return {
-          roleTag: role === 'ADMIN' ? 'ADMIN' : 'OPS MANAGER',
+          roleTag: 'OPS MANAGER',
           primaryCta: {
             label: '+ Add New Inquiry',
             path: '/inquiries/new',
           },
-          metrics: { val1: '14', label1: 'Active', val2: 'Live', label2: 'Follow-ups' },
+          metrics: { val1: 'Live', label1: 'Active', val2: 'SLA', label2: 'Follow-ups' },
           items: [
             { num: '01', title: 'All Leads & Inquiries', desc: 'Assign salesperson & track lead status', path: '/inquiries' },
             { num: '02', title: 'All Follow-ups', desc: 'See team calls, visits & due dates', path: '/followups' },

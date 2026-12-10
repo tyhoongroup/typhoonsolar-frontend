@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { Search, Bell } from 'lucide-react';
-import { BackendStatusBadge } from '../BackendStatusBadge';
 import { ProfileModal } from '../ProfileModal';
 import { getRoleTheme } from '@/lib/role-theme';
 
@@ -52,8 +51,6 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         {/* Right Notifications and User Info */}
         <div className="flex items-center gap-4">
-          <BackendStatusBadge />
-
           <button
             onClick={onBellClick}
             style={{
