@@ -279,7 +279,7 @@ export default function LoginPage() {
                           <option value="">Select your name...</option>
                           {profiles.map((p) => (
                             <option key={p.employeeCode} value={p.employeeCode}>
-                              {p.fullName} · {p.employeeCode}
+                              {p.fullName} · {getRoleTheme(p.role).roleName} ({p.employeeCode})
                             </option>
                           ))}
                         </select>
@@ -450,7 +450,7 @@ export default function LoginPage() {
                         <option value="">Select your name...</option>
                         {profiles.map((p) => (
                           <option key={p.employeeCode} value={p.employeeCode}>
-                            {p.fullName} · {p.employeeCode}
+                            {p.fullName} · {getRoleTheme(p.role).roleName} ({p.employeeCode})
                           </option>
                         ))}
                       </select>
