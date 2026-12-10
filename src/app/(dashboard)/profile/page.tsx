@@ -13,6 +13,8 @@ import {
   Lock,
   Palette,
   Sparkles,
+  Download,
+  Smartphone,
 } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { useCurrentUser } from '@/lib/use-current-user';
@@ -27,6 +29,17 @@ export default function ProfilePage() {
   const [phone, setPhone] = useState(user?.phone || '');
   const [email, setEmail] = useState((user as any)?.email || '');
   const [isSaving, setIsSaving] = useState(false);
+  const [isAppInstalled, setIsAppInstalled] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const standalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator as any).standalone === true ||
+        document.referrer.includes('android-app://');
+      setIsAppInstalled(standalone);
+    }
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -106,7 +119,10 @@ export default function ProfilePage() {
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-base font-bold text-typhoon-navy truncate">{user?.fullName || 'User'}</h2>
-              <p className="text-xs text-typhoon-muted truncate">{theme.roleName}</p>
+              <p className="text-xs text-typhoon-muted truncate">
+                {theme.roleName}
+                {(user as any)?.employeeCode ? ` · ${(user as any).employeeCode}` : ''}
+              </p>
             </div>
           </div>
 
@@ -172,6 +188,49 @@ export default function ProfilePage() {
               </button>
             </div>
           </form>
+        </div>
+
+        {/* Install App (PWA) Card */}
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              style={{
+                backgroundColor: `color-mix(in srgb, ${theme.hex.accentBg} 14%, #ffffff)`,
+                color: theme.hex.cardDarkBg,
+              }}
+              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+            >
+              <Smartphone className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-typhoon-navy truncate">Install App</h3>
+              <p className="text-[11px] text-typhoon-muted truncate">
+                {isAppInstalled
+                  ? 'Typhoon Solar is installed on this device'
+                  : 'Add to home screen for faster access'}
+              </p>
+            </div>
+          </div>
+
+          {isAppInstalled ? (
+            <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Installed
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('open-pwa-install'))}
+              style={{
+                backgroundColor: theme.hex.accentBg,
+                color: theme.hex.accentTextColor,
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold shadow-soft hover:opacity-95 active:scale-[0.98] transition shrink-0 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Install App</span>
+            </button>
+          )}
         </div>
 
         {/* Account Sign Out Action */}
