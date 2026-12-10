@@ -167,31 +167,6 @@ export default function InstallationQueuePage() {
           roleTitle="Control tower"
           subtitle="Rooftop Installation & Electrical Execution Queue"
         />
-        <SummaryTiles
-          role={user?.role || 'OPS_MANAGER'}
-          tiles={[
-            {
-              icon: <Wrench className="w-4 h-4 text-amber-600" />,
-              value: '1',
-              label: 'Ready to fit',
-            },
-            {
-              icon: <Clock className="w-4 h-4 text-sky-600" />,
-              value: '0',
-              label: 'In progress',
-            },
-            {
-              icon: <CheckCircle2 className="w-4 h-4 text-emerald-600" />,
-              value: '1',
-              label: 'Completed sites',
-            },
-            {
-              icon: <Layers className="w-4 h-4 text-typhoon-gold" />,
-              value: '2',
-              label: 'Total active sites',
-            },
-          ]}
-        />
       </div>
 
       <div className="max-w-6xl mx-auto px-4 lg:px-0 pt-4 lg:pt-0 space-y-4">

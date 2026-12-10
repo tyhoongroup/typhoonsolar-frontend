@@ -639,36 +639,6 @@ export default function ProjectDetailPage() {
               </span>
             </div>
           </div>
-
-          {/* 3 Metric Tiles: Follow-ups done | Pending | Days in stage */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="bg-[#FAF7F2] rounded-2xl p-3 text-center border border-amber-100">
-              <span className="text-2xl font-serif font-bold text-[#0B1E36] block leading-none">
-                {selectedStage.followupsCount}
-              </span>
-              <span className="text-[10px] text-gray-500 font-medium mt-1 block">
-                Follow-ups done
-              </span>
-            </div>
-
-            <div className="bg-[#FAF7F2] rounded-2xl p-3 text-center border border-amber-100">
-              <span className="text-2xl font-serif font-bold text-[#0B1E36] block leading-none">
-                {selectedStage.status === 'in_progress' ? 1 : selectedStage.status === 'done' ? 0 : 1}
-              </span>
-              <span className="text-[10px] text-gray-500 font-medium mt-1 block">
-                Pending
-              </span>
-            </div>
-
-            <div className="bg-[#FAF7F2] rounded-2xl p-3 text-center border border-amber-100">
-              <span className="text-2xl font-serif font-bold text-[#0B1E36] block leading-none">
-                {computeDaysInStage()}
-              </span>
-              <span className="text-[10px] text-gray-500 font-medium mt-1 block">
-                Days in stage
-              </span>
-            </div>
-          </div>
         </div>
 
         {/* Card 3: What was done */}

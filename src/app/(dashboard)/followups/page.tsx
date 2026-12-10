@@ -138,24 +138,7 @@ export default function FollowupsControlTowerPage() {
           subtitle="Universal Follow-up & Stage SLA Tracker"
         />
 
-        {/* 2. Floating Summary Tiles */}
-        <SummaryTiles
-          role={user?.role || 'OPS_MANAGER'}
-          tiles={[
-            {
-              icon: <Clock className="w-4 h-4 text-typhoon-gold" />,
-              value: String(totalCount),
-              label: 'Total Follow-ups',
-            },
-            {
-              icon: <AlertCircle className="w-4 h-4 text-rose-600" />,
-              value: String(overdueCount),
-              label: 'Overdue / Due',
-            },
-          ]}
-        />
-
-        {/* 3. Priority Lead SLA Alert */}
+        {/* 2. Priority Lead SLA Alert */}
         <PriorityCard
           role={user?.role || 'OPS_MANAGER'}
           icon={<Clock className="w-5 h-5 text-rose-600" />}

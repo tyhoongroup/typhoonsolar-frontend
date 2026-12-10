@@ -97,14 +97,6 @@ export default function TeamTrackerPage() {
           roleTitle="Team Tracker"
           subtitle="Team SLA & Project Tracker"
         />
-        <SummaryTiles
-          role={user?.role || 'OPS_MANAGER'}
-          tiles={[
-            { icon: <AlertTriangle className="w-4 h-4" />, label: 'Overdue SLA', value: String(counts.overdueCount) },
-            { icon: <Clock className="w-4 h-4" />, label: 'Due Today', value: String(counts.dueTodayCount) },
-            { icon: <CheckCircle2 className="w-4 h-4" />, label: 'On Track', value: String(counts.onTrackCount) },
-          ]}
-        />
       </div>
 
       {/* Desktop Header */}

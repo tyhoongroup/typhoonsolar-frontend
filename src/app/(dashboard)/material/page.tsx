@@ -140,26 +140,6 @@ export default function MaterialQueuePage() {
           roleTitle="Warehouse & BOM"
           subtitle="Logistics & Terrace Unloading"
         />
-        <SummaryTiles
-          role={user?.role || 'MATERIAL_MANAGER'}
-          tiles={[
-            {
-              icon: <Clock className="w-4 h-4 text-amber-600" />,
-              value: String(pendingCount),
-              label: 'Planning pending',
-            },
-            {
-              icon: <Truck className="w-4 h-4 text-sky-600" />,
-              value: String(scheduledCount),
-              label: 'Delivery scheduled',
-            },
-            {
-              icon: <CheckCircle2 className="w-4 h-4 text-emerald-600" />,
-              value: String(unloadedCount),
-              label: 'Verify proofs',
-            },
-          ]}
-        />
       </div>
 
       <div className="max-w-6xl mx-auto px-4 lg:px-0 pt-4 lg:pt-0 space-y-4">

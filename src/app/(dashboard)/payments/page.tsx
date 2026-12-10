@@ -143,26 +143,6 @@ export default function PaymentsLedgerPage() {
           roleTitle="Accounts & Finance"
           subtitle="Customer Milestone Ledgers & Collections"
         />
-        <SummaryTiles
-          role={user?.role || 'ACCOUNTANT'}
-          tiles={[
-            {
-              icon: <AlertCircle className="w-4 h-4 text-rose-600" />,
-              value: String(dueCount),
-              label: '1st payment due',
-            },
-            {
-              icon: <CheckCircle2 className="w-4 h-4 text-emerald-600" />,
-              value: String(paidCount),
-              label: 'Collections done',
-            },
-            {
-              icon: <IndianRupee className="w-4 h-4 text-typhoon-gold" />,
-              value: String(projects.length),
-              label: 'Active ledgers',
-            },
-          ]}
-        />
       </div>
 
       <div className="max-w-6xl mx-auto px-4 lg:px-0 pt-4 lg:pt-0 space-y-4">

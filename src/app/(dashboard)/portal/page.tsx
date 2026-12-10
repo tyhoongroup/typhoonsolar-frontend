@@ -147,31 +147,6 @@ export default function PortalQueuePage() {
           roleTitle="Control tower"
           subtitle="Surya Gujarat & National DISCOM Portal Liaison"
         />
-        <SummaryTiles
-          role={user?.role || 'PORTAL_USER'}
-          tiles={[
-            {
-              icon: <FileText className="w-4 h-4 text-typhoon-gold" />,
-              value: String(docsReadyCount),
-              label: 'Docs ready for portal',
-            },
-            {
-              icon: <Clock className="w-4 h-4 text-amber-600" />,
-              value: String(srPendingCount),
-              label: 'SR pending approval',
-            },
-            {
-              icon: <Wrench className="w-4 h-4 text-sky-600" />,
-              value: String(meterFilesCount),
-              label: 'Meter file required',
-            },
-            {
-              icon: <CheckCircle2 className="w-4 h-4 text-emerald-600" />,
-              value: String(subsidyClaimsCount),
-              label: 'Subsidy claim queue',
-            },
-          ]}
-        />
       </div>
 
       <div className="max-w-6xl mx-auto px-4 lg:px-0 pt-4 lg:pt-0 space-y-4">

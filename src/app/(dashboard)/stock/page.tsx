@@ -238,31 +238,6 @@ export default function StockInventoryPage() {
           roleTitle={theme.roleName}
           subtitle={theme.subtitle}
         />
-        <SummaryTiles
-          role={user?.role || 'STOCK_MANAGER'}
-          tiles={[
-            {
-              icon: <Package className="w-4 h-4 text-orange-600" />,
-              value: String(items.length),
-              label: 'Total SKUs',
-            },
-            {
-              icon: <Layers className="w-4 h-4 text-emerald-600" />,
-              value: String(categories.length),
-              label: 'Categories',
-            },
-            {
-              icon: <CheckCircle2 className="w-4 h-4 text-sky-600" />,
-              value: String(totalUnits),
-              label: 'Total Stock Units',
-            },
-            {
-              icon: <AlertTriangle className="w-4 h-4 text-rose-600" />,
-              value: String(lowStockCount),
-              label: 'Low Stock Alerts',
-            },
-          ]}
-        />
       </div>
 
       <div className="max-w-6xl mx-auto px-4 lg:px-0 pt-4 lg:pt-0 space-y-4">

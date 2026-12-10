@@ -69,14 +69,6 @@ export default function WiringQueuePage() {
           roleTitle="Wiring Team"
           subtitle="Panels, Inverter & Earthing"
         />
-        <SummaryTiles
-          role={user?.role || 'WIRING_TEAM'}
-          tiles={[
-            { icon: <Clock className="w-4 h-4" />, label: 'Pending', value: String(pendingCount) },
-            { icon: <MapPin className="w-4 h-4" />, label: 'Arrived', value: String(arrivedCount) },
-            { icon: <CheckCircle2 className="w-4 h-4" />, label: 'Done', value: String(doneCount) },
-          ]}
-        />
       </div>
 
       <div className="hidden lg:flex items-center justify-between mb-6">

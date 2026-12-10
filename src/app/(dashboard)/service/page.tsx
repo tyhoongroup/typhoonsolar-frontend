@@ -171,24 +171,7 @@ export default function ServiceMaintenancePage() {
           subtitle="Customer Complaints & Rooftop Support"
         />
 
-        {/* 2. Floating Overlap Summary Tiles */}
-        <SummaryTiles
-          role={user?.role || 'SERVICE_TECH'}
-          tiles={[
-            {
-              icon: <Wrench className="w-4 h-4 text-emerald-600" />,
-              value: String(openTicketsCount),
-              label: 'Open Queries',
-            },
-            {
-              icon: <CheckCircle2 className="w-4 h-4 text-typhoon-gold" />,
-              value: String(resolvedCount),
-              label: 'Resolved Today',
-            },
-          ]}
-        />
-
-        {/* 3. Priority Service Card */}
+        {/* 2. Priority Service Card */}
         {(() => {
           const priorityTicket = tickets.find((t) => t.status !== 'RESOLVED' && t.isUrgent) || tickets.find((t) => t.status !== 'RESOLVED');
           if (!priorityTicket) return null;
