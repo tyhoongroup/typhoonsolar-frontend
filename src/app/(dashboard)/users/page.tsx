@@ -14,6 +14,8 @@ import {
   CheckCircle2,
   XCircle,
   KeyRound,
+  Trash2,
+  Power,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Header } from '@/components/Header';
@@ -198,6 +200,60 @@ export default function UsersPage() {
     }
   };
 
+  const handleToggleActive = async (u: UserRecord) => {
+    if (u.id === currentUser?.id) {
+      toast.error('You cannot deactivate your own active Admin account.');
+      return;
+    }
+    const token = localStorage.getItem('accessToken');
+    if (!token) return;
+    const nextActive = !u.isActive;
+    try {
+      const res = await fetch(`/api/v1/team/users/${u.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ isActive: nextActive }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || 'Failed to update status');
+      toast.success(
+        nextActive
+          ? `${u.fullName} activated — can log in again.`
+          : `${u.fullName} deactivated — login blocked.`
+      );
+      fetchUsers();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not update user status.');
+    }
+  };
+
+  const handleDeleteUser = async (u: UserRecord) => {
+    if (u.id === currentUser?.id) {
+      toast.error('You cannot delete your own active Admin account.');
+      return;
+    }
+    if (!window.confirm(`Delete user "${u.fullName}" (${u.employeeCode || u.phone}) permanently?`)) {
+      return;
+    }
+    const token = localStorage.getItem('accessToken');
+    if (!token) return;
+    try {
+      const res = await fetch(`/api/v1/team/users/${u.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || 'Failed to delete user');
+      toast.success(`${u.fullName} deleted.`);
+      fetchUsers();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not delete user.');
+    }
+  };
+
   const isAdmin = currentUser?.role === 'ADMIN';
 
   const filteredUsers = users.filter((u) => {
@@ -368,13 +424,38 @@ export default function UsersPage() {
                         </td>
                         {isAdmin && (
                           <td className="py-3.5 px-4 text-right">
-                            <button
-                              onClick={() => openEditModal(u)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] text-slate-700 hover:text-[#2563EB] text-[11px] font-semibold transition cursor-pointer"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                              <span>Edit</span>
-                            </button>
+                            <div className="inline-flex items-center gap-1.5">
+                              {u.id !== currentUser?.id && (
+                                <button
+                                  onClick={() => handleToggleActive(u)}
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+                                    u.isActive
+                                      ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                      : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                  }`}
+                                  title={u.isActive ? 'Deactivate user (block login)' : 'Activate user'}
+                                >
+                                  <Power className="w-3.5 h-3.5" />
+                                  <span>{u.isActive ? 'Deactivate' : 'Activate'}</span>
+                                </button>
+                              )}
+                              <button
+                                onClick={() => openEditModal(u)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] text-slate-700 hover:text-[#2563EB] text-[11px] font-semibold transition cursor-pointer"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                              {u.id !== currentUser?.id && (
+                                <button
+                                  onClick={() => handleDeleteUser(u)}
+                                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition cursor-pointer"
+                                  title="Delete user permanently"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
                           </td>
                         )}
                       </tr>
@@ -407,13 +488,37 @@ export default function UsersPage() {
                       <h3 className="text-sm font-semibold text-[#0F172A] mt-1.5">{u.fullName}</h3>
                     </div>
                     {isAdmin && (
-                      <button
-                        onClick={() => openEditModal(u)}
-                        className="p-2 rounded-xl border border-[#E2E8F0] text-slate-600 hover:text-[#2563EB] cursor-pointer"
-                        title="Edit user"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {u.id !== currentUser?.id && (
+                          <button
+                            onClick={() => handleToggleActive(u)}
+                            className={`px-2.5 py-1.5 rounded-xl border text-[10px] font-semibold cursor-pointer ${
+                              u.isActive
+                                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            }`}
+                            title={u.isActive ? 'Deactivate' : 'Activate'}
+                          >
+                            {u.isActive ? 'Deactivate' : 'Activate'}
+                          </button>
+                        )}
+                        <button
+                          onClick={() => openEditModal(u)}
+                          className="p-2 rounded-xl border border-[#E2E8F0] text-slate-600 hover:text-[#2563EB] cursor-pointer"
+                          title="Edit user"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        {u.id !== currentUser?.id && (
+                          <button
+                            onClick={() => handleDeleteUser(u)}
+                            className="p-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 cursor-pointer"
+                            title="Delete user"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                   <div className="space-y-1 text-xs text-slate-600">
