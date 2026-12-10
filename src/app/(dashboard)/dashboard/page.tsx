@@ -212,7 +212,7 @@ export default function DashboardPage() {
 
     const todayPriority = urgentInquiries[0] || unassignedSales[0] || salesInquiries[0];
     const firstUnassigned = unassignedSales[0];
-    const targetAssignId = firstUnassigned?.followupId || firstUnassigned?.id || todayPriority?.followupId || todayPriority?.id || 'F-1024';
+    const targetAssignId = firstUnassigned?.followupId || firstUnassigned?.id || todayPriority?.followupId || todayPriority?.id || '';
 
     const opsActiveTab = ['sales', 'service', 'sla'].includes(mobileTab)
       ? mobileTab
@@ -517,7 +517,7 @@ export default function DashboardPage() {
               </button>
             )}
             <button
-              onClick={() => router.push(`/inquiries/${targetAssignId}/assign`)}
+              onClick={() => router.push(targetAssignId ? `/inquiries/${targetAssignId}/assign` : '/inquiries')}
               className={
                 user.role === 'ADMIN'
                   ? 'w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3.5 px-4 rounded-2xl text-xs sm:text-sm shadow-soft transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]'
@@ -525,7 +525,7 @@ export default function DashboardPage() {
               }
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Assign Salesperson</span>
+              <span>{targetAssignId ? 'Assign Salesperson' : 'View Inquiries'}</span>
             </button>
 
             <button
@@ -821,32 +821,20 @@ export default function DashboardPage() {
     const lowStockItems = liveInventory.filter(
       (item: any) => Number(item.quantity || 0) <= Number(item.minStockLevel || 5)
     );
-    const desktopStockRows: DataRowItem[] =
-      liveInventory.length > 0
-        ? liveInventory.slice(0, 12).map((item: any) => {
-            const qty = Number(item.quantity || 0);
-            const isLow = qty <= Number(item.minStockLevel || 5);
-            return {
-              id: item.id,
-              icon: <Package className={`w-4 h-4 ${isLow ? 'text-rose-600' : 'text-orange-600'}`} />,
-              title: item.name,
-              subtitle: `${item.category?.name || 'Item'} · ${item.brand?.name || 'Standard'} · ${qty} ${item.uom || 'Nos'}`,
-              badgeText: isLow ? 'Low Stock' : `${qty} In Stock`,
-              badgeStyle: isLow
-                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                : 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            };
-          })
-        : [
-            {
-              id: 'SK-1',
-              icon: <Package className="w-4 h-4 text-orange-600" />,
-              title: 'Add & Manage Warehouse Stock',
-              subtitle: 'Add items by Category, Brand, Subcategory, Name & Description',
-              badgeText: 'Open Stock',
-              badgeStyle: 'bg-orange-50 text-orange-700 border-orange-200',
-            },
-          ];
+    const desktopStockRows: DataRowItem[] = liveInventory.slice(0, 12).map((item: any) => {
+      const qty = Number(item.quantity || 0);
+      const isLow = qty <= Number(item.minStockLevel || 5);
+      return {
+        id: item.id,
+        icon: <Package className={`w-4 h-4 ${isLow ? 'text-rose-600' : 'text-orange-600'}`} />,
+        title: item.name,
+        subtitle: `${item.category?.name || 'Item'} · ${item.brand?.name || 'Standard'} · ${qty} ${item.uom || 'Nos'}`,
+        badgeText: isLow ? 'Low Stock' : `${qty} In Stock`,
+        badgeStyle: isLow
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      };
+    });
 
     return (
       <div>
