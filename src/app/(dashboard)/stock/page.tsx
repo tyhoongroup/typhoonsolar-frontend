@@ -374,10 +374,9 @@ export default function StockInventoryPage() {
                       </div>
 
                       <div className="text-right shrink-0">
-                        <span className="text-xs font-bold text-typhoon-navy block">
-                          ₹{Number(item.unitPrice || 0).toLocaleString('en-IN')}
+                        <span className="text-[10px] font-semibold text-typhoon-muted uppercase">
+                          Unit: {item.unit}
                         </span>
-                        <span className="text-[10px] text-typhoon-muted">per {item.unit}</span>
                       </div>
                     </div>
                   </div>
@@ -603,8 +602,8 @@ export default function StockInventoryPage() {
                 />
               </div>
 
-              {/* Unit, Unit Price, Stock Qty */}
-              <div className="grid grid-cols-3 gap-2.5">
+              {/* Unit & Stock Qty */}
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-xs font-semibold text-typhoon-navy block mb-1">Unit</label>
                   <select
@@ -618,16 +617,6 @@ export default function StockInventoryPage() {
                     <option value="Kg">Kg</option>
                     <option value="Box">Box</option>
                   </select>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-typhoon-navy block mb-1">Price (₹)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={unitPrice}
-                    onChange={(e) => setUnitPrice(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-xl border border-typhoon-border bg-typhoon-sand/30 text-xs text-typhoon-navy outline-none"
-                  />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-typhoon-navy block mb-1">Stock Qty</label>
