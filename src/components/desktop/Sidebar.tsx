@@ -83,7 +83,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Menu Navigation */}
         <nav className="p-3 space-y-1 flex-1 overflow-y-auto">
           {menuItems.map((item) => {
-            const isActive = item.id === activeItem;
+            const isActive = item.id === activeItem || (item.id === 'dashboard' && activeItem === 'home');
             return (
               <button
                 key={item.id}
