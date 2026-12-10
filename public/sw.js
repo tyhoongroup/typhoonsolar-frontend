@@ -98,7 +98,12 @@ self.addEventListener('push', (event) => {
     data = { title: 'Typhoon Solar', body: event.data ? event.data.text() : 'Operational update received' };
   }
 
-  const title = data.title || data.notification?.title || 'Typhoon Solar Alert';
+  const rawTitle = data.title || data.notification?.title || 'Typhoon Solar Alert';
+  const pushUser = data.userName || data.data?.userName || '';
+  const title =
+    pushUser && !rawTitle.toLowerCase().includes(pushUser.toLowerCase())
+      ? `${rawTitle} · ${pushUser}`
+      : rawTitle;
   const options = {
     body: data.body || data.notification?.body || 'New operational update received',
     icon: '/icons/icon-192x192.png',

@@ -34,16 +34,99 @@ import {
   Receipt,
 } from 'lucide-react';
 
+import { getRoleTheme } from '../../../lib/role-theme';
+
+function formatStageLabel(stage?: string): string {
+  switch (stage) {
+    case 'INQUIRY_RECEIVED':
+      return 'New Lead';
+    case 'SITE_VISIT_PLANNED':
+      return 'Site Visit';
+    case 'QUOTATION_SENT':
+      return 'Quote Sent';
+    case 'DEAL_CLOSED':
+      return 'Deal Closed';
+    case 'GOVT_DOCS_SUBMITTED':
+      return 'Docs Filed';
+    case 'SR_NUMBER_ISSUED':
+      return 'SR Issued';
+    case 'MATERIAL_PLANNED':
+      return 'BOM Ready';
+    case 'MATERIAL_UNLOADED':
+      return 'Unloaded';
+    case 'INSTALLATION_DONE':
+      return 'Installed';
+    case 'METER_FILE_SUBMITTED':
+      return 'Meter Filed';
+    case 'METER_STARTED':
+      return 'Meter Live';
+    case 'SUBSIDY_CLAIMED':
+      return 'Claimed';
+    case 'SUBSIDY_DISBURSED':
+      return 'Disbursed';
+    case 'SUBSIDY_RECEIVED':
+      return 'Received';
+    case 'COMPLETED':
+      return 'Completed';
+    default:
+      return 'Active';
+  }
+}
+
+function MobileTabs({
+  tabs,
+  active,
+  onChange,
+  role,
+}: {
+  tabs: Array<{ id: string; label: string }>;
+  active: string;
+  onChange: (id: string) => void;
+  role: string;
+}) {
+  const theme = getRoleTheme(role);
+  const darkBg = theme.hex.cardDarkBg || theme.hex.navBg || '#0B192C';
+  return (
+    <div className="px-3.5 mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      {tabs.map((t) => {
+        const isActive = active === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => onChange(t.id)}
+            style={
+              isActive
+                ? { backgroundColor: darkBg, color: '#FFFFFF' }
+                : { backgroundColor: '#FFFFFF', color: darkBg }
+            }
+            className={`px-3.5 py-2 rounded-full text-[11px] font-semibold whitespace-nowrap border transition cursor-pointer shrink-0 ${
+              isActive ? 'border-transparent shadow-xs' : 'border-black/10 opacity-80 hover:opacity-100'
+            }`}
+          >
+            {t.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [mobileTab, setMobileTab] = useState<string>('default');
   const [liveInquiries, setLiveInquiries] = useState<any[]>([]);
   const [liveFollowups, setLiveFollowups] = useState<any[]>([]);
+  const [liveServiceTickets, setLiveServiceTickets] = useState<any[]>([]);
+  const [liveMaterialQueue, setLiveMaterialQueue] = useState<any[]>([]);
+  const [liveInventory, setLiveInventory] = useState<any[]>([]);
 
   useEffect(() => {
     const stored = localStorage.getItem('user');
-    if (stored) setUser(JSON.parse(stored));
+    const parsedUser = stored ? JSON.parse(stored) : null;
+    if (parsedUser) setUser(parsedUser);
 
     const token = localStorage.getItem('accessToken');
     if (token) {
@@ -55,9 +138,7 @@ export default function DashboardPage() {
           const list = Array.isArray(data) ? data : (data?.data || []);
           setLiveInquiries(Array.isArray(list) ? list : []);
         })
-        .catch(() => {
-          setLiveInquiries([]);
-        });
+        .catch(() => setLiveInquiries([]));
 
       fetch('/api/v1/followups', {
         headers: { Authorization: `Bearer ${token}` },
@@ -67,9 +148,43 @@ export default function DashboardPage() {
           const list = Array.isArray(data) ? data : (data?.data || []);
           setLiveFollowups(Array.isArray(list) ? list : []);
         })
-        .catch(() => {
-          setLiveFollowups([]);
-        });
+        .catch(() => setLiveFollowups([]));
+
+      if (parsedUser?.role === 'OPS_MANAGER' || parsedUser?.role === 'ADMIN') {
+        fetch('/api/v1/service/tickets', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then((res) => (res.ok ? res.json() : []))
+          .then((data) => {
+            const list = Array.isArray(data) ? data : (data?.data || []);
+            setLiveServiceTickets(Array.isArray(list) ? list : []);
+          })
+          .catch(() => setLiveServiceTickets([]));
+      }
+
+      if (parsedUser?.role === 'MATERIAL_MANAGER') {
+        fetch('/api/v1/material/queue', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then((res) => (res.ok ? res.json() : []))
+          .then((data) => {
+            const list = Array.isArray(data) ? data : (data?.data || []);
+            setLiveMaterialQueue(Array.isArray(list) ? list : []);
+          })
+          .catch(() => setLiveMaterialQueue([]));
+      }
+
+      if (parsedUser?.role === 'STOCK_MANAGER') {
+        fetch('/api/v1/inventory', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then((res) => (res.ok ? res.json() : []))
+          .then((data) => {
+            const list = Array.isArray(data) ? data : (data?.data || []);
+            setLiveInventory(Array.isArray(list) ? list : []);
+          })
+          .catch(() => setLiveInventory([]));
+      }
     }
   }, []);
 
@@ -79,23 +194,29 @@ export default function DashboardPage() {
   // 1. OPERATIONS MANAGER / ADMIN
   // =========================================================================
   if (user.role === 'OPS_MANAGER' || user.role === 'ADMIN') {
-    const unassignedInquiries = liveInquiries.filter(
+    const salesInquiries = liveInquiries.filter(
+      (i: any) => !String(i.followupId || '').startsWith('F-SVC-')
+    );
+    const unassignedSales = salesInquiries.filter(
       (i: any) => !i.assignedSalespersonId && !i.assignedSalesperson
     );
-    const activeInquiries = liveInquiries.filter(
-      (i: any) => i.currentStage !== 'DEAL_CLOSED'
+    const unassignedService = liveServiceTickets.filter(
+      (t: any) => !t.assignedTechnicianId && t.status !== 'RESOLVED'
     );
-    const pendingQuotesCount = liveInquiries.filter(
-      (i: any) => i.currentStage === 'QUOTATION_SENT' || i.currentStage === 'SITE_VISIT_PLANNED'
-    ).length;
-    const urgentInquiries = liveInquiries.filter((i: any) => i.isUrgent);
+    const urgentInquiries = salesInquiries.filter((i: any) => i.isUrgent);
+    const overdueFollowups = liveFollowups.filter((f: any) => {
+      if (f.status === 'DONE') return false;
+      if (!f.committedDate) return false;
+      return new Date(f.committedDate) < new Date();
+    });
 
-    // Today's Priority Task
-    const todayPriority = urgentInquiries[0] || unassignedInquiries[0] || liveInquiries[0];
-    const firstUnassigned = unassignedInquiries[0];
-    const targetAssignId = firstUnassigned?.followupId || firstUnassigned?.id || todayPriority?.followupId || todayPriority?.id || 'F-1026';
+    const todayPriority = urgentInquiries[0] || unassignedSales[0] || salesInquiries[0];
+    const firstUnassigned = unassignedSales[0];
+    const targetAssignId = firstUnassigned?.followupId || firstUnassigned?.id || todayPriority?.followupId || todayPriority?.id || 'F-1024';
 
-    const liveMobileUpNext: UpNextItem[] = liveInquiries.slice(0, 6).map((inq: any, idx: number) => ({
+    const opsActiveTab = ['sales', 'service', 'sla'].includes(mobileTab) ? mobileTab : 'sales';
+
+    const opsSalesItems: UpNextItem[] = salesInquiries.slice(0, 8).map((inq: any, idx: number) => ({
       id: String(idx + 1),
       icon: inq.isUrgent ? (
         <PhoneCall className="w-4 h-4 text-rose-600" />
@@ -103,24 +224,50 @@ export default function DashboardPage() {
         <FileText className="w-4 h-4 text-amber-600" />
       ),
       title: `${inq.followupId || inq.id} · ${inq.customerName}`,
-      subtitle: `${inq.requestedKw} kW · ${inq.city || 'Vadodara'} · ${inq.assignedSalesperson?.fullName ? `Assigned to ${inq.assignedSalesperson.fullName}` : 'Public Inquiry (Unassigned)'
-        }`,
-      badgeText: inq.isUrgent ? 'Urgent' : !inq.assignedSalespersonId ? 'New Public Lead' : (inq.currentStage?.replace(/_/g, ' ') || 'New Lead'),
-      badgeType: inq.isUrgent ? 'due' : !inq.assignedSalespersonId ? 'active' : 'active',
+      subtitle: `${inq.requestedKw} kW · ${inq.city || 'Vadodara'} · ${inq.assignedSalesperson?.fullName || 'Unassigned'}`,
+      badgeText: inq.isUrgent ? 'Urgent' : !inq.assignedSalespersonId ? 'Assign' : formatStageLabel(inq.currentStage),
+      badgeType: inq.isUrgent ? 'due' : !inq.assignedSalespersonId ? 'urgent' : 'active',
       onClick: () =>
         router.push(
-          inq.currentStage === 'DEAL_CLOSED'
+          !inq.assignedSalespersonId
+            ? `/inquiries/${inq.followupId || inq.id}/assign`
+            : inq.currentStage === 'DEAL_CLOSED'
             ? `/projects/${inq.followupId || inq.id}`
             : `/inquiries/${inq.followupId || inq.id}`
         ),
     }));
 
-    const mobileUpNext: UpNextItem[] = liveMobileUpNext;
+    const opsServiceItems: UpNextItem[] = liveServiceTickets.slice(0, 8).map((t: any) => ({
+      id: t.ticketNo || t.id,
+      icon: <Wrench className="w-4 h-4 text-emerald-700" />,
+      title: `${t.ticketNo} · ${t.inquiry?.customerName || 'Customer'}`,
+      subtitle: `${t.issueType || 'Service Request'} · ${t.assignedTechnician?.fullName || 'Unassigned'}`,
+      badgeText: t.status === 'RESOLVED' ? 'Done' : !t.assignedTechnicianId ? 'Assign Tech' : 'Assigned',
+      badgeType: t.status === 'RESOLVED' ? 'docs' : !t.assignedTechnicianId ? 'urgent' : 'today',
+      onClick: () =>
+        router.push(!t.assignedTechnicianId ? `/service/assign/${t.ticketNo}` : '/service'),
+    }));
+
+    const opsSlaItems: UpNextItem[] = overdueFollowups.slice(0, 8).map((f: any, idx: number) => ({
+      id: f.id || String(idx),
+      icon: <AlertTriangle className="w-4 h-4 text-rose-600" />,
+      title: `${f.inquiry?.followupId || ''} · ${f.inquiry?.customerName || 'Follow-up'}`,
+      subtitle: f.description || 'Committed follow-up date passed',
+      badgeText: 'Delayed',
+      badgeType: 'urgent',
+      onClick: () =>
+        router.push(f.inquiry?.followupId ? `/inquiries/${f.inquiry.followupId}` : '/followups'),
+    }));
+
+    const mobileUpNext: UpNextItem[] =
+      opsActiveTab === 'service'
+        ? opsServiceItems
+        : opsActiveTab === 'sla'
+        ? opsSlaItems
+        : opsSalesItems;
 
     // Desktop Data Table Rows
-    const defaultDesktopTableRows: DataRowItem[] = [];
-
-    const liveDesktopRows: DataRowItem[] = liveInquiries.map((inq: any) => ({
+    const liveDesktopRows: DataRowItem[] = salesInquiries.map((inq: any) => ({
       id: inq.followupId || inq.id,
       icon: inq.isUrgent ? (
         <PhoneCall className="w-4 h-4 text-rose-600" />
@@ -128,8 +275,8 @@ export default function DashboardPage() {
         <FileText className="w-4 h-4 text-emerald-600" />
       ),
       title: `${inq.followupId || inq.id} · ${inq.customerName}`,
-      subtitle: `${inq.requestedKw} kW · ${inq.meterPhase || 'Single Phase'} · ${inq.city || inq.address} · Assigned to ${inq.assignedSalesperson?.fullName || 'Amit'}`,
-      badgeText: inq.isUrgent ? 'Urgent' : (inq.currentStage?.replace(/_/g, ' ') || 'Active'),
+      subtitle: `${inq.requestedKw} kW · ${inq.meterPhase || 'Single Phase'} · ${inq.city || inq.address} · Assigned to ${inq.assignedSalesperson?.fullName || 'Unassigned'}`,
+      badgeText: inq.isUrgent ? 'Urgent' : formatStageLabel(inq.currentStage),
       badgeStyle: inq.isUrgent
         ? 'bg-rose-50 text-rose-700 border-rose-200'
         : 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -138,7 +285,7 @@ export default function DashboardPage() {
     const desktopTableRows: DataRowItem[] = liveDesktopRows;
 
     const filterChips = [
-      { id: 'all', label: `All Inquiries (${liveInquiries.length})` },
+      { id: 'all', label: `All Inquiries (${salesInquiries.length})` },
     ];
 
     const filteredRows = activeFilter === 'all'
@@ -154,21 +301,66 @@ export default function DashboardPage() {
           {/* Item 3: Page Header (Serif title, short subtitle, Gold Action button on right) */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-serif font-bold text-typhoon-navy tracking-tight">
-                Operations Overview
+              <h1 className="text-3xl font-serif font-bold text-[#0F172A] tracking-tight">
+                {user.role === 'ADMIN' ? 'Admin Portal' : 'Operations Overview'}
               </h1>
-              <p className="text-xs text-typhoon-muted mt-1">
-                14 active rooftop solar projects across Anand, Vadodara & Nadiad
+              <p className="text-xs text-slate-500 mt-1">
+                {user.role === 'ADMIN'
+                  ? 'Full system access · Manage users, permanent IDs, roles and all departments'
+                  : '14 active rooftop solar projects across Anand, Vadodara & Nadiad'}
               </p>
             </div>
-            <button
-              onClick={() => router.push('/inquiries/new')}
-              className="bg-typhoon-gold text-typhoon-navy font-bold px-5 py-2.5 rounded-xl text-xs hover:bg-typhoon-gold-dark transition shadow-soft flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Add New Inquiry</span>
-            </button>
+            <div className="flex items-center gap-2.5">
+              {user.role === 'ADMIN' && (
+                <button
+                  onClick={() => router.push('/users')}
+                  className="bg-white text-[#0F172A] border border-[#E2E8F0] font-semibold px-4 py-2.5 rounded-xl text-xs hover:bg-slate-50 transition shadow-2xs flex items-center gap-2 cursor-pointer"
+                >
+                  <Users className="w-4 h-4 text-[#2563EB]" />
+                  <span>Users &amp; Roles</span>
+                </button>
+              )}
+              <button
+                onClick={() => router.push('/inquiries/new')}
+                className={
+                  user.role === 'ADMIN'
+                    ? 'bg-[#2563EB] text-white font-semibold px-5 py-2.5 rounded-xl text-xs hover:bg-[#1D4ED8] transition shadow-soft flex items-center gap-2 cursor-pointer'
+                    : 'bg-typhoon-gold text-typhoon-navy font-bold px-5 py-2.5 rounded-xl text-xs hover:bg-typhoon-gold-dark transition shadow-soft flex items-center gap-2 cursor-pointer'
+                }
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Add New Inquiry</span>
+              </button>
+            </div>
           </div>
+
+          {user.role === 'ADMIN' && (
+            <div className="grid grid-cols-6 gap-3">
+              {[
+                { label: 'Users & IDs', sub: 'Manage staff & roles', path: '/users', accent: 'text-[#2563EB] bg-blue-50' },
+                { label: 'Leads & Visits', sub: 'Sales pipeline', path: '/inquiries', accent: 'text-amber-600 bg-amber-50' },
+                { label: 'Portal & Subsidy', sub: 'SR, meter & claim', path: '/portal', accent: 'text-teal-600 bg-teal-50' },
+                { label: 'Material & Stock', sub: 'BOM & inventory', path: '/material', accent: 'text-sky-600 bg-sky-50' },
+                { label: 'Site & Install', sub: 'Fab, wiring & site', path: '/installation', accent: 'text-indigo-600 bg-indigo-50' },
+                { label: 'Accounts & Service', sub: 'Ledgers & tickets', path: '/payments', accent: 'text-emerald-600 bg-emerald-50' },
+              ].map((card) => (
+                <button
+                  key={card.path}
+                  type="button"
+                  onClick={() => router.push(card.path)}
+                  className="bg-white border border-[#E2E8F0] hover:border-[#2563EB]/40 rounded-2xl p-3.5 text-left transition shadow-2xs hover:shadow-sm cursor-pointer group"
+                >
+                  <div className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold mb-1.5 ${card.accent}`}>
+                    Open
+                  </div>
+                  <p className="text-xs font-semibold text-[#0F172A] group-hover:text-[#2563EB] transition">
+                    {card.label}
+                  </p>
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5">{card.sub}</p>
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Main 2-Column Area (Item 5: Main Table on Left, Item 6: Side Panel on Right) */}
           <div className="grid grid-cols-12 gap-6 items-start">
@@ -249,55 +441,94 @@ export default function DashboardPage() {
         </div>
 
         {/* ================================================================ */}
-        {/* MOBILE LAYOUT (Exact from role_home_screens_all_palettes.html)   */}
+        {/* MOBILE LAYOUT                                                    */}
         {/* ================================================================ */}
-        <div className="lg:hidden">
+        <div className="lg:hidden pb-28">
           <Header
-            role="OPS_MANAGER"
-            initials="OM"
-            roleTitle="Ops Manager"
-            subtitle="Jobs, teams and approvals"
+            role={user.role}
+            initials={user.role === 'ADMIN' ? 'AD' : 'OM'}
+            roleTitle={user.role === 'ADMIN' ? 'Admin Portal' : 'Ops Manager'}
+            subtitle={user.role === 'ADMIN' ? 'Users, permissions & all operations' : 'Jobs, teams and approvals'}
           />
 
           <PriorityCard
-            role="OPS_MANAGER"
+            role={user.role}
             icon={<Briefcase className="w-4 h-4" />}
-            title={todayPriority ? `${todayPriority.isUrgent ? 'URGENT · ' : ''}${todayPriority.followupId || todayPriority.id}` : 'Approve quote · F-1024'}
-            subtitle={todayPriority ? `${todayPriority.customerName} · ${todayPriority.requestedKw} kW · ${todayPriority.city || 'Vadodara'}` : 'Ramesh Patel · ₹ 3.2L'}
-            badgeText="Today"
-            onClick={() => router.push(todayPriority ? `/inquiries/${todayPriority.followupId || todayPriority.id}` : '/inquiries')}
+            title={
+              unassignedService.length > 0
+                ? `Assign Tech · ${unassignedService[0].ticketNo}`
+                : todayPriority
+                ? `${todayPriority.isUrgent ? 'Urgent · ' : ''}${todayPriority.followupId || todayPriority.id}`
+                : 'No Pending Tasks'
+            }
+            subtitle={
+              unassignedService.length > 0
+                ? `${unassignedService[0].inquiry?.customerName || 'Customer'} · ${unassignedService[0].issueType || 'After-Service'}`
+                : todayPriority
+                ? `${todayPriority.customerName} · ${todayPriority.requestedKw} kW · ${todayPriority.city || 'Vadodara'}`
+                : 'All leads and tickets are up to date'
+            }
+            badgeText={unassignedService.length > 0 ? 'Service' : 'Today'}
+            onClick={() =>
+              router.push(
+                unassignedService.length > 0
+                  ? `/service/assign/${unassignedService[0].ticketNo}`
+                  : todayPriority
+                  ? `/inquiries/${todayPriority.followupId || todayPriority.id}`
+                  : '/inquiries'
+              )
+            }
           />
 
-          {/* Public Inquiries Banner if any unassigned */}
-          {unassignedInquiries.length > 0 && (
-            <div className="mx-4 my-2 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between gap-2 shadow-sm">
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] animate-pulse shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-amber-900 font-sans truncate">
-                    {unassignedInquiries.length} New Public {unassignedInquiries.length === 1 ? 'Inquiry' : 'Inquiries'}
-                  </p>
-                  <p className="text-[11px] text-amber-700 truncate">Awaiting salesperson assignment</p>
-                </div>
-              </div>
-              <button
-                onClick={() => router.push(`/inquiries/${targetAssignId}/assign`)}
-                className="px-3 py-1.5 bg-[#6366F1] text-white font-bold text-xs rounded-xl shadow-sm hover:bg-indigo-600 transition cursor-pointer shrink-0 whitespace-nowrap"
-              >
-                Assign now
-              </button>
+          <MobileTabs
+            role={user.role}
+            active={opsActiveTab}
+            onChange={setMobileTab}
+            tabs={[
+              { id: 'sales', label: `New Leads (${salesInquiries.length})` },
+              { id: 'service', label: `Service (${liveServiceTickets.length})` },
+              { id: 'sla', label: `Delayed (${overdueFollowups.length})` },
+            ]}
+          />
+
+          {mobileUpNext.length > 0 ? (
+            <UpNextList
+              role={user.role}
+              title={
+                opsActiveTab === 'service'
+                  ? 'AFTER-SERVICE TICKETS'
+                  : opsActiveTab === 'sla'
+                  ? 'DELAYED WORK'
+                  : 'SALES LEADS'
+              }
+              items={mobileUpNext}
+            />
+          ) : (
+            <div className="mx-3.5 mt-3 p-5 bg-white rounded-2xl border border-black/5 text-center text-xs text-typhoon-muted">
+              Nothing pending in this tab.
             </div>
           )}
 
-          <UpNextList role="OPS_MANAGER" items={mobileUpNext} />
-
-          <div className="px-3.5 mt-3 space-y-2 mb-6">
+          <div className="px-3.5 mt-3 space-y-2">
+            {user.role === 'ADMIN' && (
+              <button
+                onClick={() => router.push('/users')}
+                className="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-semibold py-3.5 px-4 rounded-2xl text-xs sm:text-sm shadow-soft transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+              >
+                <Users className="w-4 h-4" />
+                <span>Manage Users &amp; Roles</span>
+              </button>
+            )}
             <button
               onClick={() => router.push(`/inquiries/${targetAssignId}/assign`)}
-              className="w-full bg-[#6366F1] hover:bg-indigo-600 text-white font-semibold py-3.5 px-4 rounded-2xl text-xs sm:text-sm shadow-soft transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+              className={
+                user.role === 'ADMIN'
+                  ? 'w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3.5 px-4 rounded-2xl text-xs sm:text-sm shadow-soft transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]'
+                  : 'w-full bg-[#6366F1] hover:bg-indigo-600 text-white font-semibold py-3.5 px-4 rounded-2xl text-xs sm:text-sm shadow-soft transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]'
+              }
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Assign job</span>
+              <span>Assign Salesperson</span>
             </button>
 
             <button
@@ -314,45 +545,34 @@ export default function DashboardPage() {
   }
 
   // =========================================================================
-  // 2. SALESPERSON (Amit / Kunal - Matching Screen 2)
+  // 2. SALESPERSON (Amit / Kunal / Priya)
   // =========================================================================
   if (user.role === 'SALESPERSON') {
-    const defaultMobileUpNext: UpNextItem[] = [
-      {
-        id: '1',
-        icon: <Phone className="w-4 h-4" />,
-        title: 'F-1024 · Ramesh Patel',
-        subtitle: '6 kW · Vadodara · Call customer',
-        badgeText: 'Urgent',
-        badgeType: 'urgent',
-        onClick: () => router.push('/inquiries/F-1024'),
-      },
-      {
-        id: '2',
-        icon: <FileText className="w-4 h-4" />,
-        title: 'F-1026 · Test User',
-        subtitle: '7 kW · Vadodara · Call customer',
-        badgeText: 'New',
-        badgeType: 'bn',
-        onClick: () => router.push('/inquiries/F-1026'),
-      },
-      {
-        id: '3',
-        icon: <FileText className="w-4 h-4" />,
-        title: 'F-1025 · Qureshi Mohammed Zahid',
-        subtitle: '6 kW · Vadodara · Call customer',
-        badgeText: 'New',
-        badgeType: 'bn',
-        onClick: () => router.push('/inquiries/F-1025'),
-      },
-    ];
+    const myLeads = liveInquiries.filter(
+      (i: any) => !String(i.followupId || '').startsWith('F-SVC-')
+    );
+    const visitLeads = myLeads.filter((i: any) =>
+      ['INQUIRY_RECEIVED', 'SITE_VISIT_PLANNED'].includes(i.currentStage)
+    );
+    const quoteLeads = myLeads.filter((i: any) =>
+      ['QUOTATION_SENT', 'DEAL_CLOSED'].includes(i.currentStage)
+    );
+    const salesTab = ['visits', 'quotes', 'all'].includes(mobileTab) ? mobileTab : 'visits';
+    const salesTabSource =
+      salesTab === 'quotes' ? quoteLeads : salesTab === 'all' ? myLeads : visitLeads;
 
-    const liveMobileUpNext: UpNextItem[] = liveInquiries.slice(0, 3).map((inq: any, idx: number) => ({
+    const salesPriority = visitLeads.find((i: any) => i.isUrgent) || visitLeads[0] || myLeads[0];
+
+    const mobileUpNext: UpNextItem[] = salesTabSource.slice(0, 8).map((inq: any, idx: number) => ({
       id: String(idx + 1),
-      icon: inq.isUrgent ? <PhoneCall className="w-4 h-4 text-rose-600" /> : <FileText className="w-4 h-4 text-amber-600" />,
+      icon: inq.isUrgent ? (
+        <PhoneCall className="w-4 h-4 text-rose-600" />
+      ) : (
+        <FileText className="w-4 h-4 text-amber-600" />
+      ),
       title: `${inq.followupId || inq.id} · ${inq.customerName}`,
-      subtitle: `${inq.requestedKw} kW · ${inq.city || 'Vadodara'} · Call customer`,
-      badgeText: inq.isUrgent ? 'Urgent' : 'New',
+      subtitle: `${inq.requestedKw} kW · ${inq.city || 'Vadodara'} · ${inq.customerPhone || 'Tap to open'}`,
+      badgeText: inq.isUrgent ? 'Urgent' : formatStageLabel(inq.currentStage),
       badgeType: inq.isUrgent ? 'due' : 'active',
       onClick: () =>
         router.push(
@@ -361,8 +581,6 @@ export default function DashboardPage() {
             : `/inquiries/${inq.followupId || inq.id}`
         ),
     }));
-
-    const mobileUpNext: UpNextItem[] = liveMobileUpNext.length > 0 ? liveMobileUpNext : defaultMobileUpNext;
 
     const defaultDesktopSalesRows: DataRowItem[] = [
       {
@@ -507,8 +725,8 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* MOBILE - Salesperson (Exact from role_home_screens_all_palettes.html) */}
-        <div className="lg:hidden">
+        {/* MOBILE - Salesperson */}
+        <div className="lg:hidden pb-28">
           <Header
             role="SALESPERSON"
             initials="RS"
@@ -518,18 +736,58 @@ export default function DashboardPage() {
           <PriorityCard
             role="SALESPERSON"
             icon={<Camera className="w-4 h-4" />}
-            title="Field survey · F-1024"
-            subtitle="Ramesh Patel · upload photos"
-            badgeText="Today"
-            onClick={() => router.push('/inquiries/F-1024')}
+            title={
+              salesPriority
+                ? `${salesPriority.followupId || salesPriority.id} · ${salesPriority.customerName}`
+                : 'No Active Leads'
+            }
+            subtitle={
+              salesPriority
+                ? `${salesPriority.requestedKw} kW · ${salesPriority.city || 'Vadodara'} · ${formatStageLabel(salesPriority.currentStage)}`
+                : 'Add a new solar inquiry to get started'
+            }
+            badgeText={salesPriority?.isUrgent ? 'Urgent' : 'Next'}
+            onClick={() =>
+              router.push(
+                salesPriority
+                  ? `/inquiries/${salesPriority.followupId || salesPriority.id}`
+                  : '/inquiries'
+              )
+            }
           />
-          <UpNextList role="SALESPERSON" items={mobileUpNext} />
+          <MobileTabs
+            role="SALESPERSON"
+            active={salesTab}
+            onChange={setMobileTab}
+            tabs={[
+              { id: 'visits', label: `Visits (${visitLeads.length})` },
+              { id: 'quotes', label: `Quotes (${quoteLeads.length})` },
+              { id: 'all', label: `All (${myLeads.length})` },
+            ]}
+          />
+          {mobileUpNext.length > 0 ? (
+            <UpNextList
+              role="SALESPERSON"
+              title={
+                salesTab === 'quotes'
+                  ? 'QUOTATIONS & DEALS'
+                  : salesTab === 'all'
+                  ? 'ALL MY LEADS'
+                  : 'SITE VISITS & CALLS'
+              }
+              items={mobileUpNext}
+            />
+          ) : (
+            <div className="mx-3.5 mt-3 p-5 bg-white rounded-2xl border border-black/5 text-center text-xs text-typhoon-muted">
+              No leads in this tab yet.
+            </div>
+          )}
           <MainButton
             role="SALESPERSON"
-            icon={<Camera className="w-4 h-4" />}
-            onClick={() => router.push('/inquiries')}
+            icon={<Plus className="w-4 h-4" />}
+            onClick={() => router.push('/inquiries/new')}
           >
-            Start survey
+            Add New Inquiry
           </MainButton>
         </div>
       </div>
@@ -614,44 +872,72 @@ export default function DashboardPage() {
         </div>
 
         {/* MOBILE */}
-        <div className="lg:hidden">
+        <div className="lg:hidden pb-28">
           <Header
             role="STOCK_MANAGER"
             initials="SK"
             roleTitle="Stock Manager"
             subtitle="Category, brand & warehouse stock"
           />
-          <PriorityCard
-            role="STOCK_MANAGER"
-            icon={<Package className="w-4 h-4" />}
-            title="Manage Stock Catalog"
-            subtitle="Add Category, Brand, Subcategory & Stock Qty"
-            badgeText="Stock"
-            onClick={() => router.push('/stock')}
-          />
-          <UpNextList
-            role="STOCK_MANAGER"
-            items={[
-              {
-                id: '1',
-                icon: <Package className="w-4 h-4" />,
-                title: 'Add Stock by Category & Brand',
-                subtitle: 'Create categories, brands, subcategories & items',
-                badgeText: 'Open',
-                badgeType: 'today',
-                onClick: () => router.push('/stock'),
-              },
-              {
-                id: '2',
-                icon: <Truck className="w-4 h-4" />,
-                title: 'Material Planning Queue',
-                subtitle: 'Check BOM staging & real-time stock usage',
-                badgeText: 'View',
-                badgeType: 'docs',
-                onClick: () => router.push('/material'),
-              },
-            ]}
-          />
+          {(() => {
+            const lowStockItems = liveInventory.filter(
+              (item: any) => Number(item.quantity || 0) <= Number(item.minStockLevel || 5)
+            );
+            const stockTab = ['low', 'all'].includes(mobileTab) ? mobileTab : 'low';
+            const stockList = (stockTab === 'low' ? lowStockItems : liveInventory).slice(0, 8);
+            const firstLow = lowStockItems[0] || liveInventory[0];
+            return (
+              <>
+                <PriorityCard
+                  role="STOCK_MANAGER"
+                  icon={<Package className="w-4 h-4" />}
+                  title={
+                    firstLow
+                      ? `${firstLow.name} (${firstLow.quantity ?? 0} ${firstLow.uom || 'Nos'})`
+                      : 'Manage Stock Catalog'
+                  }
+                  subtitle={
+                    firstLow
+                      ? `${firstLow.brand?.name || firstLow.category?.name || 'Warehouse'} · Tap to update stock`
+                      : 'Add Category, Brand & Stock Qty'
+                  }
+                  badgeText={lowStockItems.length > 0 ? 'Low Stock' : 'Stock'}
+                  onClick={() => router.push('/stock')}
+                />
+                <MobileTabs
+                  role="STOCK_MANAGER"
+                  active={stockTab}
+                  onChange={setMobileTab}
+                  tabs={[
+                    { id: 'low', label: `Low Stock (${lowStockItems.length})` },
+                    { id: 'all', label: `All Items (${liveInventory.length})` },
+                  ]}
+                />
+                {stockList.length > 0 ? (
+                  <UpNextList
+                    role="STOCK_MANAGER"
+                    title={stockTab === 'low' ? 'LOW STOCK ALERTS' : 'WAREHOUSE INVENTORY'}
+                    items={stockList.map((item: any) => {
+                      const isLow = Number(item.quantity || 0) <= Number(item.minStockLevel || 5);
+                      return {
+                        id: item.id,
+                        icon: <Package className="w-4 h-4" />,
+                        title: item.name,
+                        subtitle: `${item.brand?.name || 'Brand'} · Qty: ${item.quantity ?? 0} ${item.uom || 'Nos'}`,
+                        badgeText: isLow ? 'Low' : 'In Stock',
+                        badgeType: isLow ? 'urgent' : 'docs',
+                        onClick: () => router.push('/stock'),
+                      };
+                    })}
+                  />
+                ) : (
+                  <div className="mx-3.5 mt-3 p-5 bg-white rounded-2xl border border-black/5 text-center text-xs text-typhoon-muted">
+                    {stockTab === 'low' ? 'All stock levels are healthy.' : 'No stock items added yet.'}
+                  </div>
+                )}
+              </>
+            );
+          })()}
           <MainButton
             role="STOCK_MANAGER"
             icon={<Package className="w-4 h-4" />}
@@ -792,60 +1078,97 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* MOBILE - Material Manager (Exact from role_home_screens_all_palettes.html) */}
-        <div className="lg:hidden">
+        {/* MOBILE - Material Manager */}
+        <div className="lg:hidden pb-28">
           <Header
             role="MATERIAL_MANAGER"
             initials="MM"
             roleTitle="Material Manager"
             subtitle="Stock, dispatch and orders"
           />
-          <PriorityCard
-            role="MATERIAL_MANAGER"
-            icon={<Truck className="w-4 h-4" />}
-            title="Dispatch · F-1024"
-            subtitle="Ramesh Patel · 12 panels, 1 inverter"
-            badgeText="Today"
-            onClick={() => router.push('/material/projects/F-1024')}
-          />
-          <UpNextList
-            role="MATERIAL_MANAGER"
-            items={[
-              {
-                id: '1',
-                icon: <Package className="w-4 h-4" />,
-                title: 'F-1024 · Ramesh Patel',
-                subtitle: '6 kW · Panels, inverter · Pack items',
-                badgeText: 'Urgent',
-                badgeType: 'urgent',
-                onClick: () => router.push('/material/projects/F-1024'),
-              },
-              {
-                id: '2',
-                icon: <Package className="w-4 h-4" />,
-                title: 'F-1026 · Test User',
-                subtitle: '7 kW · Cables · Awaiting stock',
-                badgeText: 'New',
-                badgeType: 'bn',
-                onClick: () => router.push('/material/projects/F-1026'),
-              },
-              {
-                id: '3',
-                icon: <Package className="w-4 h-4" />,
-                title: 'F-1025 · Qureshi Mohammed Zahid',
-                subtitle: '6 kW · Structure · Verify count',
-                badgeText: 'New',
-                badgeType: 'bn',
-                onClick: () => router.push('/material/projects/F-1025'),
-              },
-            ]}
-          />
+          {(() => {
+            const matToSend = liveMaterialQueue.filter(
+              (p: any) => !p.materialDispatch?.actualUnloadDate && p.currentStage === 'SR_NUMBER_ISSUED'
+            );
+            const matUnload = liveMaterialQueue.filter(
+              (p: any) => p.currentStage === 'MATERIAL_PLANNED' && !p.materialDispatch?.actualUnloadDate
+            );
+            const matProofs = liveMaterialQueue.filter(
+              (p: any) => p.materialDispatch?.actualUnloadDate || ['MATERIAL_UNLOADED', 'INSTALLATION_DONE'].includes(p.currentStage)
+            );
+            const matTab = ['pending', 'unload', 'proofs'].includes(mobileTab) ? mobileTab : 'pending';
+            const matSource =
+              matTab === 'unload' ? matUnload : matTab === 'proofs' ? matProofs : matToSend;
+            const matPriority = matToSend[0] || matUnload[0] || matProofs[0] || liveMaterialQueue[0];
+
+            return (
+              <>
+                <PriorityCard
+                  role="MATERIAL_MANAGER"
+                  icon={<Truck className="w-4 h-4" />}
+                  title={
+                    matPriority
+                      ? `${matPriority.followupId || matPriority.id} · ${matPriority.customerName}`
+                      : 'No Material Queue Yet'
+                  }
+                  subtitle={
+                    matPriority
+                      ? `${matPriority.requestedKw} kW · ${matPriority.city || 'Vadodara'} · ${formatStageLabel(matPriority.currentStage)}`
+                      : 'Projects with SR Number will appear here'
+                  }
+                  badgeText={matPriority ? formatStageLabel(matPriority.currentStage) : 'Queue'}
+                  onClick={() =>
+                    router.push(
+                      matPriority
+                        ? `/material/projects/${matPriority.followupId || matPriority.id}`
+                        : '/material'
+                    )
+                  }
+                />
+                <MobileTabs
+                  role="MATERIAL_MANAGER"
+                  active={matTab}
+                  onChange={setMobileTab}
+                  tabs={[
+                    { id: 'pending', label: `To Send (${matToSend.length})` },
+                    { id: 'unload', label: `Unload (${matUnload.length})` },
+                    { id: 'proofs', label: `Check Proofs (${matProofs.length})` },
+                  ]}
+                />
+                {matSource.length > 0 ? (
+                  <UpNextList
+                    role="MATERIAL_MANAGER"
+                    title={
+                      matTab === 'unload'
+                        ? 'DELIVERY & UNLOAD'
+                        : matTab === 'proofs'
+                        ? 'APPROVE SITE PROOFS'
+                        : 'PREPARE BOM & SEND'
+                    }
+                    items={matSource.slice(0, 8).map((p: any) => ({
+                      id: p.followupId || p.id,
+                      icon: <Package className="w-4 h-4" />,
+                      title: `${p.followupId || p.id} · ${p.customerName}`,
+                      subtitle: `${p.requestedKw} kW · ${p.city || 'Vadodara'} · ${p.portalApplication?.srNumber || 'SR Issued'}`,
+                      badgeText: formatStageLabel(p.currentStage),
+                      badgeType: matTab === 'pending' ? 'urgent' : 'today',
+                      onClick: () => router.push(`/material/projects/${p.followupId || p.id}`),
+                    }))}
+                  />
+                ) : (
+                  <div className="mx-3.5 mt-3 p-5 bg-white rounded-2xl border border-black/5 text-center text-xs text-typhoon-muted">
+                    No projects in this tab.
+                  </div>
+                )}
+              </>
+            );
+          })()}
           <MainButton
             role="MATERIAL_MANAGER"
-            icon={<Scan className="w-4 h-4" />}
-            onClick={() => router.push('/material/projects/F-1024')}
+            icon={<Package className="w-4 h-4" />}
+            onClick={() => router.push('/material')}
           >
-            Scan material
+            Open Material Planning
           </MainButton>
         </div>
       </div>
@@ -970,60 +1293,108 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* MOBILE - Accountant (Exact from role_home_screens_all_palettes.html) */}
-      <div className="lg:hidden">
+      {/* MOBILE - Accountant */}
+      <div className="lg:hidden pb-28">
         <Header
           role="ACCOUNTANT"
           initials="AC"
           roleTitle="Accountant"
           subtitle="Invoices, payments and ledgers"
         />
-        <PriorityCard
-          role="ACCOUNTANT"
-          icon={<Receipt className="w-4 h-4" />}
-          title="Invoice · F-1024"
-          subtitle="Ramesh Patel · ₹ 1.8L due"
-          badgeText="Today"
-          onClick={() => router.push('/payments')}
-        />
-        <UpNextList
-          role="ACCOUNTANT"
-          items={[
-            {
-              id: '1',
-              icon: <Receipt className="w-4 h-4" />,
-              title: 'F-1024 · Ramesh Patel',
-              subtitle: '₹ 1.8L · Vadodara · Send reminder',
-              badgeText: 'Urgent',
-              badgeType: 'urgent',
-              onClick: () => router.push('/payments'),
-            },
-            {
-              id: '2',
-              icon: <FileText className="w-4 h-4" />,
-              title: 'F-1026 · Test User',
-              subtitle: '₹ 2.1L · Vadodara · Raise invoice',
-              badgeText: 'New',
-              badgeType: 'bn',
-              onClick: () => router.push('/payments'),
-            },
-            {
-              id: '3',
-              icon: <FileText className="w-4 h-4" />,
-              title: 'F-1025 · Qureshi Mohammed Zahid',
-              subtitle: '₹ 1.9L · Vadodara · Raise invoice',
-              badgeText: 'New',
-              badgeType: 'bn',
-              onClick: () => router.push('/payments'),
-            },
-          ]}
-        />
+        {(() => {
+          const dealProjects = liveInquiries.filter(
+            (i: any) =>
+              !String(i.followupId || '').startsWith('F-SVC-') &&
+              (Number(i.dealAmount || 0) > 0 || (Array.isArray(i.payments) && i.payments.length > 0))
+          );
+          const getPendingAmt = (p: any) =>
+            (p.payments || [])
+              .filter((m: any) => m.status !== 'PAID')
+              .reduce((s: number, m: any) => s + Math.max(0, Number(m.amount || 0) - Number(m.paidAmount || 0)), 0);
+
+          const dueProjects = dealProjects.filter((p: any) => getPendingAmt(p) > 0);
+          const billReadyProjects = dealProjects.filter((p: any) =>
+            ['SUBSIDY_DISBURSED', 'SUBSIDY_RECEIVED', 'COMPLETED'].includes(p.currentStage) ||
+            ['DISBURSED', 'RECEIVED'].includes(p.portalApplication?.subsidyStatus)
+          );
+          const paidProjects = dealProjects.filter((p: any) => getPendingAmt(p) === 0 && (p.payments || []).length > 0);
+
+          const accTab = ['due', 'bill', 'paid'].includes(mobileTab) ? mobileTab : 'due';
+          const accSource =
+            accTab === 'bill' ? billReadyProjects : accTab === 'paid' ? paidProjects : dueProjects;
+          const accPriority = billReadyProjects[0] || dueProjects[0] || dealProjects[0];
+
+          return (
+            <>
+              <PriorityCard
+                role="ACCOUNTANT"
+                icon={<Receipt className="w-4 h-4" />}
+                title={
+                  accPriority
+                    ? `${accPriority.followupId || accPriority.id} · ${accPriority.customerName}`
+                    : 'All Payments Up to Date'
+                }
+                subtitle={
+                  accPriority
+                    ? `Pending ₹${getPendingAmt(accPriority).toLocaleString('en-IN')} · ${accPriority.city || 'Vadodara'}`
+                    : 'No pending ledgers or bills'
+                }
+                badgeText={billReadyProjects.length > 0 ? 'Bill Ready' : 'Due'}
+                onClick={() =>
+                  router.push(
+                    accPriority
+                      ? `/payments/${accPriority.followupId || accPriority.id}`
+                      : '/payments'
+                  )
+                }
+              />
+              <MobileTabs
+                role="ACCOUNTANT"
+                active={accTab}
+                onChange={setMobileTab}
+                tabs={[
+                  { id: 'due', label: `Payment Due (${dueProjects.length})` },
+                  { id: 'bill', label: `Ready for Bill (${billReadyProjects.length})` },
+                  { id: 'paid', label: `Paid (${paidProjects.length})` },
+                ]}
+              />
+              {accSource.length > 0 ? (
+                <UpNextList
+                  role="ACCOUNTANT"
+                  title={
+                    accTab === 'bill'
+                      ? 'BILL FILING & TOTAL PDF'
+                      : accTab === 'paid'
+                      ? 'COMPLETED PAYMENTS'
+                      : 'PENDING COLLECTIONS'
+                  }
+                  items={accSource.slice(0, 8).map((p: any) => {
+                    const pending = getPendingAmt(p);
+                    return {
+                      id: p.followupId || p.id,
+                      icon: <Receipt className="w-4 h-4" />,
+                      title: `${p.followupId || p.id} · ${p.customerName}`,
+                      subtitle: `Deal ₹${Number(p.dealAmount || 0).toLocaleString('en-IN')} · Pending ₹${pending.toLocaleString('en-IN')}`,
+                      badgeText: accTab === 'bill' ? 'Bill PDF' : pending > 0 ? 'Due' : 'Paid',
+                      badgeType: accTab === 'bill' ? 'today' : pending > 0 ? 'urgent' : 'docs',
+                      onClick: () => router.push(`/payments/${p.followupId || p.id}`),
+                    };
+                  })}
+                />
+              ) : (
+                <div className="mx-3.5 mt-3 p-5 bg-white rounded-2xl border border-black/5 text-center text-xs text-typhoon-muted">
+                  Nothing in this tab.
+                </div>
+              )}
+            </>
+          );
+        })()}
         <MainButton
           role="ACCOUNTANT"
           icon={<Wallet className="w-4 h-4" />}
           onClick={() => router.push('/payments')}
         >
-          Record payment
+          Open All Ledgers
         </MainButton>
       </div>
     </div>
@@ -1035,7 +1406,9 @@ function OtherRoleDashboards({ user }: { user: any }) {
   const router = useRouter();
   const [allocatedJobs, setAllocatedJobs] = useState<any[]>([]);
   const [serviceTickets, setServiceTickets] = useState<any[]>([]);
+  const [portalApps, setPortalApps] = useState<any[]>([]);
   const [jobsLoading, setJobsLoading] = useState(false);
+  const [otherTab, setOtherTab] = useState<string>('tab1');
 
   useEffect(() => {
     if (
@@ -1070,18 +1443,233 @@ function OtherRoleDashboards({ user }: { user: any }) {
         })
         .catch(() => setServiceTickets([]))
         .finally(() => setJobsLoading(false));
+    } else if (user?.role === 'PORTAL_USER') {
+      const token = localStorage.getItem('accessToken');
+      if (!token) return;
+      setJobsLoading(true);
+      fetch('/api/v1/portal/applications', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          const list = Array.isArray(res) ? res : res?.data || [];
+          setPortalApps(Array.isArray(list) ? list : []);
+        })
+        .catch(() => setPortalApps([]))
+        .finally(() => setJobsLoading(false));
     }
   }, [user?.role]);
+
+  const renderSiteTeamMobile = (opts: {
+    role: string;
+    initials: string;
+    roleTitle: string;
+    subtitle: string;
+    pathPrefix: string;
+    listRoute: string;
+    buttonLabel: string;
+    emptyTitle: string;
+    emptySub: string;
+    isDone: (j: any) => boolean;
+    isArrived: (j: any) => boolean;
+  }) => {
+    const pendingJobs = allocatedJobs.filter((j) => !opts.isDone(j) && !opts.isArrived(j));
+    const arrivedJobs = allocatedJobs.filter((j) => !opts.isDone(j) && opts.isArrived(j));
+    const doneJobs = allocatedJobs.filter((j) => opts.isDone(j));
+    const activeTab = ['tab1', 'tab2', 'tab3'].includes(otherTab) ? otherTab : 'tab1';
+    const source =
+      activeTab === 'tab2' ? arrivedJobs : activeTab === 'tab3' ? doneJobs : pendingJobs;
+    const priorityJob = pendingJobs[0] || arrivedJobs[0] || allocatedJobs[0];
+    const priorityCode = priorityJob ? priorityJob.followupId || priorityJob.id : '';
+
+    return (
+      <div className="lg:hidden pb-28">
+        <Header
+          role={opts.role}
+          initials={opts.initials}
+          roleTitle={opts.roleTitle}
+          subtitle={opts.subtitle}
+        />
+        <PriorityCard
+          role={opts.role}
+          icon={<Wrench className="w-4 h-4" />}
+          title={
+            priorityJob
+              ? `${priorityCode} · ${priorityJob.customerName}`
+              : jobsLoading
+              ? 'Loading allocated tasks...'
+              : opts.emptyTitle
+          }
+          subtitle={
+            priorityJob
+              ? `${priorityJob.requestedKw || 6} kW · ${priorityJob.city || priorityJob.address || 'Site'}`
+              : opts.emptySub
+          }
+          badgeText={
+            priorityJob
+              ? opts.isDone(priorityJob)
+                ? 'Done'
+                : opts.isArrived(priorityJob)
+                ? 'Arrived'
+                : 'Next Site'
+              : 'Queue'
+          }
+          onClick={() =>
+            router.push(priorityJob ? `${opts.pathPrefix}/${priorityCode}` : opts.listRoute)
+          }
+        />
+        <MobileTabs
+          role={opts.role}
+          active={activeTab}
+          onChange={setOtherTab}
+          tabs={[
+            { id: 'tab1', label: `Pending (${pendingJobs.length})` },
+            { id: 'tab2', label: `Arrived (${arrivedJobs.length})` },
+            { id: 'tab3', label: `Done (${doneJobs.length})` },
+          ]}
+        />
+        {source.length > 0 ? (
+          <UpNextList
+            role={opts.role}
+            title={
+              activeTab === 'tab2'
+                ? 'ON SITE NOW'
+                : activeTab === 'tab3'
+                ? 'COMPLETED SITES'
+                : 'ALLOCATED SITES'
+            }
+            items={source.slice(0, 8).map((j: any) => {
+              const done = opts.isDone(j);
+              const arrived = opts.isArrived(j);
+              const code = j.followupId || j.id;
+              return {
+                id: code,
+                icon: <Wrench className="w-4 h-4" />,
+                title: `${code} · ${j.customerName}`,
+                subtitle: `${j.requestedKw || 6} kW · ${j.city || j.address || 'Site'}`,
+                badgeText: done ? 'Done' : arrived ? 'Arrived' : 'Pending',
+                badgeType: done ? 'docs' : arrived ? 'today' : 'urgent',
+                onClick: () => router.push(`${opts.pathPrefix}/${code}`),
+              };
+            })}
+          />
+        ) : (
+          <div className="mx-3.5 mt-3 p-5 bg-white rounded-2xl border border-black/5 text-center text-xs text-typhoon-muted">
+            {jobsLoading ? 'Loading tasks...' : 'Nothing in this tab.'}
+          </div>
+        )}
+        <MainButton
+          role={opts.role}
+          icon={<Wrench className="w-4 h-4" />}
+          onClick={() => router.push(opts.listRoute)}
+        >
+          {opts.buttonLabel}
+        </MainButton>
+      </div>
+    );
+  };
   if (user.role === 'PORTAL_USER') {
+    const applySrList = portalApps.filter((p: any) => !p.srNumber);
+    const meterList = portalApps.filter(
+      (p: any) =>
+        Boolean(p.srNumber) &&
+        !p.meterInstalledAt &&
+        !['APPLIED', 'DISBURSED', 'RECEIVED'].includes(p.subsidyStatus)
+    );
+    const subsidyList = portalApps.filter(
+      (p: any) =>
+        Boolean(p.meterInstalledAt) ||
+        ['APPLIED', 'DISBURSED', 'RECEIVED'].includes(p.subsidyStatus)
+    );
+    const portalTab = ['tab1', 'tab2', 'tab3'].includes(otherTab) ? otherTab : 'tab1';
+    const portalSource =
+      portalTab === 'tab2' ? meterList : portalTab === 'tab3' ? subsidyList : applySrList;
+    const topPortal = applySrList[0] || meterList[0] || portalApps[0];
+    const topCode = topPortal ? topPortal.followupId || topPortal.id : '';
+
     return (
       <div className="space-y-4">
-        <div className="lg:hidden">
+        <div className="lg:hidden pb-28">
           <Header
             role="PORTAL_USER"
             initials="PU"
-            roleTitle="My Solar Project"
-            subtitle="Progress, documents and payments"
+            roleTitle="Portal & Subsidy"
+            subtitle="SR number, meter file & subsidy"
           />
+          <PriorityCard
+            role="PORTAL_USER"
+            icon={<Sun className="w-4 h-4" />}
+            title={
+              topPortal
+                ? `${topCode} · ${topPortal.customerName || 'Solar Project'}`
+                : jobsLoading
+                ? 'Loading portal applications...'
+                : 'No Portal Applications Yet'
+            }
+            subtitle={
+              topPortal
+                ? `${topPortal.requestedKw || 3} kW · ${
+                    topPortal.srNumber ? `SR ${topPortal.srNumber}` : 'SR Number Pending'
+                  }`
+                : 'New portal files appear here once ready'
+            }
+            badgeText={topPortal ? (topPortal.srNumber ? 'In Progress' : 'SR Needed') : 'Queue'}
+            onClick={() =>
+              router.push(topPortal ? `/portal/projects/${topCode}` : '/portal')
+            }
+          />
+          <MobileTabs
+            role="PORTAL_USER"
+            active={portalTab}
+            onChange={setOtherTab}
+            tabs={[
+              { id: 'tab1', label: `Apply & SR (${applySrList.length})` },
+              { id: 'tab2', label: `Meter File (${meterList.length})` },
+              { id: 'tab3', label: `Subsidy (${subsidyList.length})` },
+            ]}
+          />
+          {portalSource.length > 0 ? (
+            <UpNextList
+              role="PORTAL_USER"
+              title={
+                portalTab === 'tab2'
+                  ? 'METER FILE & NET METERING'
+                  : portalTab === 'tab3'
+                  ? 'SUBSIDY TRACKING'
+                  : 'APPLY & SR NUMBER'
+              }
+              items={portalSource.slice(0, 8).map((p: any) => {
+                const code = p.followupId || p.id;
+                return {
+                  id: code,
+                  icon: <Sun className="w-4 h-4" />,
+                  title: `${code} · ${p.customerName || 'Customer'}`,
+                  subtitle: `${p.requestedKw || 3} kW · ${
+                    p.srNumber ? `SR ${p.srNumber}` : p.discomName || 'SR Pending'
+                  }`,
+                  badgeText:
+                    portalTab === 'tab3'
+                      ? formatStageLabel(p.subsidyStatus || 'Subsidy')
+                      : p.srNumber
+                      ? 'SR Ready'
+                      : 'Apply SR',
+                  badgeType: p.srNumber ? 'today' : 'urgent',
+                  onClick: () => router.push(`/portal/projects/${code}`),
+                };
+              })}
+            />
+          ) : (
+            <div className="mx-3.5 mt-3 p-5 bg-white rounded-2xl border border-black/5 text-center text-xs text-typhoon-muted">
+              {jobsLoading ? 'Loading portal files...' : 'Nothing in this tab.'}
+            </div>
+          )}
+          <MainButton
+            role="PORTAL_USER"
+            icon={<Wallet className="w-4 h-4" />}
+            onClick={() => router.push('/portal')}
+          >
+            Open Portal Projects
+          </MainButton>
         </div>
         <div className="hidden lg:flex items-center justify-between">
           <div>
@@ -1094,23 +1682,6 @@ function OtherRoleDashboards({ user }: { user: any }) {
           >
             Open Portal Queue
           </button>
-        </div>
-        <div className="lg:hidden space-y-4">
-          <PriorityCard
-            role="PORTAL_USER"
-            icon={<Sun className="w-4 h-4" />}
-            title="Portal Applications Queue"
-            subtitle="Docs uploaded, SR No, Meter & Subsidy tracking"
-            badgeText="Open"
-            onClick={() => router.push('/portal')}
-          />
-          <MainButton
-            role="PORTAL_USER"
-            icon={<Wallet className="w-4 h-4" />}
-            onClick={() => router.push('/portal')}
-          >
-            Open Portal Projects
-          </MainButton>
         </div>
       </div>
     );
@@ -1152,33 +1723,19 @@ function OtherRoleDashboards({ user }: { user: any }) {
 
     return (
       <div className="space-y-4">
-        <div className="lg:hidden">
-          <Header
-            role="FABRICATION_TEAM"
-            initials="FB"
-            roleTitle="Fabrication Team"
-            subtitle="Structure & mounting installation"
-          />
-          {fabUpNext.length > 0 ? (
-            <UpNextList role="FABRICATION_TEAM" items={fabUpNext} />
-          ) : (
-            <PriorityCard
-              role="FABRICATION_TEAM"
-              icon={<Wrench className="w-4 h-4" />}
-              title={jobsLoading ? 'Loading allocated tasks...' : 'No Fabrication Tasks Yet'}
-              subtitle="Tasks appear here once Material team marks unloaded"
-              badgeText="Queue"
-              onClick={() => router.push('/fabrication')}
-            />
-          )}
-          <MainButton
-            role="FABRICATION_TEAM"
-            icon={<Wrench className="w-4 h-4" />}
-            onClick={() => router.push('/fabrication')}
-          >
-            Open Fabrication Jobs
-          </MainButton>
-        </div>
+        {renderSiteTeamMobile({
+          role: 'FABRICATION_TEAM',
+          initials: 'FB',
+          roleTitle: 'Fabrication Team',
+          subtitle: 'Structure & mounting installation',
+          pathPrefix: '/fabrication/projects',
+          listRoute: '/fabrication',
+          buttonLabel: 'Open Fabrication Jobs',
+          emptyTitle: 'No Fabrication Tasks Yet',
+          emptySub: 'Tasks appear here once Material team marks unloaded',
+          isDone: (j) => Boolean(j?.installationJob?.structureDone),
+          isArrived: (j) => Boolean(j?.installationJob?.fabricationArrivedAt),
+        })}
 
         <div className="hidden lg:block space-y-6">
           <div className="flex items-center justify-between">
@@ -1249,33 +1806,19 @@ function OtherRoleDashboards({ user }: { user: any }) {
 
     return (
       <div className="space-y-4">
-        <div className="lg:hidden">
-          <Header
-            role="WIRING_TEAM"
-            initials="WR"
-            roleTitle="Wiring Team"
-            subtitle="Panels, inverter, ACDB/DCDB & earthing"
-          />
-          {wiringUpNext.length > 0 ? (
-            <UpNextList role="WIRING_TEAM" items={wiringUpNext} />
-          ) : (
-            <PriorityCard
-              role="WIRING_TEAM"
-              icon={<Wrench className="w-4 h-4" />}
-              title={jobsLoading ? 'Loading allocated tasks...' : 'No Wiring Tasks Yet'}
-              subtitle="Tasks appear here once Material team marks unloaded"
-              badgeText="Queue"
-              onClick={() => router.push('/wiring')}
-            />
-          )}
-          <MainButton
-            role="WIRING_TEAM"
-            icon={<Wrench className="w-4 h-4" />}
-            onClick={() => router.push('/wiring')}
-          >
-            Open Wiring Jobs
-          </MainButton>
-        </div>
+        {renderSiteTeamMobile({
+          role: 'WIRING_TEAM',
+          initials: 'WR',
+          roleTitle: 'Wiring Team',
+          subtitle: 'Panels, inverter, ACDB/DCDB & earthing',
+          pathPrefix: '/wiring/projects',
+          listRoute: '/wiring',
+          buttonLabel: 'Open Wiring Jobs',
+          emptyTitle: 'No Wiring Tasks Yet',
+          emptySub: 'Tasks appear here once Material team marks unloaded',
+          isDone: isWiringComplete,
+          isArrived: (j) => Boolean(j?.installationJob?.wiringArrivedAt),
+        })}
 
         <div className="hidden lg:block space-y-6">
           <div className="flex items-center justify-between">
@@ -1334,33 +1877,19 @@ function OtherRoleDashboards({ user }: { user: any }) {
 
     return (
       <div className="space-y-4">
-        <div className="lg:hidden">
-          <Header
-            role="INSTALLATION_TEAM"
-            initials="IT"
-            roleTitle="Install Team"
-            subtitle="Installation and commissioning"
-          />
-          {instUpNext.length > 0 ? (
-            <UpNextList role="INSTALLATION_TEAM" items={instUpNext} />
-          ) : (
-            <PriorityCard
-              role="INSTALLATION_TEAM"
-              icon={<Wrench className="w-4 h-4" />}
-              title={jobsLoading ? 'Loading allocated tasks...' : 'Installation Queue'}
-              subtitle="View active rooftop installation jobs"
-              badgeText="Jobs"
-              onClick={() => router.push('/installation')}
-            />
-          )}
-          <MainButton
-            role="INSTALLATION_TEAM"
-            icon={<Wrench className="w-4 h-4" />}
-            onClick={() => router.push('/installation')}
-          >
-            Start installation
-          </MainButton>
-        </div>
+        {renderSiteTeamMobile({
+          role: 'INSTALLATION_TEAM',
+          initials: 'IT',
+          roleTitle: 'Install Team',
+          subtitle: 'Installation and commissioning',
+          pathPrefix: '/installation/projects',
+          listRoute: '/installation',
+          buttonLabel: 'Start installation',
+          emptyTitle: 'No Installation Tasks Yet',
+          emptySub: 'View active rooftop installation jobs',
+          isDone: (j) => Boolean(j?.installationJob?.completedAt),
+          isArrived: (j) => Boolean(j?.installationJob?.arrivedAt || j?.installationJob?.installationArrivedAt),
+        })}
 
         <div className="hidden lg:block space-y-6">
           <div className="flex items-center justify-between">
@@ -1389,20 +1918,20 @@ function OtherRoleDashboards({ user }: { user: any }) {
 
   if (user.role === 'SERVICE_TECH') {
     const openTickets = serviceTickets.filter((t) => t.status !== 'RESOLVED');
+    const scheduledTickets = serviceTickets.filter((t) => t.status === 'VISIT_SCHEDULED');
+    const onlyOpenTickets = serviceTickets.filter(
+      (t) => t.status !== 'RESOLVED' && t.status !== 'VISIT_SCHEDULED'
+    );
     const resolvedTickets = serviceTickets.filter((t) => t.status === 'RESOLVED');
 
-    const svcUpNext: UpNextItem[] = serviceTickets.map((t: any) => {
-      const resolved = t.status === 'RESOLVED';
-      return {
-        id: t.ticketNo || t.id,
-        icon: <Wrench className="w-4 h-4" />,
-        title: `${t.ticketNo} · ${t.inquiry?.customerName || 'Customer'}`,
-        subtitle: `${t.issueType || 'Service Request'} · ${t.inquiry?.city || 'Gujarat'}`,
-        badgeText: resolved ? 'Resolved' : t.isUrgent ? 'Urgent' : 'Open',
-        badgeType: resolved ? 'docs' : t.isUrgent ? 'urgent' : 'today',
-        onClick: () => router.push('/service'),
-      };
-    });
+    const svcTab = ['tab1', 'tab2', 'tab3'].includes(otherTab) ? otherTab : 'tab1';
+    const svcSource =
+      svcTab === 'tab2'
+        ? scheduledTickets
+        : svcTab === 'tab3'
+        ? resolvedTickets
+        : onlyOpenTickets;
+    const topTicket = onlyOpenTickets[0] || scheduledTickets[0] || openTickets[0];
 
     const svcDesktopRows: DataRowItem[] = serviceTickets.map((t: any) => {
       const resolved = t.status === 'RESOLVED';
@@ -1422,24 +1951,74 @@ function OtherRoleDashboards({ user }: { user: any }) {
 
     return (
       <div className="space-y-4">
-        <div className="lg:hidden">
+        <div className="lg:hidden pb-28">
           <Header
             role="SERVICE_TECH"
             initials="ST"
             roleTitle="Service technician"
             subtitle="Warranty, cleaning and maintenance"
           />
-          {svcUpNext.length > 0 ? (
-            <UpNextList role="SERVICE_TECH" items={svcUpNext} />
-          ) : (
-            <PriorityCard
+          <PriorityCard
+            role="SERVICE_TECH"
+            icon={<AlertTriangle className="w-5 h-5 text-[#facc15]" />}
+            title={
+              topTicket
+                ? `${topTicket.ticketNo} · ${topTicket.inquiry?.customerName || 'Customer'}`
+                : jobsLoading
+                ? 'Loading assigned tickets...'
+                : 'No Assigned Tickets Yet'
+            }
+            subtitle={
+              topTicket
+                ? `${topTicket.issueType || 'Service Request'} · ${topTicket.inquiry?.city || 'Gujarat'}`
+                : 'Service tickets assigned by Ops Manager will appear here'
+            }
+            badgeText={topTicket ? (topTicket.isUrgent ? 'Urgent' : 'Open') : 'Queue'}
+            onClick={() => router.push('/service')}
+          />
+          <MobileTabs
+            role="SERVICE_TECH"
+            active={svcTab}
+            onChange={setOtherTab}
+            tabs={[
+              { id: 'tab1', label: `Open (${onlyOpenTickets.length})` },
+              { id: 'tab2', label: `Scheduled (${scheduledTickets.length})` },
+              { id: 'tab3', label: `Done (${resolvedTickets.length})` },
+            ]}
+          />
+          {svcSource.length > 0 ? (
+            <UpNextList
               role="SERVICE_TECH"
-              icon={<AlertTriangle className="w-5 h-5 text-[#facc15]" />}
-              title={jobsLoading ? 'Loading assigned tickets...' : 'No Assigned Tickets Yet'}
-              subtitle="Service tickets assigned by Ops Manager will appear here"
-              badgeText="Queue"
-              onClick={() => router.push('/service')}
+              title={
+                svcTab === 'tab2'
+                  ? 'SCHEDULED VISITS'
+                  : svcTab === 'tab3'
+                  ? 'RESOLVED TICKETS'
+                  : 'OPEN TICKETS'
+              }
+              items={svcSource.slice(0, 8).map((t: any) => {
+                const resolved = t.status === 'RESOLVED';
+                return {
+                  id: t.ticketNo || t.id,
+                  icon: <Wrench className="w-4 h-4" />,
+                  title: `${t.ticketNo} · ${t.inquiry?.customerName || 'Customer'}`,
+                  subtitle: `${t.issueType || 'Service Request'} · ${t.inquiry?.city || 'Gujarat'}`,
+                  badgeText: resolved
+                    ? 'Done'
+                    : t.status === 'VISIT_SCHEDULED'
+                    ? 'Scheduled'
+                    : t.isUrgent
+                    ? 'Urgent'
+                    : 'Open',
+                  badgeType: resolved ? 'docs' : t.isUrgent ? 'urgent' : 'today',
+                  onClick: () => router.push('/service'),
+                };
+              })}
             />
+          ) : (
+            <div className="mx-3.5 mt-3 p-5 bg-white rounded-2xl border border-black/5 text-center text-xs text-typhoon-muted">
+              {jobsLoading ? 'Loading service tickets...' : 'Nothing in this tab.'}
+            </div>
           )}
           <MainButton
             role="SERVICE_TECH"

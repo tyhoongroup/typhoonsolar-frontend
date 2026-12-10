@@ -16,7 +16,12 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
   console.log('[SW] Background notification received:', payload);
 
-  const title = payload.notification?.title || 'Typhoon Solar Alert';
+  const rawTitle = payload.notification?.title || 'Typhoon Solar Alert';
+  const pushUser = payload.data?.userName || '';
+  const title =
+    pushUser && !rawTitle.toLowerCase().includes(pushUser.toLowerCase())
+      ? `${rawTitle} · ${pushUser}`
+      : rawTitle;
   const options = {
     body: payload.notification?.body || 'New operational update received',
     icon: '/icons/icon-192x192.png',

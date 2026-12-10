@@ -86,12 +86,16 @@ export default function DashboardLayout({
       setActiveTab('projects');
     } else if (pathname === '/followups' || pathname.startsWith('/followups')) {
       setActiveTab('followups');
+    } else if (pathname === '/inquiries/new' || pathname.startsWith('/inquiries/new')) {
+      setActiveTab('new_inquiry');
     } else if (pathname === '/inquiries') {
       setActiveTab('inquiries');
     } else if (pathname.includes('/inquiries')) {
       setActiveTab('inquiries');
     } else if (pathname.includes('/quotations')) {
       setActiveTab('quotations');
+    } else if (pathname.includes('/users')) {
+      setActiveTab('users');
     } else if (pathname.includes('/team')) {
       setActiveTab('team');
     } else {
@@ -317,7 +321,36 @@ export default function DashboardLayout({
       };
     }
 
-    // Default: Operations Manager & Admin
+    if (role === 'ADMIN') {
+      return {
+        mobile: [
+          { id: 'home', label: 'Home', iconName: 'home', href: '/dashboard' },
+          { id: 'users', label: 'Users', iconName: 'team', href: '/users' },
+          { id: 'inquiries', label: 'Leads', iconName: 'inquiries', href: '/inquiries' },
+          { id: 'new_inquiry', label: 'Inquiry', iconName: 'jobs', href: '/inquiries/new' },
+          { id: 'more', label: 'More', iconName: 'more', href: '#more' },
+        ],
+        desktop: [
+          { id: 'dashboard', label: 'Admin Portal', iconName: 'dashboard' },
+          { id: 'users', label: 'Users & Access', iconName: 'team' },
+          { id: 'pipeline', label: 'Inquiries & Projects', iconName: 'inquiries' },
+          { id: 'team', label: 'Team & Follow-ups', iconName: 'team' },
+          { id: 'followups', label: 'All Follow-ups', iconName: 'portal' },
+          { id: 'projects', label: 'All Projects', iconName: 'portal' },
+          { id: 'quotations', label: 'Quotations & BOM', iconName: 'portal' },
+          { id: 'portal', label: 'Portal & Subsidy', iconName: 'portal' },
+          { id: 'material', label: 'Material & Challan', iconName: 'material' },
+          { id: 'stock', label: 'Stock & Inventory', iconName: 'stock' },
+          { id: 'installation', label: 'Site Installation', iconName: 'install' },
+          { id: 'payments', label: 'Accounts & Ledgers', iconName: 'accounts' },
+          { id: 'tickets', label: 'Service Tickets', iconName: 'service' },
+          { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
+          { id: 'service_new', label: 'After-Service Inquiry', iconName: 'service' },
+        ],
+      };
+    }
+
+    // Default: Operations Manager
     return {
       mobile: [
         { id: 'home', label: 'Home', iconName: 'home', href: '/dashboard' },
@@ -347,6 +380,37 @@ export default function DashboardLayout({
 
   const nav = getNavItems();
 
+  const getMobileActiveTab = (): string => {
+    const mobileIds = new Set(nav.mobile.map((item) => item.id));
+    if (mobileIds.has(activeTab)) return activeTab;
+
+    const fallbackMap: Record<string, string> = {
+      meter: 'portal',
+      subsidy: 'portal',
+      sr: 'portal',
+      verify: 'material',
+      unload: 'material',
+      planning: 'material',
+      serials: 'installation',
+      checklist: 'installation',
+      jobs: 'installation',
+      accounts: 'payments',
+      milestones: 'payments',
+      service: 'tickets',
+      pipeline: 'inquiries',
+    };
+
+    if (pathname.includes('/payments') && mobileIds.has('payments')) {
+      return 'payments';
+    }
+    const mapped = fallbackMap[activeTab];
+    if (mapped && mobileIds.has(mapped)) return mapped;
+    if (pathname !== '/dashboard' && mobileIds.has('more')) return 'more';
+    return 'home';
+  };
+
+  const mobileActiveTab = getMobileActiveTab();
+
   const handleNavSelect = (id: string) => {
     if (id === 'more') {
       setIsMoreOpen(true);
@@ -370,6 +434,7 @@ export default function DashboardLayout({
     else if (id === 'installation' || id === 'jobs') router.push('/installation');
     else if (id === 'payments' || id === 'milestones') router.push('/payments?tab=due');
     else if (id === 'accounts') router.push('/payments');
+    else if (id === 'users') router.push('/users');
     else if (id === 'team') router.push('/team');
     else if (id === 'service_new') router.push('/service/new');
     else if (id === 'service') router.push('/service?tab=open');
@@ -442,6 +507,7 @@ export default function DashboardLayout({
                     stock: 'Stock & Inventory',
                     quotations: 'Quotations',
                     followups: 'Follow-ups',
+                    users: 'Users & Access',
                     team: 'Team',
                     documents: 'Documents',
                     assign: 'Assign',
@@ -499,7 +565,7 @@ export default function DashboardLayout({
         <BottomNav
           role={user.role}
           items={nav.mobile}
-          activeId={activeTab}
+          activeId={mobileActiveTab}
           onTabChange={handleNavSelect}
           onMoreClick={() => setIsMoreOpen(true)}
         />

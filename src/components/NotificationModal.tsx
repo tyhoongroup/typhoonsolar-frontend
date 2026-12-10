@@ -91,9 +91,9 @@ export function NotificationModal({ isOpen, onClose }: NotificationModalProps) {
       const perm = await requestNotificationPermission();
       setPushStatus(perm);
       if (perm === 'granted') {
-        toast.success('Push notifications enabled!');
+        toast.success(`Push notifications enabled for ${user?.fullName || 'you'}!`);
         await triggerSystemNotification('Typhoon Solar Notifications Active', {
-          body: 'You will receive instant alerts for customer inquiries, milestones, and task handovers.',
+          body: `Hi ${user?.fullName || 'Team Member'}, you will receive instant alerts for customer inquiries, milestones, and task handovers.`,
         });
       } else {
         toast.error('Notifications were not granted.');

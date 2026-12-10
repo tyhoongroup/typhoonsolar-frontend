@@ -42,12 +42,28 @@ export async function requestNotificationPermission(): Promise<'granted' | 'deni
 export async function triggerSystemNotification(title: string, options?: NotificationOptions & { url?: string }) {
   if (typeof window === 'undefined') return;
 
+  let currentUserName = '';
+  try {
+    const rawUser = localStorage.getItem('user');
+    if (rawUser) {
+      const parsed = JSON.parse(rawUser);
+      currentUserName = (parsed?.fullName || '').trim();
+    }
+  } catch {
+    // ignore storage parse error
+  }
+
+  const finalTitle =
+    currentUserName && !title.toLowerCase().includes(currentUserName.toLowerCase())
+      ? `${title} · ${currentUserName}`
+      : title;
+
   if ('Notification' in window && Notification.permission === 'granted') {
     // If service worker is ready, trigger via showNotification for mobile lockscreen & background support
     if ('serviceWorker' in navigator) {
       try {
         const reg = await navigator.serviceWorker.ready;
-        return (reg as any).showNotification(title, {
+        return (reg as any).showNotification(finalTitle, {
           icon: '/icons/icon-192x192.png',
           badge: '/icons/icon-192x192.png',
           vibrate: [200, 100, 200],
@@ -59,7 +75,7 @@ export async function triggerSystemNotification(title: string, options?: Notific
     }
 
     try {
-      return new Notification(title, {
+      return new Notification(finalTitle, {
         icon: '/icons/icon-192x192.png',
         ...options,
       });

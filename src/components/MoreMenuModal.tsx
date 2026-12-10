@@ -134,9 +134,9 @@ export function MoreMenuModal({
     try {
       const permission = await requestNotificationPermission();
       if (permission === 'granted') {
-        toast.success('Push notifications enabled successfully!');
+        toast.success(`Push notifications enabled for ${user?.fullName || 'you'}!`);
         await triggerSystemNotification('Typhoon Solar Notifications Active', {
-          body: 'You will receive instant alerts for inquiries, milestones, and handovers.',
+          body: `Hi ${user?.fullName || 'Team Member'}, you will receive instant alerts for inquiries, milestones, and handovers.`,
         });
       } else {
         toast.error('Notifications were not allowed.');
@@ -323,6 +323,26 @@ export function MoreMenuModal({
 
       case 'OPS_MANAGER':
       case 'ADMIN':
+      case 'ADMIN':
+        return {
+          roleTag: 'ADMIN PORTAL',
+          primaryCta: {
+            label: '+ Manage Users & Roles',
+            path: '/users',
+          },
+          metrics: { val1: 'All', label1: 'Full access', val2: 'Live', label2: 'Control' },
+          items: [
+            { num: '01', title: 'Users & Roles', desc: 'Create users, assign roles & permanent IDs', path: '/users' },
+            { num: '02', title: 'All Leads & Inquiries', desc: 'Assign salesperson & manage inquiries', path: '/inquiries' },
+            { num: '03', title: 'Add New Inquiry', desc: 'Create a new solar customer inquiry', path: '/inquiries/new' },
+            { num: '04', title: 'Team Work Tracker', desc: 'Check staff progress & delays', path: '/team' },
+            { num: '05', title: 'All Projects', desc: 'View documents & stage for all projects', path: '/projects' },
+            { num: '06', title: 'Portal & Subsidy', desc: 'Manage DISCOM SR, meter & subsidy steps', path: '/portal' },
+            { num: '07', title: 'Material & Stock', desc: 'Manage BOM, dispatch & inventory', path: '/material' },
+            { num: '08', title: 'Payments & Service', desc: 'Check ledgers, bills & service tickets', path: '/payments' },
+          ],
+        };
+
       default:
         return {
           roleTag: role === 'ADMIN' ? 'ADMIN' : 'OPS MANAGER',
@@ -398,7 +418,8 @@ export function MoreMenuModal({
     if (t.includes('subsidy') || p.includes('tab=subsidy')) return <IndianRupee className={cls} />;
     if (p.includes('/portal') || t.includes('portal')) return <ShieldCheck className={cls} />;
 
-    // Team & SLA
+    // Team & Users
+    if (p.includes('/users') || t.includes('user')) return <Users className={cls} />;
     if (p.includes('/team') || t.includes('team')) return <Users className={cls} />;
 
     // Stock & Material
