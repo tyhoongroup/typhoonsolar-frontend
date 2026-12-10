@@ -29,6 +29,8 @@ export default function ProfilePage() {
   const [phone, setPhone] = useState(user?.phone || '');
   const [email, setEmail] = useState((user as any)?.email || '');
   const [isSaving, setIsSaving] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [savingPin, setSavingPin] = useState(false);
   const [isAppInstalled, setIsAppInstalled] = useState(false);
 
   useEffect(() => {
@@ -82,6 +84,29 @@ export default function ProfilePage() {
       toast.error(err.message || 'Failed to update profile.');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSavePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(pinInput)) {
+      toast.error('Please enter a valid 4-digit PIN.');
+      return;
+    }
+    setSavingPin(true);
+    try {
+      const res = await fetchWithAuth('/api/v1/auth/pin', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: pinInput }),
+      });
+      if (!res.ok) throw new Error('Failed to save PIN');
+      setPinInput('');
+      toast.success('4-digit login PIN saved! You can now sign in with User ID + PIN.');
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not save PIN.');
+    } finally {
+      setSavingPin(false);
     }
   };
 
@@ -187,6 +212,50 @@ export default function ProfilePage() {
                 {isSaving ? 'Saving...' : 'Save Profile Changes'}
               </button>
             </div>
+          </form>
+        </div>
+
+        {/* Bank-Grade 4-Digit Login PIN Card */}
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-3">
+          <div className="flex items-center gap-3">
+            <div
+              style={{
+                backgroundColor: `color-mix(in srgb, ${theme.hex.accentBg} 14%, #ffffff)`,
+                color: theme.hex.cardDarkBg,
+              }}
+              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+            >
+              <Lock className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-typhoon-navy">4-Digit Quick Login PIN</h3>
+              <p className="text-[11px] text-typhoon-muted">
+                Set a 4-digit bank-grade PIN for fast sign-in with your User ID
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSavePin} className="flex items-center gap-2.5">
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              placeholder="Enter 4-digit PIN"
+              className="flex-1 px-3.5 py-2.5 bg-typhoon-sand/40 border border-typhoon-border rounded-xl text-xs font-mono font-bold tracking-[0.35em] text-typhoon-navy focus:outline-none focus:border-typhoon-gold"
+            />
+            <button
+              type="submit"
+              disabled={savingPin}
+              style={{
+                backgroundColor: theme.hex.accentBg,
+                color: theme.hex.accentTextColor,
+              }}
+              className="px-4 py-2.5 rounded-xl text-xs font-bold shadow-soft hover:opacity-95 disabled:opacity-50 shrink-0 cursor-pointer"
+            >
+              {savingPin ? 'Saving...' : 'Save PIN'}
+            </button>
           </form>
         </div>
 

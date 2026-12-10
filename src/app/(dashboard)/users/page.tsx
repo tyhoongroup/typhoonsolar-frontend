@@ -70,6 +70,7 @@ export default function UsersPage() {
     address: '',
     role: 'SALESPERSON',
     password: '',
+    pin: '',
     isActive: true,
   });
 
@@ -113,6 +114,7 @@ export default function UsersPage() {
       address: '',
       role: 'SALESPERSON',
       password: '',
+      pin: '',
       isActive: true,
     });
     setIsModalOpen(true);
@@ -127,6 +129,7 @@ export default function UsersPage() {
       address: u.address || '',
       role: u.role || 'SALESPERSON',
       password: '',
+      pin: '',
       isActive: u.isActive,
     });
     setIsModalOpen(true);
@@ -166,6 +169,9 @@ export default function UsersPage() {
         }
       } else {
         payload.password = form.password.trim();
+      }
+      if (/^\d{4}$/.test(form.pin.trim())) {
+        payload.pin = form.pin.trim();
       }
 
       const res = await fetch(url, {
@@ -520,18 +526,34 @@ export default function UsersPage() {
                 />
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{editingUser ? 'New Password (leave blank to keep current)' : 'Password * (min 6 chars)'}</span>
-                </label>
-                <input
-                  type="password"
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder={editingUser ? '••••••' : 'Enter login password'}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-[#2563EB] focus:outline-none"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{editingUser ? 'New Password (optional)' : 'Password * (min 6)'}</span>
+                  </label>
+                  <input
+                    type="password"
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder={editingUser ? '••••••' : 'Enter password'}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-[#2563EB] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    4-Digit PIN (optional)
+                  </label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={form.pin}
+                    onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                    placeholder="e.g. 1234"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] focus:border-[#2563EB] focus:outline-none font-mono tracking-widest"
+                  />
+                </div>
               </div>
 
               {editingUser && (
