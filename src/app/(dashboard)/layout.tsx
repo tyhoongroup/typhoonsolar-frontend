@@ -96,6 +96,8 @@ export default function DashboardLayout({
       setActiveTab('quotations');
     } else if (pathname.includes('/users')) {
       setActiveTab('users');
+    } else if (pathname.includes('/expenses')) {
+      setActiveTab('expenses');
     } else if (pathname.includes('/team')) {
       setActiveTab('team');
     } else {
@@ -334,6 +336,7 @@ export default function DashboardLayout({
         desktop: [
           { id: 'dashboard', label: 'Admin Portal', iconName: 'dashboard' },
           { id: 'users', label: 'Users & Access', iconName: 'team' },
+          { id: 'expenses', label: 'Office Expenses', iconName: 'accounts' },
           { id: 'pipeline', label: 'Inquiries & Projects', iconName: 'inquiries' },
           { id: 'team', label: 'Team & Follow-ups', iconName: 'team' },
           { id: 'followups', label: 'All Follow-ups', iconName: 'portal' },
@@ -436,6 +439,7 @@ export default function DashboardLayout({
     else if (id === 'payments' || id === 'milestones') router.push('/payments?tab=due');
     else if (id === 'accounts') router.push('/payments');
     else if (id === 'users') router.push('/users');
+    else if (id === 'expenses') router.push('/expenses');
     else if (id === 'team') router.push('/team');
     else if (id === 'service_new') router.push('/service/new');
     else if (id === 'service') router.push('/service?tab=open');
@@ -509,6 +513,7 @@ export default function DashboardLayout({
                     quotations: 'Quotations',
                     followups: 'Follow-ups',
                     users: 'Users & Access',
+                    expenses: 'Office Expenses',
                     team: 'Team',
                     documents: 'Documents',
                     assign: 'Assign',

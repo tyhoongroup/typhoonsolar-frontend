@@ -331,7 +331,8 @@ export function MoreMenuModal({
           metrics: { val1: 'All', label1: 'Full access', val2: 'Live', label2: 'Control' },
           items: [
             { num: '01', title: 'Users & Roles', desc: 'Create users, assign roles & permanent IDs', path: '/users' },
-            { num: '02', title: 'All Leads & Inquiries', desc: 'Assign salesperson & manage inquiries', path: '/inquiries' },
+            { num: '02', title: 'Office Expenses', desc: 'Track rent, utilities, travel & bills', path: '/expenses' },
+            { num: '03', title: 'All Leads & Inquiries', desc: 'Assign salesperson & manage inquiries', path: '/inquiries' },
             { num: '03', title: 'Add New Inquiry', desc: 'Create a new solar customer inquiry', path: '/inquiries/new' },
             { num: '04', title: 'Team Work Tracker', desc: 'Check staff progress & delays', path: '/team' },
             { num: '05', title: 'All Projects', desc: 'View documents & stage for all projects', path: '/projects' },
@@ -409,6 +410,7 @@ export function MoreMenuModal({
     // Payments & Accounts
     if (t.includes('paid receipt') || t.includes('receipt')) return <Receipt className={cls} />;
     if (t.includes('pending payment') || t.includes('due')) return <Clock className={cls} />;
+    if (p.includes('/expenses') || t.includes('expense')) return <Receipt className={cls} />;
     if (p.includes('/payments') || t.includes('payment') || t.includes('ledger')) return <Wallet className={cls} />;
 
     // Portal & Subsidy

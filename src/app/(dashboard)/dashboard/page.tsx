@@ -341,9 +341,10 @@ export default function DashboardPage() {
           </div>
 
           {user.role === 'ADMIN' && (
-            <div className="grid grid-cols-6 gap-3">
+            <div className="grid grid-cols-7 gap-3">
               {[
                 { label: 'Users & IDs', sub: 'Manage staff & roles', path: '/users', accent: 'text-[#2563EB] bg-blue-50' },
+                { label: 'Office Expenses', sub: 'Rent, bills & spend', path: '/expenses', accent: 'text-rose-600 bg-rose-50' },
                 { label: 'Leads & Visits', sub: 'Sales pipeline', path: '/inquiries', accent: 'text-amber-600 bg-amber-50' },
                 { label: 'Portal & Subsidy', sub: 'SR, meter & claim', path: '/portal', accent: 'text-teal-600 bg-teal-50' },
                 { label: 'Material & Stock', sub: 'BOM & inventory', path: '/material', accent: 'text-sky-600 bg-sky-50' },
