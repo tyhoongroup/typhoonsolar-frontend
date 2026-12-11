@@ -385,9 +385,11 @@ export default function ProjectDetailPage() {
           : cfg.index === 2
           ? `/inquiries/${inquiry?.followupId || rawId}/site-visit`
           : cfg.index === 3
-          ? `/quotations/new`
+          ? `/quotations/new?inquiryId=${inquiry?.followupId || rawId}`
           : cfg.index === 4
-          ? `/inquiries/${inquiry?.followupId || rawId}/deal-closed`
+          ? isDealClosed
+            ? `/projects/${inquiry?.followupId || rawId}/documents`
+            : `/inquiries/${inquiry?.followupId || rawId}/deal-closed`
           : `${cfg.workspaceUrl}/projects/${inquiry?.followupId || rawId}`,
     };
   });
