@@ -29,9 +29,11 @@ import { QuotationPdfPreview, BomItem } from '@/components/QuotationPdfPreview';
 export default function NewQuotationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const queryInquiryId = searchParams.get('inquiryId') || 'F-1026';
+  const initialInquiryId = searchParams.get('inquiryId') || '';
   const { user, theme } = useCurrentUser();
 
+  const [selectedInquiryId, setSelectedInquiryId] = useState(initialInquiryId);
+  const [inquiriesList, setInquiriesList] = useState<any[]>([]);
   const [inquiry, setInquiry] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [savedQuote, setSavedQuote] = useState<any>(null);
@@ -137,7 +139,7 @@ export default function NewQuotationPage() {
     }
   }, [autoTotalProjectCost, isCostManual]);
 
-  // Load Inquiry data
+  // Load Inquiries list & selected Inquiry data
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
     if (!token) {
@@ -145,7 +147,28 @@ export default function NewQuotationPage() {
       return;
     }
 
-    fetch(`/api/v1/inquiries/${queryInquiryId}`, {
+    fetch('/api/v1/inquiries?limit=100', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const list = Array.isArray(data) ? data : data?.data || [];
+        setInquiriesList(list);
+        if (!selectedInquiryId && list.length > 0) {
+          setSelectedInquiryId(list[0].followupId || list[0].id);
+        }
+      })
+      .catch(() => {});
+  }, [router]);
+
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+    if (!token || !selectedInquiryId) {
+      setInquiry(null);
+      return;
+    }
+
+    fetch(`/api/v1/inquiries/${encodeURIComponent(selectedInquiryId)}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -163,10 +186,12 @@ export default function NewQuotationPage() {
             setTotalProjectCostQ(Math.round(reqKw * 50000));
             setInverterKw(reqKw <= 3 ? 3.3 : reqKw <= 5 ? 5.0 : 6.0);
           }
+        } else {
+          setInquiry(null);
         }
       })
-      .catch(() => {});
-  }, [queryInquiryId, router]);
+      .catch(() => setInquiry(null));
+  }, [selectedInquiryId]);
 
   // Live Formula Calculations matching Excel sheet:
   const systemCostR = isCostManual
@@ -210,6 +235,11 @@ export default function NewQuotationPage() {
       return;
     }
 
+    if (!inquiry?.id && !selectedInquiryId) {
+      toast.error('Please select a customer inquiry before saving.');
+      return null;
+    }
+
     setLoading(true);
     try {
       const res = await fetch('/api/v1/quotations/save', {
@@ -219,7 +249,7 @@ export default function NewQuotationPage() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          inquiryId: inquiry?.id || queryInquiryId,
+          inquiryId: inquiry?.id || selectedInquiryId,
           panelBrand: panelMaker,
           panelTech,
           panelWattage: wattage,
@@ -258,9 +288,13 @@ export default function NewQuotationPage() {
       quote = await handleSaveQuotation();
     }
 
-    const custPhone = inquiry?.customerPhone?.replace(/\D/g, '') || '9825012345';
-    const custName = inquiry?.customerName || 'Valued Customer';
-    const quoteNo = quote?.quotationNo || `TSS/2627/${queryInquiryId}`;
+    const custPhone = inquiry?.customerPhone?.replace(/\D/g, '') || '';
+    if (!custPhone) {
+      toast.error('Please select an inquiry with a valid phone number.');
+      return;
+    }
+    const custName = inquiry?.customerName || 'Customer';
+    const quoteNo = quote?.quotationNo || `TSS/2627/${inquiry?.followupId || selectedInquiryId || 'DRAFT'}`;
 
     const messageText = `Namaste ${custName},\n\nGreetings from *Typhoon Solar*!\n\nHere is your official Rooftop Solar Quotation (${quoteNo}):\n• System Capacity: *${capacityKw} kWp* (${numPanels} x ${wattage}W ${panelMaker} ${panelTech})\n• Inverter: *${inverterKw} kW ${inverterMaker}*\n• Grid Phase: *${meterPhase}*\n• Total Project Cost: *₹${totalProjectCostQ.toLocaleString('en-IN')}*\n• Central Subsidy (PM Surya Ghar): *₹${totalSubsidyW.toLocaleString('en-IN')}*\n• Net Investment after Subsidy: *₹${costAfterSubsidyX.toLocaleString('en-IN')}*\n\n*Payment Terms:*\n• 1st Payment (80%): ₹${firstPayment80Y.toLocaleString('en-IN')}\n• Final Payment (20%): ₹${finalPayment20Z.toLocaleString('en-IN')}\n\n*Savings & Payback:*\n• Annual Generation: *${annualGenerationKwhAA.toLocaleString('en-IN')} Units/year*\n• Annual Savings: *₹${annualSavingsRsAC.toLocaleString('en-IN')}/year*\n• Estimated Payback: *${paybackYearsAD} Years*\n\n*Typhoon Solar - Clean Energy, Smarter Savings*`;
 
@@ -318,7 +352,7 @@ export default function NewQuotationPage() {
             Quotation engine
           </h1>
           <p style={{ color: headerSubtextColor }} className="text-xs mt-1 font-medium">
-            {inquiry?.followupId || queryInquiryId} · {inquiry?.customerName || 'Customer Lead'} · PM Surya Ghar Subsidy
+            {inquiry ? `${inquiry.followupId} · ${inquiry.customerName}` : 'Select an Inquiry'} · PM Surya Ghar Subsidy
           </p>
 
           {/* 3-Step Nav Switcher */}
@@ -382,21 +416,55 @@ export default function NewQuotationPage() {
       {/* 2. Main Content Container */}
       <div className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
         {/* Customer Header Card */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-soft flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-bold tracking-widest text-slate-400 uppercase block">
-              QUOTATION FOR
+        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-soft space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold tracking-widest text-slate-400 uppercase block">
+                QUOTATION FOR
+              </span>
+              <h3 className="text-base font-bold text-[#0B1E36] truncate">
+                {inquiry ? inquiry.customerName : 'No Inquiry Selected'}
+              </h3>
+              <p className="text-xs text-slate-500 truncate">
+                {inquiry
+                  ? `${inquiry.followupId} · +91 ${inquiry.customerPhone || '—'} · ${inquiry.city || '—'}`
+                  : inquiriesList.length === 0
+                  ? 'No inquiries in database yet — create one first.'
+                  : 'Choose an inquiry below to load customer details.'}
+              </p>
+            </div>
+            <span className="text-xs font-bold px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full shrink-0">
+              {inquiry?.stage ? inquiry.stage.replace(/_/g, ' ') : 'Stage 3: Quotation'}
             </span>
-            <h3 className="text-base font-bold text-[#0B1E36]">
-              {inquiry?.customerName || 'Ramesh Patel'}
-            </h3>
-            <p className="text-xs text-slate-500">
-              +91 {inquiry?.customerPhone || '9825012345'} · {inquiry?.city || 'Vadodara'}
-            </p>
           </div>
-          <span className="text-xs font-bold px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full">
-            Stage 3: Quotation
-          </span>
+
+          {inquiriesList.length > 0 ? (
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                Select Customer / Inquiry
+              </label>
+              <select
+                value={selectedInquiryId}
+                onChange={(e) => setSelectedInquiryId(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-[#0B1E36] focus:outline-none focus:ring-2 focus:ring-amber-400"
+              >
+                <option value="">-- Select an inquiry --</option>
+                {inquiriesList.map((inq) => (
+                  <option key={inq.id} value={inq.followupId || inq.id}>
+                    {inq.followupId} · {inq.customerName} ({inq.requestedKw || 0} kW · {inq.city || 'N/A'})
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => router.push('/inquiries/new')}
+              className="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition cursor-pointer"
+            >
+              + Create New Inquiry First
+            </button>
+          )}
         </div>
 
         {/* STEP 1: SYSTEM INPUTS & PRICING */}
@@ -876,7 +944,10 @@ export default function NewQuotationPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => router.push(`/inquiries/${inquiry?.followupId || queryInquiryId}/deal-closed`)}
+                  onClick={() => {
+                    const target = inquiry?.followupId || selectedInquiryId;
+                    router.push(target ? `/inquiries/${target}/deal-closed` : '/inquiries');
+                  }}
                   className="py-3.5 px-4 rounded-2xl bg-[#F59E0B] hover:bg-amber-500 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4" />
@@ -910,11 +981,11 @@ export default function NewQuotationPage() {
       {showPdfModal && (
         <QuotationPdfPreview
           data={{
-            quotationNo: savedQuote?.quotationNo || `TSS/2627/${(inquiry?.followupId || queryInquiryId).replace(/\D/g, '') || '362'}`,
-            createdByName: user?.fullName || 'Anand Kumar (Ops Manager)',
-            customerName: inquiry?.customerName || 'MAJIDBHAI CHAUHAN',
-            contactNo: inquiry?.customerPhone ? `+91 ${inquiry.customerPhone}` : '+91 96248 28181',
-            address: inquiry?.address || inquiry?.city || 'Vadodara, Gujarat',
+            quotationNo: savedQuote?.quotationNo || (inquiry?.followupId ? `TSS/2627/${inquiry.followupId.replace(/\D/g, '') || '001'}` : 'TSS/2627/DRAFT'),
+            createdByName: user?.fullName || 'Typhoon Solar Team',
+            customerName: inquiry?.customerName || '—',
+            contactNo: inquiry?.customerPhone ? `+91 ${inquiry.customerPhone}` : '—',
+            address: inquiry?.address || inquiry?.city || '—',
             projectType: isCommercialQuote ? 'Commercial Solar Project' : 'Residential Solar Project',
             isCommercial: isCommercialQuote,
             systemSizeKw: capacityKw,
@@ -947,12 +1018,21 @@ export default function NewQuotationPage() {
             treesSavedAnnually: treesSavedAE,
             co2ReductionTonnes: co2TonnesAF,
             bomItems: bomList,
-            inquiryId: inquiry?.followupId || queryInquiryId,
+            inquiryId: inquiry?.followupId || selectedInquiryId || '—',
           }}
           onClose={() => setShowPdfModal(false)}
-          onReturnToInquiry={() => router.push(`/inquiries/${inquiry?.followupId || queryInquiryId}`)}
-          onCloseDeal={() => router.push(`/inquiries/${inquiry?.followupId || queryInquiryId}/deal-closed`)}
-          onFollowup={() => router.push(`/inquiries/${inquiry?.followupId || queryInquiryId}`)}
+          onReturnToInquiry={() => {
+            const target = inquiry?.followupId || selectedInquiryId;
+            router.push(target ? `/inquiries/${target}` : '/inquiries');
+          }}
+          onCloseDeal={() => {
+            const target = inquiry?.followupId || selectedInquiryId;
+            router.push(target ? `/inquiries/${target}/deal-closed` : '/inquiries');
+          }}
+          onFollowup={() => {
+            const target = inquiry?.followupId || selectedInquiryId;
+            router.push(target ? `/inquiries/${target}` : '/inquiries');
+          }}
         />
       )}
     </div>
