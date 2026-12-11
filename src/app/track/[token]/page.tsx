@@ -83,6 +83,8 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
   }
 
   const stageNum = Number(data.stageNumber || 1);
+  const totalStages = Number(data.totalStages || 15);
+  const progressPct = Number(data.progressPercentage || Math.round((stageNum / totalStages) * 100));
   const paidAmount = Number(data.totalPaid || 0);
   const pendingAmount = Number(data.totalPending || 0);
   const activeQuery = data.activeQuery || null;
@@ -92,22 +94,31 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
   return (
     <div className="min-h-screen bg-typhoon-sand max-w-md mx-auto shadow-2xl pb-16">
       {/* Forest Emerald Header Block (Screen 8) */}
-      <div className="bg-[#064e3b] text-white pt-10 pb-16 px-6 rounded-b-[36px] relative shadow-soft">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-8 h-8 rounded-full border border-[#10b981]/50 bg-white/10 text-[#34d399] font-bold text-xs flex items-center justify-center">
-            TS
+      <div className="bg-[#064e3b] text-white pt-8 pb-16 px-6 rounded-b-[36px] relative shadow-soft">
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="bg-white px-2.5 py-1 inline-flex items-center">
+            <img
+              src="/images/typhoon-logo.png"
+              alt="Typhoon Solar System"
+              className="h-8 w-auto object-contain"
+            />
           </div>
-          <span className="text-[11px] font-bold tracking-widest text-[#34d399] uppercase">
-            TYPHOON SOLAR
-          </span>
+          {data?.followupId && (
+            <span className="text-[11px] font-bold tracking-wider text-[#34d399] bg-white/10 px-2.5 py-1 rounded-full">
+              {data.followupId}
+            </span>
+          )}
         </div>
 
         <h1 className="text-3xl font-serif font-bold text-white tracking-tight">
           {data?.customerName ? `${data.customerName}'s Solar Project` : 'Your solar project'}
         </h1>
-        <p className="text-xs text-white/70 mt-1">
+        <p className="text-xs text-white/80 mt-1">
           {data ? `${data.requestedKw} kW (${data.meterPhase}) · ${data.city}` : 'Public tracking link · no login'}
         </p>
+        {data?.address && (
+          <p className="text-[11px] text-white/60 mt-0.5 truncate">{data.address}</p>
+        )}
       </div>
 
       {/* Summary Tiles: Paid vs Pending (Screen 11) */}
@@ -155,32 +166,111 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
         <div className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft">
           <div className="flex justify-between text-xs font-bold text-typhoon-navy mb-2">
             <span>Project progress</span>
-            <span className="text-typhoon-gold">Stage {stageNum} of 10</span>
+            <span className="text-typhoon-gold">Stage {stageNum} of {totalStages}</span>
           </div>
           <div className="w-full bg-typhoon-sand h-2.5 rounded-full overflow-hidden">
             <div
               className="bg-typhoon-gold h-full rounded-full transition-all duration-500"
-              style={{ width: `${Math.min(stageNum * 10, 100)}%` }}
+              style={{ width: `${Math.min(progressPct, 100)}%` }}
             />
           </div>
         </div>
 
-        {/* Priority Card: Active Stage (Driven dynamically by data.stageNumber) */}
+        {/* Exact Project & System Details */}
+        <div className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft space-y-2.5">
+          <h4 className="text-[10px] font-bold tracking-widest text-typhoon-muted uppercase">
+            PROJECT DETAILS
+          </h4>
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div className="bg-typhoon-sand/60 rounded-xl p-2.5">
+              <span className="text-[10px] text-typhoon-muted block">Project ID</span>
+              <span className="font-bold text-typhoon-navy">{data.followupId || '—'}</span>
+            </div>
+            <div className="bg-typhoon-sand/60 rounded-xl p-2.5">
+              <span className="text-[10px] text-typhoon-muted block">DISCOM SR Number</span>
+              <span className="font-bold text-typhoon-navy">{data.srNumber || 'Pending'}</span>
+            </div>
+            {data.quotation && (
+              <>
+                <div className="bg-typhoon-sand/60 rounded-xl p-2.5">
+                  <span className="text-[10px] text-typhoon-muted block">Solar Panels</span>
+                  <span className="font-bold text-typhoon-navy">
+                    {data.quotation.panelQuantity} × {data.quotation.panelWattage}W {data.quotation.panelBrand}
+                  </span>
+                </div>
+                <div className="bg-typhoon-sand/60 rounded-xl p-2.5">
+                  <span className="text-[10px] text-typhoon-muted block">Inverter</span>
+                  <span className="font-bold text-typhoon-navy">
+                    {data.quotation.inverterCapacityKw} kW {data.quotation.inverterBrand}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+          <div className="pt-1 flex items-center justify-between text-xs border-t border-typhoon-border/50">
+            <span className="text-typhoon-muted">Coordinator: <strong className="text-typhoon-navy">{salesName}</strong></span>
+            <a href={`tel:+91${salesPhone}`} className="font-bold text-emerald-700 hover:underline">
+              +91 {salesPhone}
+            </a>
+          </div>
+        </div>
+
+        {/* Payment Milestones Breakdown */}
+        {Array.isArray(data.payments) && data.payments.length > 0 && (
+          <div className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft space-y-2">
+            <h4 className="text-[10px] font-bold tracking-widest text-typhoon-muted uppercase">
+              PAYMENT MILESTONES
+            </h4>
+            <div className="divide-y divide-typhoon-border/40">
+              {data.payments.map((pm: any) => (
+                <div key={pm.id} className="py-2 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-bold text-typhoon-navy truncate">{pm.title}</p>
+                    <p className="text-[10px] text-typhoon-muted">
+                      {pm.status === 'PAID' ? 'Paid' : 'Pending'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-bold text-typhoon-navy">₹{Number(pm.amount || 0).toLocaleString('en-IN')}</span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        pm.status === 'PAID'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {pm.status === 'PAID' ? 'Paid' : 'Due'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Priority Card: Active Stage (Exact 15-Stage ProjectStage lifecycle) */}
         {(() => {
           const currentNum = Number(data?.stageNumber || 1);
           const stageDefs = [
-            { stage: 1, title: 'Application status', subtitle: 'Inquiry & site survey completed' },
-            { stage: 2, title: 'Documents verification & SR No', subtitle: data?.srNumber ? `SR ${data.srNumber} issued` : 'Awaiting DISCOM SR approval' },
-            { stage: 3, title: 'Material planning', subtitle: 'Solar panels & inverter dispatch' },
-            { stage: 4, title: 'Installation', subtitle: 'Structure assembly & array wiring' },
-            { stage: 5, title: 'Meter file', subtitle: 'CEI testing & safety filing' },
-            { stage: 6, title: 'System start', subtitle: 'Net meter installation & solar generation' },
-            { stage: 7, title: 'Subsidy claim', subtitle: 'PM Surya Ghar national portal claim' },
-            { stage: 8, title: 'Subsidy received', subtitle: 'DBT credited to bank account' },
-            { stage: 9, title: 'Bill filed and delivered', subtitle: 'Handover kit & warranty documents' },
-            { stage: 10, title: 'Feedback', subtitle: 'Customer satisfaction & review' },
+            { stage: 1, key: 'INQUIRY_RECEIVED', title: 'Inquiry Received', subtitle: 'Application registered with Typhoon Solar' },
+            { stage: 2, key: 'SITE_VISIT_PLANNED', title: 'Site Visit Planned', subtitle: 'Technical roof survey & shading check' },
+            { stage: 3, key: 'QUOTATION_SENT', title: 'Quotation Sent', subtitle: data?.quotation?.quotationNo ? `Quote ${data.quotation.quotationNo} shared` : 'System BOM & subsidy quote shared' },
+            { stage: 4, key: 'DEAL_CLOSED', title: 'Deal Closed & KYC', subtitle: 'Booking confirmed & customer documents collected' },
+            { stage: 5, key: 'GOVT_DOCS_SUBMITTED', title: 'Govt Portal Docs Submitted', subtitle: 'National / DISCOM portal verification in progress' },
+            { stage: 6, key: 'SR_NUMBER_ISSUED', title: 'SR Number Issued', subtitle: data?.srNumber ? `SR ${data.srNumber} issued` : 'Awaiting DISCOM SR approval' },
+            { stage: 7, key: 'MATERIAL_PLANNED', title: 'Material Planned', subtitle: 'Panels, inverter & BOS serials allocated' },
+            { stage: 8, key: 'MATERIAL_UNLOADED', title: 'Material Delivered on Site', subtitle: 'Solar equipment unloaded at your premises' },
+            { stage: 9, key: 'INSTALLATION_DONE', title: 'Installation Done', subtitle: 'Structure fabrication, panel mounting & wiring completed' },
+            { stage: 10, key: 'METER_FILE_SUBMITTED', title: 'Meter File Submitted', subtitle: 'CEI / DISCOM net-meter file submitted' },
+            { stage: 11, key: 'METER_STARTED', title: 'Net Meter Started', subtitle: 'Bidirectional meter live & solar generation started' },
+            { stage: 12, key: 'SUBSIDY_CLAIMED', title: 'Subsidy Claimed', subtitle: 'PM Surya Ghar subsidy claim submitted' },
+            { stage: 13, key: 'SUBSIDY_DISBURSED', title: 'Subsidy Disbursed', subtitle: 'Subsidy approved & released by portal' },
+            { stage: 14, key: 'SUBSIDY_RECEIVED', title: 'Subsidy Received', subtitle: 'Subsidy credited to customer bank account' },
+            { stage: 15, key: 'COMPLETED', title: 'Project Completed', subtitle: 'Final handover, warranty kit & feedback' },
           ];
-          const activeDef = stageDefs[Math.min(Math.max(currentNum - 1, 0), stageDefs.length - 1)];
+          const activeDef =
+            stageDefs.find((s) => s.key === data?.currentStage) ||
+            stageDefs[Math.min(Math.max(currentNum - 1, 0), stageDefs.length - 1)];
 
           return (
             <>
@@ -196,23 +286,23 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
                 </div>
 
                 <span className="bg-typhoon-gold text-typhoon-navy text-xs font-bold px-3 py-1 rounded-full shrink-0 whitespace-nowrap">
-                  {currentNum >= 10 ? 'Completed' : 'In progress'}
+                  {activeDef.stage >= 15 ? 'Completed' : 'In progress'}
                 </span>
               </div>
 
-              {/* 10-Stage Linear Checklist */}
+              {/* 15-Stage Linear Checklist */}
               <div className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft space-y-2.5">
                 <h4 className="text-[10px] font-bold tracking-widest text-typhoon-muted uppercase mb-1">
-                  THE 10 ROOFTOP LIFECYCLE STAGES
+                  ROOFTOP SOLAR LIFECYCLE (15 STAGES)
                 </h4>
 
                 {stageDefs.map((s) => {
                   const status =
-                    s.stage < currentNum
+                    s.stage < activeDef.stage
                       ? 'Done'
-                      : s.stage === currentNum
+                      : s.stage === activeDef.stage
                       ? 'Active'
-                      : s.stage === currentNum + 1
+                      : s.stage === activeDef.stage + 1
                       ? 'Next'
                       : 'Later';
 
