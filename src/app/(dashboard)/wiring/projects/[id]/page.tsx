@@ -18,7 +18,6 @@ export default function WiringProjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [inverterSerial, setInverterSerial] = useState('');
-  const [panelSerialsText, setPanelSerialsText] = useState('');
   const [wiringFiles, setWiringFiles] = useState<File[]>([]);
   const [earthingFiles, setEarthingFiles] = useState<File[]>([]);
   const [inverterFiles, setInverterFiles] = useState<File[]>([]);
@@ -42,11 +41,6 @@ export default function WiringProjectDetailPage() {
           data?.materialDispatch?.inverterSerialNo ||
           '',
         );
-        const serials =
-          data?.installationJob?.installedPanelSerials ||
-          data?.materialDispatch?.panelSerialNumbers ||
-          [];
-        setPanelSerialsText(Array.isArray(serials) ? serials.join(', ') : '');
       }
     } catch (e) {
       console.error(e);
@@ -102,11 +96,6 @@ export default function WiringProjectDetailPage() {
         return;
       }
 
-      const panelSerials = panelSerialsText
-        .split(/[\n,]+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-
       const res = await fetchWithAuth(`/api/v1/jobs/${projectId}/proof`, {
         method: 'POST',
         body: JSON.stringify({
@@ -118,7 +107,6 @@ export default function WiringProjectDetailPage() {
           earthingPhotos,
           inverterPhotos,
           installedInverterSerial: inverterSerial.trim() || undefined,
-          installedPanelSerials: panelSerials.length > 0 ? panelSerials : undefined,
         }),
       });
       if (!res.ok) throw new Error('Failed to submit wiring proof');
@@ -327,7 +315,7 @@ export default function WiringProjectDetailPage() {
 
           <form onSubmit={handleWorkDone} className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-typhoon-navy">2. Serials, Wiring Proofs &amp; Work Done</h3>
+              <h3 className="text-sm font-bold text-typhoon-navy">2. Inverter Serial, Wiring Proofs &amp; Work Done</h3>
               {isDone && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Work Done
@@ -342,19 +330,6 @@ export default function WiringProjectDetailPage() {
                 value={inverterSerial}
                 onChange={(e) => setInverterSerial(e.target.value)}
                 placeholder="e.g. GROWATT-MIN-6000TL-X"
-                className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-typhoon-navy block mb-1">
-                Panel Serials (comma or newline separated)
-              </label>
-              <textarea
-                rows={2}
-                value={panelSerialsText}
-                onChange={(e) => setPanelSerialsText(e.target.value)}
-                placeholder="TYP-580-01, TYP-580-02..."
                 className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs"
               />
             </div>
