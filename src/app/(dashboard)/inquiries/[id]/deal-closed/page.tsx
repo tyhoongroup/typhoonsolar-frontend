@@ -72,7 +72,8 @@ export default function DealClosedPage() {
         const item = data?.data || data;
         if (item) {
           setInquiry(item);
-          const totalVal = item.quotation?.grossCost || item.dealAmount || (Number(item.requestedKw || 6) * 50000);
+          const rawTotal = item.quotation?.grossCost || item.dealAmount || (Number(item.requestedKw || 6) * 50000);
+          const totalVal = Math.round(Number(rawTotal) || 0);
           setDealAmount(String(totalVal));
 
           // Set 80% / 20% default split based on real quotation
@@ -87,7 +88,7 @@ export default function DealClosedPage() {
       .catch(() => {});
   }, [inquiryId, router]);
 
-  const cleanAmount = Number(dealAmount.replace(/\D/g, '')) || 300000;
+  const cleanAmount = Math.round(Number(String(dealAmount).replace(/[^0-9.]/g, ''))) || 300000;
 
   // Real GST calculation: Panels 5%, Inverter 5%, Balance of System & Installation 18%
   const panelsBase = Math.round(cleanAmount * 0.58);

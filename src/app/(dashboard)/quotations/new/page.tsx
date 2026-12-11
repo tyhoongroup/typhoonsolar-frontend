@@ -1041,11 +1041,19 @@ export default function NewQuotationPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => {
+                  disabled={loading}
+                  onClick={async () => {
                     const target = inquiry?.followupId || selectedInquiryId;
-                    router.push(target ? `/inquiries/${target}/deal-closed` : '/inquiries');
+                    if (!target) {
+                      router.push('/inquiries');
+                      return;
+                    }
+                    if (!savedQuote) {
+                      await handleSaveQuotation();
+                    }
+                    router.push(`/inquiries/${target}/deal-closed`);
                   }}
-                  className="py-3.5 px-4 rounded-2xl bg-[#F59E0B] hover:bg-amber-500 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="py-3.5 px-4 rounded-2xl bg-[#F59E0B] hover:bg-amber-500 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   <span>Close Deal</span>
