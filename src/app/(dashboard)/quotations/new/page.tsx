@@ -53,6 +53,7 @@ export default function NewQuotationPage() {
   const [isMeterManual, setIsMeterManual] = useState(false);
   const [totalProjectCostQ, setTotalProjectCostQ] = useState(300000); // Column Q
   const [isCostManual, setIsCostManual] = useState(false);
+  const [stateSubsidy, setStateSubsidy] = useState(0); // State Government Additional Subsidy
 
   const inverterOptions = [
     1, 1.5, 2, 2.2, 2.5, 3, 3.3, 3.6, 4, 4.2, 5, 5.5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100,
@@ -158,7 +159,7 @@ export default function NewQuotationPage() {
           setSelectedInquiryId(list[0].followupId || list[0].id);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [router]);
 
   useEffect(() => {
@@ -201,15 +202,16 @@ export default function NewQuotationPage() {
   const subsidyU = isCommercialQuote
     ? 0
     : capacityKw <= 2
-    ? Math.round(capacityKw * 30000)
-    : 60000;
+      ? Math.round(capacityKw * 30000)
+      : 60000;
   const subsidyV =
     isCommercialQuote || capacityKw <= 2
       ? 0
       : capacityKw > 3
-      ? 18000
-      : Math.round((capacityKw - 2) * 18000);
-  const totalSubsidyW = isCommercialQuote ? 0 : Math.min(78000, subsidyU + subsidyV);
+        ? 18000
+        : Math.round((capacityKw - 2) * 18000);
+  const stateSubsidyAmt = isCommercialQuote ? 0 : Math.max(0, Number(stateSubsidy || 0));
+  const totalSubsidyW = isCommercialQuote ? 0 : Math.min(78000, subsidyU + subsidyV) + stateSubsidyAmt;
   const costAfterSubsidyX = Math.max(0, totalProjectCostQ - totalSubsidyW);
   const firstPayment80Y = Math.round(totalProjectCostQ * 0.8);
   const finalPayment20Z = totalProjectCostQ - firstPayment80Y;
@@ -218,8 +220,8 @@ export default function NewQuotationPage() {
     panelTech === 'Topcon' || panelTech === 'Bi-facial'
       ? 4.5
       : panelTech === 'Monocrystalline'
-      ? 4.2
-      : 3.8;
+        ? 4.2
+        : 3.8;
   const annualGenerationKwhAA = Math.round(capacityKw * sunHours * 365);
   const annualSavingsRsAC = Math.round(annualGenerationKwhAA * 7.5);
   const paybackYearsAD = annualSavingsRsAC > 0 ? Number((costAfterSubsidyX / annualSavingsRsAC).toFixed(2)) : 0;
@@ -259,7 +261,7 @@ export default function NewQuotationPage() {
           grossCost: totalProjectCostQ,
           meterCharges: meterChargeT,
           labourCharges: Number(labourCharge || 0),
-          stateSubsidy: 0,
+          stateSubsidy: stateSubsidyAmt,
           bomItems: bomList,
           description,
         }),
@@ -370,9 +372,8 @@ export default function NewQuotationPage() {
                   ? { backgroundColor: accentColor, color: accentTextColor }
                   : { color: headerTextColor }
               }
-              className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap min-w-0 ${
-                activeStep === 1 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
-              }`}
+              className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap min-w-0 ${activeStep === 1 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
+                }`}
             >
               <Sun className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">1. Config</span>
@@ -386,9 +387,8 @@ export default function NewQuotationPage() {
                   ? { backgroundColor: accentColor, color: accentTextColor }
                   : { color: headerTextColor }
               }
-              className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap min-w-0 ${
-                activeStep === 2 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
-              }`}
+              className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap min-w-0 ${activeStep === 2 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
+                }`}
             >
               <Package className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">2. Dynamic BOM</span>
@@ -402,9 +402,8 @@ export default function NewQuotationPage() {
                   ? { backgroundColor: accentColor, color: accentTextColor }
                   : { color: headerTextColor }
               }
-              className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap min-w-0 ${
-                activeStep === 3 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
-              }`}
+              className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap min-w-0 ${activeStep === 3 ? 'shadow-sm' : 'opacity-70 hover:opacity-100'
+                }`}
             >
               <Calculator className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">3. Formula &amp; Quote</span>
@@ -429,8 +428,8 @@ export default function NewQuotationPage() {
                 {inquiry
                   ? `${inquiry.followupId} · +91 ${inquiry.customerPhone || '—'} · ${inquiry.city || '—'}`
                   : inquiriesList.length === 0
-                  ? 'No inquiries in database yet — create one first.'
-                  : 'Choose an inquiry below to load customer details.'}
+                    ? 'No inquiries in database yet — create one first.'
+                    : 'Choose an inquiry below to load customer details.'}
               </p>
             </div>
             <span className="text-xs font-bold px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full shrink-0">
@@ -857,6 +856,21 @@ export default function NewQuotationPage() {
                   className="w-full sm:w-44 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-xs text-[#0B1E36] text-right outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
+
+              {!isCommercialQuote && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                  <label className="text-[11px] font-semibold text-slate-600">
+                    State Government Additional Subsidy (₹) (if applicable):
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={stateSubsidy}
+                    onChange={(e) => setStateSubsidy(Math.max(0, Number(e.target.value)))}
+                    className="w-full sm:w-44 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-xs text-[#0B1E36] text-right outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              )}
             </div>
 
             {/* LIVE PRICING & ROI BREAKDOWN */}
@@ -882,7 +896,10 @@ export default function NewQuotationPage() {
                 </div>
 
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                  <span className="text-[10px] text-white/60 block">Subsidy = ₹{subsidyU.toLocaleString('en-IN')} + ₹{subsidyV.toLocaleString('en-IN')}</span>
+                  <span className="text-[10px] text-white/60 block">
+                    Subsidy = ₹{subsidyU.toLocaleString('en-IN')} + ₹{subsidyV.toLocaleString('en-IN')}
+                    {stateSubsidyAmt > 0 ? ` + ₹${stateSubsidyAmt.toLocaleString('en-IN')} (State)` : ''}
+                  </span>
                   <span className="font-bold text-sm text-emerald-400">₹{totalSubsidyW.toLocaleString('en-IN')}</span>
                 </div>
 
@@ -1007,7 +1024,7 @@ export default function NewQuotationPage() {
             totalCost: totalProjectCostQ,
             subsidyUpto2Kw: subsidyU,
             subsidy2To3Kw: subsidyV,
-            stateSubsidy: 0,
+            stateSubsidy: stateSubsidyAmt,
             subsidyAmount: totalSubsidyW,
             netCostAfterSubsidy: costAfterSubsidyX,
             firstPaymentAmount: firstPayment80Y,
