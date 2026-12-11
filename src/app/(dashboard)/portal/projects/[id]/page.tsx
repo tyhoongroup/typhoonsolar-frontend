@@ -456,7 +456,6 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
             !!inquiry?.portalApplication?.srNumber ||
             isSrSaved ||
             [
-              'GOVT_DOCS_SUBMITTED',
               'SR_NUMBER_ISSUED',
               'MATERIAL_PLANNED',
               'MATERIAL_UNLOADED',
