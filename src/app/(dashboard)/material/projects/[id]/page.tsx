@@ -29,6 +29,9 @@ import {
   Sun,
   Zap,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchWithAuth, uploadMultipleFilesToServer } from '@/lib/api';
@@ -71,7 +74,11 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
   const [bomSearch, setBomSearch] = useState('');
   const [inventoryList, setInventoryList] = useState<any[]>([]);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
-  const bomPdfRef = useRef<HTMLDivElement | null>(null);
+  const [isCartCollapsed, setIsCartCollapsed] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+  const [replacingItemId, setReplacingItemId] = useState<string | null>(null);
+  const bomPdfPage1Ref = useRef<HTMLDivElement | null>(null);
+  const bomPdfPage2Ref = useRef<HTMLDivElement | null>(null);
 
   const [bomItems, setBomItems] = useState<BomItem[]>([]);
 
@@ -130,6 +137,28 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
     setBomItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, quantity: defaultQty } : item))
     );
+  };
+
+  const toggleCategory = (catKey: string) => {
+    setCollapsedCategories((prev) => ({ ...prev, [catKey]: !prev[catKey] }));
+  };
+
+  const handleReplaceItem = (oldId: string, newId: string) => {
+    if (!newId || oldId === newId) {
+      setReplacingItemId(null);
+      return;
+    }
+    setBomItems((prev) => {
+      const oldItem = prev.find((i) => i.id === oldId);
+      const qtyToTransfer = oldItem ? Math.max(1, oldItem.quantity) : 1;
+      return prev.map((item) => {
+        if (item.id === oldId) return { ...item, quantity: 0 };
+        if (item.id === newId) return { ...item, quantity: item.quantity > 0 ? item.quantity + qtyToTransfer : qtyToTransfer };
+        return item;
+      });
+    });
+    setReplacingItemId(null);
+    toast.success('Item replaced in Staged BOM');
   };
 
   // Unload Proof Uploads
@@ -445,21 +474,34 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
       toast.error('No items in Staged BOM to download.');
       return;
     }
-    if (!bomPdfRef.current) return;
+    if (!bomPdfPage1Ref.current || !bomPdfPage2Ref.current) return;
     try {
       setDownloadingPdf(true);
-      const canvas = await html2canvas(bomPdfRef.current, {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+
+      const canvas1 = await html2canvas(bomPdfPage1Ref.current, {
         scale: 2,
         useCORS: true,
         backgroundColor: '#ffffff',
       });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      const img1 = canvas1.toDataURL('image/png');
+      const h1 = Math.min(pageHeight, (canvas1.height * pdfWidth) / canvas1.width);
+      pdf.addImage(img1, 'PNG', 0, 0, pdfWidth, h1);
+
+      pdf.addPage();
+      const canvas2 = await html2canvas(bomPdfPage2Ref.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+      });
+      const img2 = canvas2.toDataURL('image/png');
+      const h2 = Math.min(pageHeight, (canvas2.height * pdfWidth) / canvas2.width);
+      pdf.addImage(img2, 'PNG', 0, 0, pdfWidth, h2);
+
       pdf.save(`Staged-BOM-${projectId}.pdf`);
-      toast.success('Staged BOM PDF downloaded (without pricing)!');
+      toast.success('2-page Staged BOM PDF downloaded (without pricing)!');
     } catch (err: any) {
       toast.error(err?.message || 'Failed to generate BOM PDF');
     } finally {
@@ -602,18 +644,39 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
               );
 
               if (items.length === 0) return null;
+              const isCatCollapsed = Boolean(collapsedCategories[cat.key]) && bomSearch.trim() === '';
+              const selectedCount = items.filter((i) => i.quantity > 0).length;
 
               return (
-                <div key={cat.key} className="space-y-2.5">
-                  <div className="flex items-center justify-between px-1">
-                    <h3 className="font-serif text-base font-normal text-typhoon-navy">
-                      {cat.label}
-                    </h3>
-                    <span className="text-[11px] text-typhoon-muted font-normal">
-                      {items.length} items
-                    </span>
-                  </div>
+                <div key={cat.key} className="bg-white/60 rounded-2xl border border-typhoon-border/80 p-3 space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(cat.key)}
+                    className="w-full flex items-center justify-between px-1 py-0.5 text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <h3 className="font-serif text-base font-normal text-typhoon-navy truncate">
+                        {cat.label}
+                      </h3>
+                      {selectedCount > 0 && (
+                        <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
+                          {selectedCount} in BOM
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[11px] text-typhoon-muted font-normal">
+                        {items.length} items
+                      </span>
+                      {isCatCollapsed ? (
+                        <ChevronDown className="w-4 h-4 text-typhoon-muted" />
+                      ) : (
+                        <ChevronUp className="w-4 h-4 text-typhoon-muted" />
+                      )}
+                    </div>
+                  </button>
 
+                  {!isCatCollapsed && (
                   <div className="space-y-2.5">
                     {items.map((item) => (
                       <div
@@ -722,48 +785,102 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                       </div>
                     ))}
                   </div>
+                  )}
                 </div>
               );
             })}
 
-            {/* Cart Summary: Your BOM Cart */}
+            {/* Cart Summary: Your BOM Cart (Collapsible) */}
             <div className="bg-white rounded-2xl p-4 sm:p-5 border border-typhoon-border shadow-soft space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-serif text-lg font-normal text-typhoon-navy">Your BOM cart</h3>
-                <span className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-medium">
-                  {activeCartItems.length} items
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsCartCollapsed((v) => !v)}
+                className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <h3 className="font-serif text-lg font-normal text-typhoon-navy">Your BOM cart</h3>
+                  <span className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-medium">
+                    {activeCartItems.length} items
+                  </span>
+                </div>
+                {isCartCollapsed ? (
+                  <ChevronDown className="w-4 h-4 text-typhoon-muted shrink-0" />
+                ) : (
+                  <ChevronUp className="w-4 h-4 text-typhoon-muted shrink-0" />
+                )}
+              </button>
 
+              {!isCartCollapsed && (
+              <>
               <div className="divide-y divide-typhoon-border/60">
-                {activeCartItems.map((cItem) => (
-                  <div key={cItem.id} className="py-2.5 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <h5 className="text-xs font-medium text-typhoon-navy truncate">
-                        {cItem.name}
-                      </h5>
-                      <span className="text-[11px] text-typhoon-muted font-normal">
-                        {cItem.quantity} {cItem.unitLabel} × Rs {cItem.unitPrice.toLocaleString('en-IN')}
-                      </span>
+                {activeCartItems.map((cItem) => {
+                  const alternatives = bomItems.filter(
+                    (alt) => alt.category === cItem.category && alt.id !== cItem.id
+                  );
+                  return (
+                  <div key={cItem.id} className="py-2.5 space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <h5 className="text-xs font-medium text-typhoon-navy truncate">
+                          {cItem.name}
+                        </h5>
+                        <span className="text-[11px] text-typhoon-muted font-normal">
+                          {cItem.quantity} {cItem.unitLabel} × Rs {cItem.unitPrice.toLocaleString('en-IN')} ·{' '}
+                          <span className={cItem.stockStatus === 'out_of_stock' ? 'text-rose-600 font-medium' : 'text-emerald-700 font-medium'}>
+                            {cItem.stockText}
+                          </span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs font-medium text-typhoon-navy">
+                          Rs {(cItem.unitPrice * cItem.quantity).toLocaleString('en-IN')}
+                        </span>
+                        {!isMaterialPlanned && alternatives.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setReplacingItemId((cur) => (cur === cItem.id ? null : cItem.id))}
+                            className="text-sky-600 hover:text-sky-800 transition cursor-pointer p-1"
+                            title="Replace with another item in category"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {!isMaterialPlanned && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateQuantity(cItem.id, -cItem.quantity)}
+                            className="text-rose-500 hover:text-rose-700 transition cursor-pointer p-1"
+                            title="Remove item"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-xs font-medium text-typhoon-navy">
-                        Rs {(cItem.unitPrice * cItem.quantity).toLocaleString('en-IN')}
-                      </span>
-                      {!isMaterialPlanned && (
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateQuantity(cItem.id, -cItem.quantity)}
-                          className="text-rose-500 hover:text-rose-700 transition cursor-pointer p-1"
-                          title="Remove item"
+                    {replacingItemId === cItem.id && !isMaterialPlanned && (
+                      <div className="bg-[#FAF7F2] border border-typhoon-border rounded-xl p-2.5 space-y-1.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-typhoon-muted">
+                          Replace with item in {cItem.categoryLabel}:
+                        </p>
+                        <select
+                          defaultValue=""
+                          onChange={(e) => handleReplaceItem(cItem.id, e.target.value)}
+                          className="w-full px-2.5 py-2 rounded-lg border border-typhoon-border bg-white text-xs font-medium text-typhoon-navy focus:outline-none focus:border-typhoon-gold"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
+                          <option value="">-- Choose replacement item --</option>
+                          {alternatives.map((alt) => (
+                            <option key={alt.id} value={alt.id}>
+                              {alt.name} ({alt.stockText})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="pt-2 border-t border-typhoon-border flex items-center justify-between">
@@ -772,6 +889,8 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
                   Rs {totalCartAmount.toLocaleString('en-IN')}
                 </span>
               </div>
+              </>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                 <button
@@ -1125,108 +1244,172 @@ export default function MaterialProjectDetailPage({ params }: { params: { id: st
         }}
       />
 
-      {/* Off-screen A4 Staged BOM PDF Sheet (No Pricing, With Customer Address & Typhoon Logo) */}
-      <div className="fixed left-[-9999px] top-0 pointer-events-none">
-        <div
-          ref={bomPdfRef}
-          style={{ width: '794px', minHeight: '1123px', backgroundColor: '#ffffff', color: '#0B1E36' }}
-          className="p-8 font-sans space-y-6"
-        >
-          {/* Header with Typhoon Solar Logo */}
-          <div className="flex items-center justify-between border-b-2 border-[#0B1E36] pb-4">
-            <div className="flex items-center gap-3">
-              <img
-                src="/images/typhoon-logo.png"
-                alt="Typhoon Solar System"
-                className="h-12 w-auto object-contain"
-              />
-              <div>
-                <h2 className="text-lg font-bold text-[#0B1E36]">TYPHOON SOLAR SYSTEM</h2>
-                <p className="text-[11px] text-slate-500">Solar Rooftop EPC &amp; Material Dispatch</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-sm font-bold text-[#0B1E36] uppercase tracking-wider">
-                Staged Bill of Materials (BOM)
-              </p>
-              <p className="text-xs text-slate-600 mt-0.5">
-                Project: <span className="font-bold">{projectId}</span>
-              </p>
-              <p className="text-[11px] text-slate-500">
-                Challan: {inquiry?.materialDispatch?.challanNo || `CH-${projectId}`}
-              </p>
-            </div>
-          </div>
+      {/* Off-screen 2-Page A4 Staged BOM PDF Sheet (No Pricing, All Items Across 2 Pages) */}
+      {(() => {
+        const splitIndex = Math.min(14, Math.ceil(activeCartItems.length / 2));
+        const page1Items = activeCartItems.slice(0, splitIndex);
+        const page2Items = activeCartItems.slice(splitIndex);
 
-          {/* Customer & Project Details */}
-          <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
-            <div className="space-y-1">
-              <p className="text-[10px] font-bold uppercase text-slate-400">Customer &amp; Site Address</p>
-              <p className="font-bold text-sm text-[#0B1E36]">{customerName}</p>
-              {customerPhone && <p className="text-slate-700">Phone: {customerPhone}</p>}
-              <p className="text-slate-700 leading-snug">
-                Address: <span className="font-medium">{customerAddress}</span>
-              </p>
-            </div>
-            <div className="space-y-1 text-right">
-              <p className="text-[10px] font-bold uppercase text-slate-400">System &amp; Dispatch Details</p>
-              <p className="text-slate-700">
-                Capacity: <span className="font-bold">{requestedKw} kW</span> ({inquiry?.meterPhase || 'Single Phase'})
-              </p>
-              {inquiry?.portalApplication?.srNumber && (
-                <p className="text-slate-700">
-                  DISCOM SR No: <span className="font-bold">{inquiry.portalApplication.srNumber}</span>
-                </p>
-              )}
-              <p className="text-slate-700">
-                Scheduled Delivery: <span className="font-bold">{deliveryDate}</span>
-              </p>
-            </div>
-          </div>
-
-          {/* BOM Table (No Pricing) */}
-          <table className="w-full border-collapse text-xs">
+        const renderBomRows = (rows: BomItem[], startIndex: number) => (
+          <table className="w-full border-collapse text-[11px]">
             <thead>
               <tr className="bg-[#0B1E36] text-white text-left">
-                <th className="py-2.5 px-3 border border-[#0B1E36] w-12">Sr.</th>
-                <th className="py-2.5 px-3 border border-[#0B1E36]">Category / Brand</th>
-                <th className="py-2.5 px-3 border border-[#0B1E36]">Item Name &amp; Description</th>
-                <th className="py-2.5 px-3 border border-[#0B1E36] text-center w-20">Qty</th>
-                <th className="py-2.5 px-3 border border-[#0B1E36] text-center w-20">Unit</th>
+                <th className="py-2 px-2.5 border border-[#0B1E36] w-10">Sr.</th>
+                <th className="py-2 px-2.5 border border-[#0B1E36]">Category / Brand</th>
+                <th className="py-2 px-2.5 border border-[#0B1E36]">Item Name &amp; Description</th>
+                <th className="py-2 px-2.5 border border-[#0B1E36] text-center w-16">Qty</th>
+                <th className="py-2 px-2.5 border border-[#0B1E36] text-center w-16">Unit</th>
               </tr>
             </thead>
             <tbody>
-              {activeCartItems.map((item, idx) => (
+              {rows.map((item, idx) => (
                 <tr key={item.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
-                  <td className="py-2 px-3 border border-slate-200 font-medium">{idx + 1}</td>
-                  <td className="py-2 px-3 border border-slate-200">
+                  <td className="py-1.5 px-2.5 border border-slate-200 font-medium">{startIndex + idx + 1}</td>
+                  <td className="py-1.5 px-2.5 border border-slate-200">
                     <span className="font-semibold text-[#0B1E36] block">{item.categoryLabel}</span>
                     {item.brand && <span className="text-[10px] text-slate-500">{item.brand}</span>}
                   </td>
-                  <td className="py-2 px-3 border border-slate-200">
+                  <td className="py-1.5 px-2.5 border border-slate-200">
                     <span className="font-semibold text-[#0B1E36] block">{item.name}</span>
                     {item.spec && <span className="text-[10px] text-slate-600">{item.spec}</span>}
                   </td>
-                  <td className="py-2 px-3 border border-slate-200 text-center font-bold">{item.quantity}</td>
-                  <td className="py-2 px-3 border border-slate-200 text-center">{item.unitLabel}</td>
+                  <td className="py-1.5 px-2.5 border border-slate-200 text-center font-bold">{item.quantity}</td>
+                  <td className="py-1.5 px-2.5 border border-slate-200 text-center">{item.unitLabel}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+        );
 
-          {/* Footer */}
-          <div className="pt-8 flex justify-between text-[11px] text-slate-600 border-t border-slate-200">
-            <div>
-              <p className="font-bold text-[#0B1E36]">Prepared By (Store / Material Lead)</p>
-              <p className="mt-6">Signature: ________________________</p>
+        return (
+          <div className="fixed left-[-9999px] top-0 pointer-events-none">
+            {/* PAGE 1 */}
+            <div
+              ref={bomPdfPage1Ref}
+              style={{ width: '794px', minHeight: '1123px', backgroundColor: '#ffffff', color: '#0B1E36' }}
+              className="p-8 font-sans flex flex-col justify-between"
+            >
+              <div className="space-y-5">
+                <div className="flex items-center justify-between border-b-2 border-[#0B1E36] pb-4">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src="/images/typhoon-logo.png"
+                      alt="Typhoon Solar System"
+                      className="h-12 w-auto object-contain"
+                    />
+                    <div>
+                      <h2 className="text-lg font-bold text-[#0B1E36]">TYPHOON SOLAR SYSTEM</h2>
+                      <p className="text-[11px] text-slate-500">Solar Rooftop EPC &amp; Material Dispatch</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-bold text-[#0B1E36] uppercase tracking-wider">
+                      Staged Bill of Materials (BOM)
+                    </p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Project: <span className="font-bold">{projectId}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Challan: {inquiry?.materialDispatch?.challanNo || `CH-${projectId}`} · Page 1 of 2
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold uppercase text-slate-400">Customer &amp; Site Address</p>
+                    <p className="font-bold text-sm text-[#0B1E36]">{customerName}</p>
+                    {customerPhone && <p className="text-slate-700">Phone: {customerPhone}</p>}
+                    <p className="text-slate-700 leading-snug">
+                      Address: <span className="font-medium">{customerAddress}</span>
+                    </p>
+                  </div>
+                  <div className="space-y-1 text-right">
+                    <p className="text-[10px] font-bold uppercase text-slate-400">System &amp; Dispatch Details</p>
+                    <p className="text-slate-700">
+                      Capacity: <span className="font-bold">{requestedKw} kW</span> ({inquiry?.meterPhase || 'Single Phase'})
+                    </p>
+                    {inquiry?.portalApplication?.srNumber && (
+                      <p className="text-slate-700">
+                        DISCOM SR No: <span className="font-bold">{inquiry.portalApplication.srNumber}</span>
+                      </p>
+                    )}
+                    <p className="text-slate-700">
+                      Scheduled Delivery: <span className="font-bold">{deliveryDate}</span>
+                    </p>
+                  </div>
+                </div>
+
+                {renderBomRows(page1Items, 0)}
+              </div>
+
+              <div className="pt-4 border-t border-slate-200 flex justify-between text-[10px] text-slate-500">
+                <span>Typhoon Solar System · Staged BOM ({projectId})</span>
+                <span>Continued on Page 2 →</span>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="font-bold text-[#0B1E36]">Received By (Site / Customer)</p>
-              <p className="mt-6">Signature: ________________________</p>
+
+            {/* PAGE 2 */}
+            <div
+              ref={bomPdfPage2Ref}
+              style={{ width: '794px', minHeight: '1123px', backgroundColor: '#ffffff', color: '#0B1E36' }}
+              className="p-8 font-sans flex flex-col justify-between"
+            >
+              <div className="space-y-5">
+                <div className="flex items-center justify-between border-b-2 border-[#0B1E36] pb-3">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src="/images/typhoon-logo.png"
+                      alt="Typhoon Solar System"
+                      className="h-10 w-auto object-contain"
+                    />
+                    <div>
+                      <h2 className="text-base font-bold text-[#0B1E36]">TYPHOON SOLAR SYSTEM</h2>
+                      <p className="text-[10px] text-slate-500">Staged Bill of Materials — Dispatch &amp; Handover</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs font-bold text-[#0B1E36]">
+                      Project: {projectId} · {customerName}
+                    </p>
+                    <p className="text-[11px] text-slate-500">Page 2 of 2</p>
+                  </div>
+                </div>
+
+                {page2Items.length > 0 ? (
+                  renderBomRows(page2Items, splitIndex)
+                ) : (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                    All {activeCartItems.length} BOM line items are listed on Page 1.
+                  </div>
+                )}
+
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs space-y-1.5">
+                  <p className="font-bold text-[#0B1E36]">Dispatch Summary &amp; Verification</p>
+                  <p className="text-slate-700">
+                    Total Line Items: <strong>{activeCartItems.length}</strong> · Total Units:{' '}
+                    <strong>{activeCartItems.reduce((s, i) => s + i.quantity, 0)}</strong>
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    All materials listed above have been checked against warehouse inventory prior to site dispatch.
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-8 flex justify-between text-[11px] text-slate-600 border-t border-slate-200">
+                <div>
+                  <p className="font-bold text-[#0B1E36]">Prepared By (Store / Material Lead)</p>
+                  <p className="mt-6">Signature: ________________________</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold text-[#0B1E36]">Received By (Site / Customer)</p>
+                  <p className="mt-6">Signature: ________________________</p>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        );
+      })()}
     </div>
   );
 }
