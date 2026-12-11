@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, MapPin, Phone, Upload, CheckCircle2, Clock, Plus, Camera, FileText, Eye } from 'lucide-react';
+import { ArrowLeft, MapPin, Phone, Upload, CheckCircle2, Clock, Plus, Camera, FileText, Eye, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/lib/use-current-user';
 import { fetchWithAuth, uploadFileToServer, uploadMultipleFilesToServer } from '@/lib/api';
@@ -22,7 +22,8 @@ export default function FabricationProjectDetailPage() {
   const [legFiles, setLegFiles] = useState<File[]>([]);
   const [purlinFiles, setPurlinFiles] = useState<File[]>([]);
   const [supportFiles, setSupportFiles] = useState<File[]>([]);
-  const [panelSerialsText, setPanelSerialsText] = useState('');
+  const [panelNumbers, setPanelNumbers] = useState<string[]>(['']);
+  const [panelImageFiles, setPanelImageFiles] = useState<File[]>([]);
   const [docTitle, setDocTitle] = useState('');
   const [docDescription, setDocDescription] = useState('');
   const [docFile, setDocFile] = useState<File | null>(null);
@@ -44,7 +45,7 @@ export default function FabricationProjectDetailPage() {
           data?.installationJob?.installedPanelSerials ||
           data?.materialDispatch?.panelSerialNumbers ||
           [];
-        setPanelSerialsText(Array.isArray(serials) ? serials.join(', ') : '');
+        setPanelNumbers(Array.isArray(serials) && serials.length > 0 ? serials.map(String) : ['']);
       }
     } catch (e) {
       console.error(e);
@@ -79,20 +80,20 @@ export default function FabricationProjectDetailPage() {
     setSubmitting(true);
     try {
       const existingPhotos: string[] = project?.installationJob?.structurePhotos || [];
-      const allNewFiles = [...fullStructureFiles, ...legFiles, ...purlinFiles, ...supportFiles];
+      const allNewFiles = [...fullStructureFiles, ...legFiles, ...purlinFiles, ...supportFiles, ...panelImageFiles];
       let uploadedPaths = existingPhotos;
       if (allNewFiles.length > 0) {
         const newPaths = await uploadMultipleFilesToServer(allNewFiles, 'fabrication');
         uploadedPaths = [...existingPhotos, ...newPaths];
       }
       if (uploadedPaths.length === 0) {
-        toast.error('Please upload at least one structure proof photo.');
+        toast.error('Please upload at least one structure or panel photo.');
         setSubmitting(false);
         return;
       }
 
-      const panelSerials = panelSerialsText
-        .split(/[\n,]+/)
+      const panelSerials = panelNumbers
+        .flatMap((s) => s.split(/[\n,]+/))
         .map((s) => s.trim())
         .filter(Boolean);
 
@@ -112,6 +113,7 @@ export default function FabricationProjectDetailPage() {
       setLegFiles([]);
       setPurlinFiles([]);
       setSupportFiles([]);
+      setPanelImageFiles([]);
       await loadJob();
     } catch (e: any) {
       toast.error(e?.message || 'Error saving proof');
@@ -313,18 +315,19 @@ export default function FabricationProjectDetailPage() {
             })()}
           </form>
 
-          {/* Step 2 & 3: Upload Proof, Serials & Work Done */}
-          <form onSubmit={handleWorkDone} className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border space-y-4">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-typhoon-navy">2. Structure Proof, Serials &amp; Work Done</h3>
-              {isDone && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Work Done
-                </span>
-              )}
-            </div>
+          {/* Step 2 & 3: Structure Blocks + Panel Numbers & Panel Images */}
+          <form onSubmit={handleWorkDone} className="space-y-4">
+            {/* Step 2: Structure & Blocks */}
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border space-y-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h3 className="text-sm font-bold text-typhoon-navy">2. Structure &amp; Blocks</h3>
+                {isDone && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Work Done
+                  </span>
+                )}
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-typhoon-navy block mb-1">No. of Blocks</label>
                 <input
@@ -336,63 +339,146 @@ export default function FabricationProjectDetailPage() {
                   className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs"
                 />
               </div>
-              <div>
-                <label className="text-xs font-semibold text-typhoon-navy block mb-1">Panel Serial Numbers</label>
-                <input
-                  type="text"
-                  value={panelSerialsText}
-                  onChange={(e) => setPanelSerialsText(e.target.value)}
-                  placeholder="TYP-580-01, TYP-580-02..."
-                  className="w-full px-3 py-2 rounded-xl border border-typhoon-border text-xs"
-                />
+
+              {job?.structurePhotos?.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {job.structurePhotos.map((url: string, idx: number) => (
+                    <a key={idx} href={url} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden border border-typhoon-border">
+                      <img src={url} alt={`Proof ${idx + 1}`} className="w-full h-24 object-cover" />
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {[
+                  { label: 'Full Structure Photo', files: fullStructureFiles, setter: setFullStructureFiles },
+                  { label: 'Leg Photo', files: legFiles, setter: setLegFiles },
+                  { label: 'Purlin Installation Photo', files: purlinFiles, setter: setPurlinFiles },
+                  { label: 'Support Photo', files: supportFiles, setter: setSupportFiles },
+                ].map((slot) => (
+                  <label
+                    key={slot.label}
+                    className="block border-2 border-dashed border-typhoon-border rounded-2xl p-3.5 text-center cursor-pointer hover:border-sky-400 transition"
+                  >
+                    <Camera className="w-5 h-5 mx-auto mb-1 text-sky-600" />
+                    <span className="text-xs font-semibold text-typhoon-navy block">
+                      {slot.files.length > 0 ? `${slot.label}: ${slot.files.length} selected` : slot.label}
+                    </span>
+                    <span className="text-[10px] text-typhoon-muted">Tap to capture or choose photo</span>
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => slot.setter((prev) => [...prev, ...Array.from(e.target.files || [])])}
+                    />
+                  </label>
+                ))}
               </div>
             </div>
 
-            {job?.structurePhotos?.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {job.structurePhotos.map((url: string, idx: number) => (
-                  <a key={idx} href={url} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden border border-typhoon-border">
-                    <img src={url} alt={`Structure proof ${idx + 1}`} className="w-full h-24 object-cover" />
-                  </a>
+            {/* Step 3: Panel Numbers OR Upload Panel Images (Max 30 Images at Once) */}
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-typhoon-border space-y-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <h3 className="text-sm font-bold text-typhoon-navy">3. Panel Numbers &amp; Panel Images</h3>
+                  <p className="text-[11px] text-typhoon-muted">
+                    Add multiple panel serial numbers or upload up to 30 panel images at once.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPanelNumbers((prev) => [...prev, ''])}
+                  className="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Panel No.
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {panelNumbers.map((val, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-typhoon-muted w-14 shrink-0">
+                      Panel #{idx + 1}
+                    </span>
+                    <input
+                      type="text"
+                      value={val}
+                      onChange={(e) =>
+                        setPanelNumbers((prev) => prev.map((item, i) => (i === idx ? e.target.value : item)))
+                      }
+                      placeholder="Enter panel serial no. (or comma-separated)"
+                      className="flex-1 px-3 py-2 rounded-xl border border-typhoon-border text-xs bg-typhoon-sand/20"
+                    />
+                    {panelNumbers.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setPanelNumbers((prev) => prev.filter((_, i) => i !== idx))}
+                        className="p-2 text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
+                        title="Remove panel number"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
-            )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {[
-                { label: 'Full Structure Photo', files: fullStructureFiles, setter: setFullStructureFiles },
-                { label: 'Leg Photo', files: legFiles, setter: setLegFiles },
-                { label: 'Purlin Installation Photo', files: purlinFiles, setter: setPurlinFiles },
-                { label: 'Support Photo', files: supportFiles, setter: setSupportFiles },
-              ].map((slot) => (
-                <label
-                  key={slot.label}
-                  className="block border-2 border-dashed border-typhoon-border rounded-2xl p-3.5 text-center cursor-pointer hover:border-sky-400 transition"
-                >
-                  <Camera className="w-5 h-5 mx-auto mb-1 text-sky-600" />
-                  <span className="text-xs font-semibold text-typhoon-navy block">
-                    {slot.files.length > 0 ? `${slot.label}: ${slot.files.length} selected` : slot.label}
+              <div className="pt-2 border-t border-typhoon-border/60 space-y-2.5">
+                <label className="block border-2 border-dashed border-sky-300 bg-sky-50/40 rounded-2xl p-4 text-center cursor-pointer hover:border-sky-500 transition">
+                  <Upload className="w-5 h-5 mx-auto mb-1 text-sky-600" />
+                  <span className="text-xs font-bold text-typhoon-navy block">
+                    {panelImageFiles.length > 0
+                      ? `${panelImageFiles.length} / 30 Panel Images Selected`
+                      : 'Upload Panel Images (Max 30 Images at once)'}
                   </span>
-                  <span className="text-[10px] text-typhoon-muted">Tap to capture or choose photo</span>
+                  <span className="text-[10px] text-typhoon-muted">
+                    Select up to 30 photos in 1 batch
+                  </span>
                   <input
                     type="file"
                     multiple
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => slot.setter((prev) => [...prev, ...Array.from(e.target.files || [])])}
+                    onChange={(e) => {
+                      const picked = Array.from(e.target.files || []);
+                      if (picked.length === 0) return;
+                      setPanelImageFiles((prev) => {
+                        const combined = [...prev, ...picked];
+                        if (combined.length > 30) {
+                          toast.warning('Maximum 30 panel images can be uploaded at one time.');
+                          return combined.slice(0, 30);
+                        }
+                        return combined;
+                      });
+                    }}
                   />
                 </label>
-              ))}
-            </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              style={{ backgroundColor: theme.hex.accentBg, color: theme.hex.accentTextColor }}
-              className="w-full py-3 rounded-2xl text-xs font-bold shadow-sm hover:opacity-95 disabled:opacity-50"
-            >
-              {submitting ? 'Uploading & Saving...' : isDone ? 'Update Proof Photos' : 'Upload Proof & Mark Work Done'}
-            </button>
+                {panelImageFiles.length > 0 && (
+                  <div className="flex items-center justify-between text-[11px] text-typhoon-muted px-1">
+                    <span>{panelImageFiles.length} panel image(s) queued for upload</span>
+                    <button
+                      type="button"
+                      onClick={() => setPanelImageFiles([])}
+                      className="text-rose-600 font-semibold hover:underline cursor-pointer"
+                    >
+                      Clear selected
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                style={{ backgroundColor: theme.hex.accentBg, color: theme.hex.accentTextColor }}
+                className="w-full py-3 rounded-2xl text-xs font-bold shadow-sm hover:opacity-95 disabled:opacity-50 cursor-pointer"
+              >
+                {submitting ? 'Uploading & Saving...' : isDone ? 'Update Proof Photos' : 'Upload Proof & Mark Work Done'}
+              </button>
+            </div>
           </form>
         </div>
       )}
