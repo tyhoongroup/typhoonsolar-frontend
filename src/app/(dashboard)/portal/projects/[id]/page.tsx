@@ -793,6 +793,24 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                   )}
 
                   {/* Sticky Bottom Action Bar above Mobile Menu */}
+                  {!isDocsUploaded && (!Array.isArray(inquiry?.documents) || inquiry.documents.length === 0) && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-amber-900">KYC Documents Not Uploaded</p>
+                        <p className="text-[11px] text-amber-700">
+                          Upload customer KYC documents first before marking Portal Application Done.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/projects/${inquiry?.followupId || params.id}/documents`)}
+                        className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shrink-0 cursor-pointer"
+                      >
+                        Upload KYC →
+                      </button>
+                    </div>
+                  )}
+
                   <div className="fixed bottom-[76px] left-0 right-0 z-30 px-4 lg:static lg:px-0 lg:z-auto">
                     <div className="max-w-5xl mx-auto bg-white/95 backdrop-blur-md p-2.5 rounded-2xl border border-typhoon-border shadow-lg lg:shadow-none lg:bg-transparent lg:border-0 lg:p-0 flex gap-2">
                       {!isDocsUploaded ? (
@@ -815,8 +833,8 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
                                 setLoading(false);
                               }
                             }}
-                            disabled={loading}
-                            className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                            disabled={loading || !Array.isArray(inquiry?.documents) || inquiry.documents.length === 0}
+                            className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
                           >
                             <CheckCircle2 className="w-4 h-4 shrink-0" />
                             <span>Application Done</span>

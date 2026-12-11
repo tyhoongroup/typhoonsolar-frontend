@@ -259,7 +259,7 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
                   Total Closed Deal
                 </span>
                 <span className="text-lg font-bold text-typhoon-navy block mt-0.5">
-                  ₹{Number(ledger?.totalDealAmount || 0).toLocaleString('en-IN')}
+                  ₹{Number(ledger?.totalDealAmount ?? ledger?.dealAmount ?? inquiry?.dealAmount ?? 0).toLocaleString('en-IN')}
                 </span>
                 <span className="text-[11px] text-typhoon-muted">Agreed project value</span>
               </div>
@@ -311,15 +311,48 @@ export default function RecordPaymentPage({ params }: { params: { id: string } }
                         <span className="text-xs font-bold text-typhoon-navy break-words leading-snug min-w-0 flex-1">
                           {m.title}
                         </span>
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap ${
+                        {(() => {
+                          const stage = ledger?.currentStage || inquiry?.currentStage || '';
+                          const unloadReached = [
+                            'MATERIAL_UNLOADED',
+                            'INSTALLATION_DONE',
+                            'METER_FILE_SUBMITTED',
+                            'METER_STARTED',
+                            'SUBSIDY_CLAIMED',
+                            'SUBSIDY_DISBURSED',
+                            'SUBSIDY_RECEIVED',
+                            'COMPLETED',
+                          ].includes(stage);
+                          const installReached = [
+                            'INSTALLATION_DONE',
+                            'METER_FILE_SUBMITTED',
+                            'METER_STARTED',
+                            'SUBSIDY_CLAIMED',
+                            'SUBSIDY_DISBURSED',
+                            'SUBSIDY_RECEIVED',
+                            'COMPLETED',
+                          ].includes(stage);
+                          const isDueNow =
+                            m.status === 'DUE' ||
+                            (m.milestoneType === 'MATERIAL_UNLOAD' && unloadReached) ||
+                            (m.milestoneType === 'INSTALLATION_METER' && installReached) ||
+                            m.milestoneType === 'BOOKING_ADVANCE';
+                          const badgeLabel =
+                            m.status === 'PAID' ? 'PAID' : isDueNow ? 'DUE NOW' : 'UPCOMING';
+                          const badgeCls =
                             m.status === 'PAID'
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-rose-50 text-rose-600 border border-rose-200'
-                          }`}
-                        >
-                          {m.status}
-                        </span>
+                              : isDueNow
+                              ? 'bg-rose-50 text-rose-600 border border-rose-200'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200';
+                          return (
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap ${badgeCls}`}
+                            >
+                              {badgeLabel}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <p className="text-[11px] text-typhoon-muted mt-1">
                         Amount: ₹{Number(m.amount).toLocaleString('en-IN')} · Paid: ₹{Number(m.paidAmount || 0).toLocaleString('en-IN')}

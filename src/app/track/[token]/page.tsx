@@ -236,10 +236,12 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         pm.status === 'PAID'
                           ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-700'
+                          : pm.status === 'DUE'
+                          ? 'bg-amber-50 text-amber-700'
+                          : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {pm.status === 'PAID' ? 'Paid' : 'Due'}
+                      {pm.status === 'PAID' ? 'Paid' : pm.status === 'DUE' ? 'Due' : 'Scheduled'}
                     </span>
                   </div>
                 </div>
