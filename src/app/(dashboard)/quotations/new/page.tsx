@@ -21,6 +21,8 @@ import {
   Layers,
   ArrowRight,
   Clock,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/lib/use-current-user';
@@ -54,10 +56,8 @@ export default function NewQuotationPage() {
   const [totalProjectCostQ, setTotalProjectCostQ] = useState(300000); // Column Q
   const [isCostManual, setIsCostManual] = useState(false);
   const [stateSubsidy, setStateSubsidy] = useState(0); // State Government Additional Subsidy
-
-  const inverterOptions = [
-    1, 1.5, 2, 2.2, 2.5, 3, 3.3, 3.6, 4, 4.2, 5, 5.5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100,
-  ];
+  const [showPaymentTerms, setShowPaymentTerms] = useState(true);
+  const [showBreakdown, setShowBreakdown] = useState(true);
 
   // Remarks / Description
   const [description, setDescription] = useState('Quotation prepared with standard 580W Topcon modules and Typhoon Solar standard BOM.');
@@ -148,15 +148,23 @@ export default function NewQuotationPage() {
       return;
     }
 
-    fetch('/api/v1/inquiries?limit=100', {
+    fetch('/api/v1/inquiries?type=inquiry&limit=100', {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        const list = Array.isArray(data) ? data : data?.data || [];
-        setInquiriesList(list);
-        if (!selectedInquiryId && list.length > 0) {
-          setSelectedInquiryId(list[0].followupId || list[0].id);
+        const rawList = Array.isArray(data) ? data : data?.data || [];
+        const eligibleList = rawList.filter((inq: any) => {
+          const isSiteVisit = inq.currentStage === 'SITE_VISIT_PLANNED';
+          const isCallDone = inq.followups?.[0]?.status === 'CALL_DONE';
+          const isPreselected =
+            Boolean(initialInquiryId) &&
+            (inq.followupId === initialInquiryId || inq.id === initialInquiryId);
+          return isSiteVisit || isCallDone || isPreselected;
+        });
+        setInquiriesList(eligibleList);
+        if (!selectedInquiryId && eligibleList.length > 0) {
+          setSelectedInquiryId(eligibleList[0].followupId || eligibleList[0].id);
         }
       })
       .catch(() => { });
@@ -428,19 +436,21 @@ export default function NewQuotationPage() {
                 {inquiry
                   ? `${inquiry.followupId} · +91 ${inquiry.customerPhone || '—'} · ${inquiry.city || '—'}`
                   : inquiriesList.length === 0
-                    ? 'No inquiries in database yet — create one first.'
+                    ? 'No Call Done or Site Visit inquiries available yet.'
                     : 'Choose an inquiry below to load customer details.'}
               </p>
             </div>
             <span className="text-xs font-bold px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded-full shrink-0">
-              {inquiry?.stage ? inquiry.stage.replace(/_/g, ' ') : 'Stage 3: Quotation'}
+              {(inquiry?.currentStage || inquiry?.stage)
+                ? (inquiry.currentStage || inquiry.stage).replace(/_/g, ' ')
+                : 'Stage 3: Quotation'}
             </span>
           </div>
 
           {inquiriesList.length > 0 ? (
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                Select Customer / Inquiry
+                Select Customer / Inquiry (Call Done / Site Visit)
               </label>
               <select
                 value={selectedInquiryId}
@@ -448,11 +458,19 @@ export default function NewQuotationPage() {
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-[#0B1E36] focus:outline-none focus:ring-2 focus:ring-amber-400"
               >
                 <option value="">-- Select an inquiry --</option>
-                {inquiriesList.map((inq) => (
-                  <option key={inq.id} value={inq.followupId || inq.id}>
-                    {inq.followupId} · {inq.customerName} ({inq.requestedKw || 0} kW · {inq.city || 'N/A'})
-                  </option>
-                ))}
+                {inquiriesList.map((inq) => {
+                  const statusLabel =
+                    inq.followups?.[0]?.status === 'CALL_DONE'
+                      ? 'Call Done'
+                      : inq.currentStage === 'SITE_VISIT_PLANNED'
+                        ? 'Site Visit'
+                        : (inq.currentStage || '').replace(/_/g, ' ');
+                  return (
+                    <option key={inq.id} value={inq.followupId || inq.id}>
+                      {inq.followupId} · {inq.customerName} ({statusLabel} · {inq.requestedKw || 0} kW)
+                    </option>
+                  );
+                })}
               </select>
             </div>
           ) : (
@@ -570,17 +588,20 @@ export default function NewQuotationPage() {
                   <label className="text-xs font-bold text-[#0B1E36] block mb-1">
                     Inverter Size (kW)
                   </label>
-                  <select
-                    value={inverterKw}
-                    onChange={(e) => setInverterKw(Number(e.target.value))}
-                    className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
-                  >
-                    {inverterOptions.map((kw) => (
-                      <option key={kw} value={kw}>
-                        {kw} kW
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="0.1"
+                      min={0.5}
+                      value={inverterKw || ''}
+                      onChange={(e) => setInverterKw(e.target.value === '' ? 0 : Number(e.target.value))}
+                      placeholder="e.g. 4.2"
+                      className="w-full p-3 pr-11 rounded-xl border border-slate-200 bg-slate-50 font-bold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 pointer-events-none">
+                      kW
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -873,9 +894,59 @@ export default function NewQuotationPage() {
               )}
             </div>
 
-            {/* LIVE PRICING & ROI BREAKDOWN */}
+            {/* COLLAPSIBLE PAYMENT TERMS */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-soft overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowPaymentTerms((v) => !v)}
+                className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition cursor-pointer"
+              >
+                <div>
+                  <span className="text-[10px] font-bold tracking-widest text-slate-400 uppercase block">
+                    PAYMENT SCHEDULE
+                  </span>
+                  <h3 className="text-xs sm:text-sm font-bold text-[#0B1E36]">
+                    Payment Terms (80% Dispatch · 20% Meter)
+                  </h3>
+                </div>
+                {showPaymentTerms ? (
+                  <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+                )}
+              </button>
+
+              {showPaymentTerms && (
+                <div className="px-4 sm:px-5 pb-4 pt-1 border-t border-slate-100 divide-y divide-slate-100 text-xs">
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-[#0B1E36]">1st Payment (80%)</p>
+                      <p className="text-[11px] text-slate-500">Upon Dispatching Materials to the site</p>
+                    </div>
+                    <span className="font-bold text-[#0B1E36] whitespace-nowrap">
+                      ₹ {firstPayment80Y.toLocaleString('en-IN')}.00
+                    </span>
+                  </div>
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-[#0B1E36]">Final Payment (20%)</p>
+                      <p className="text-[11px] text-slate-500">After Installation when meter installed</p>
+                    </div>
+                    <span className="font-bold text-[#0B1E36] whitespace-nowrap">
+                      ₹ {finalPayment20Z.toLocaleString('en-IN')}.00
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* LIVE PRICING & ROI BREAKDOWN (COLLAPSIBLE) */}
             <div className="bg-[#0B1E36] text-white rounded-2xl p-4 sm:p-5 shadow-soft space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+              <button
+                type="button"
+                onClick={() => setShowBreakdown((v) => !v)}
+                className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+              >
                 <div className="min-w-0">
                   <span className="text-[10px] font-bold tracking-widest text-[#F59E0B] uppercase block">
                     GST, SUBSIDY &amp; ROI BREAKDOWN
@@ -884,12 +955,20 @@ export default function NewQuotationPage() {
                     {capacityKw} kWp · Net ₹{costAfterSubsidyX.toLocaleString('en-IN')}
                   </h2>
                 </div>
-                <span className="text-xs font-mono bg-white/10 px-2.5 py-1 rounded-lg text-white/80 shrink-0">
-                  {panelTech} ({sunHours} hrs)
-                </span>
-              </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs font-mono bg-white/10 px-2.5 py-1 rounded-lg text-white/80">
+                    {panelTech} ({sunHours} hrs)
+                  </span>
+                  {showBreakdown ? (
+                    <ChevronUp className="w-4 h-4 text-white/70" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-white/70" />
+                  )}
+                </div>
+              </button>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              {showBreakdown && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-3 border-t border-white/10">
                 <div className="bg-white/5 p-3 rounded-xl border border-white/10">
                   <span className="text-[10px] text-white/60 block">GST Included (5% Panels/Inv + 18% BOS/Labour)</span>
                   <span className="font-bold text-sm text-[#F59E0B]">₹{totalGstAmount.toLocaleString('en-IN')}</span>
@@ -933,6 +1012,7 @@ export default function NewQuotationPage() {
                   <span className="font-bold text-sm text-emerald-300">{co2TonnesAF} T · {treesSavedAE} Trees</span>
                 </div>
               </div>
+              )}
             </div>
 
             {/* STAGE 3 ACTIONS: Preview, Save, Close Deal, Share */}
