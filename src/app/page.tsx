@@ -1,9 +1,72 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, ArrowRight, AlertCircle, ShieldCheck, KeyRound, Eye, EyeOff, UserCheck } from 'lucide-react';
+import { Lock, ArrowRight, AlertCircle, ShieldCheck, Eye, EyeOff, UserCheck } from 'lucide-react';
 import { getRoleTheme } from '@/lib/role-theme';
+
+function PinOtpInput({
+  value,
+  onChange,
+  masked = false,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  masked?: boolean;
+}) {
+  const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
+  const digits = [0, 1, 2, 3].map((i) => value[i] || '');
+
+  const handleDigitChange = (idx: number, raw: string) => {
+    const cleaned = raw.replace(/\D/g, '');
+    if (!cleaned) {
+      const next = digits.map((d, i) => (i === idx ? '' : d)).join('');
+      onChange(next);
+      return;
+    }
+    if (cleaned.length > 1) {
+      const pasted = cleaned.slice(0, 4);
+      onChange(pasted);
+      const focusIdx = Math.min(3, pasted.length - 1);
+      inputsRef.current[focusIdx]?.focus();
+      return;
+    }
+    const nextDigits = [...digits];
+    nextDigits[idx] = cleaned;
+    onChange(nextDigits.join(''));
+    if (idx < 3) {
+      inputsRef.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (idx: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
+      inputsRef.current[idx - 1]?.focus();
+    }
+  };
+
+  return (
+    <div className="flex items-center justify-between gap-3 sm:gap-4 max-w-[290px]">
+      {[0, 1, 2, 3].map((idx) => (
+        <input
+          key={idx}
+          ref={(el) => {
+            inputsRef.current[idx] = el;
+          }}
+          type={masked ? 'password' : 'text'}
+          inputMode="numeric"
+          maxLength={4}
+          value={digits[idx]}
+          onChange={(e) => handleDigitChange(idx, e.target.value)}
+          onKeyDown={(e) => handleKeyDown(idx, e)}
+          onFocus={(e) => e.target.select()}
+          aria-label={`PIN digit ${idx + 1}`}
+          className="w-14 h-14 rounded-2xl bg-white border border-slate-200/90 shadow-[0_4px_14px_rgba(15,23,42,0.06)] text-center text-lg font-bold text-[#0F172A] focus:border-[#0F172A] focus:ring-2 focus:ring-[#0F172A]/10 focus:outline-none transition"
+        />
+      ))}
+    </div>
+  );
+}
 
 interface SavedProfile {
   fullName: string;
@@ -23,9 +86,10 @@ interface LoginProfileOption {
 export default function LoginPage() {
   const router = useRouter();
   const [userId, setUserId] = useState('');
-  const [authMode, setAuthMode] = useState<'password' | 'pin'>('password');
+  const [authMode, setAuthMode] = useState<'pin' | 'password'>('pin');
   const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
   const [selectedPinUserId, setSelectedPinUserId] = useState('');
   const [profiles, setProfiles] = useState<LoginProfileOption[]>([]);
   const [showPassword, setShowPassword] = useState(false);
@@ -231,20 +295,6 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      setAuthMode('password');
-                      setError('');
-                    }}
-                    className={`py-2 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                      authMode === 'password'
-                        ? 'bg-white text-typhoon-navy shadow-xs'
-                        : 'text-typhoon-muted hover:text-typhoon-navy'
-                    }`}
-                  >
-                    User ID &amp; Password
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
                       setAuthMode('pin');
                       setError('');
                     }}
@@ -255,6 +305,20 @@ export default function LoginPage() {
                     }`}
                   >
                     Quick 4-Digit PIN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('password');
+                      setError('');
+                    }}
+                    className={`py-2 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                      authMode === 'password'
+                        ? 'bg-white text-typhoon-navy shadow-xs'
+                        : 'text-typhoon-muted hover:text-typhoon-navy'
+                    }`}
+                  >
+                    User ID &amp; Password
                   </button>
                 </div>
 
@@ -276,10 +340,10 @@ export default function LoginPage() {
                           }}
                           className="w-full pl-10 pr-4 py-3 bg-typhoon-sand/30 rounded-xl text-xs text-typhoon-navy font-semibold border border-typhoon-border focus:border-typhoon-navy focus:outline-none transition shadow-xs"
                         >
-                          <option value="">Select your name...</option>
+                          <option value="">Select your role...</option>
                           {profiles.map((p) => (
                             <option key={p.employeeCode} value={p.employeeCode}>
-                              {p.fullName} · {getRoleTheme(p.role).roleName} ({p.employeeCode})
+                              {getRoleTheme(p.role).roleName}
                             </option>
                           ))}
                         </select>
@@ -287,21 +351,20 @@ export default function LoginPage() {
                     </div>
 
                     <div>
-                      <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
-                        4-Digit Security PIN
-                      </label>
-                      <div className="relative flex items-center">
-                        <KeyRound className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
-                        <input
-                          type="password"
-                          inputMode="numeric"
-                          maxLength={4}
-                          value={pin}
-                          onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                          placeholder="• • • •"
-                          className="w-full pl-10 pr-4 py-3 bg-typhoon-sand/30 rounded-xl text-sm text-typhoon-navy font-mono font-bold tracking-[0.45em] border border-typhoon-border focus:border-typhoon-navy focus:outline-none transition shadow-xs"
-                        />
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="text-xs font-semibold text-typhoon-navy">
+                          4-Digit Security PIN
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setShowPin(!showPin)}
+                          className="text-[11px] font-medium text-typhoon-muted hover:text-typhoon-navy flex items-center gap-1 cursor-pointer"
+                        >
+                          {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          <span>{showPin ? 'Hide' : 'Show'}</span>
+                        </button>
                       </div>
+                      <PinOtpInput value={pin} onChange={setPin} masked={!showPin} />
                     </div>
                   </>
                 ) : (
@@ -402,20 +465,6 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setAuthMode('password');
-                    setError('');
-                  }}
-                  className={`py-2 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                    authMode === 'password'
-                      ? 'bg-[#0F172A] text-white shadow-xs'
-                      : 'text-typhoon-muted'
-                  }`}
-                >
-                  User ID &amp; Password
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
                     setAuthMode('pin');
                     setError('');
                   }}
@@ -426,6 +475,20 @@ export default function LoginPage() {
                   }`}
                 >
                   Quick 4-Digit PIN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('password');
+                    setError('');
+                  }}
+                  className={`py-2 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                    authMode === 'password'
+                      ? 'bg-[#0F172A] text-white shadow-xs'
+                      : 'text-typhoon-muted'
+                  }`}
+                >
+                  User ID &amp; Password
                 </button>
               </div>
 
@@ -447,10 +510,10 @@ export default function LoginPage() {
                         }}
                         className="w-full pl-10 pr-4 py-3 bg-white rounded-xl text-xs text-typhoon-navy font-semibold border border-typhoon-border focus:border-typhoon-gold focus:outline-none transition shadow-sm"
                       >
-                        <option value="">Select your name...</option>
+                        <option value="">Select your role...</option>
                         {profiles.map((p) => (
                           <option key={p.employeeCode} value={p.employeeCode}>
-                            {p.fullName} · {getRoleTheme(p.role).roleName} ({p.employeeCode})
+                            {getRoleTheme(p.role).roleName}
                           </option>
                         ))}
                       </select>
@@ -458,21 +521,20 @@ export default function LoginPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-typhoon-navy block mb-1.5">
-                      4-Digit Security PIN
-                    </label>
-                    <div className="relative flex items-center">
-                      <KeyRound className="w-4 h-4 text-typhoon-muted absolute left-3.5" />
-                      <input
-                        type="password"
-                        inputMode="numeric"
-                        maxLength={4}
-                        value={pin}
-                        onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                        placeholder="• • • •"
-                        className="w-full pl-10 pr-4 py-3 bg-white rounded-xl text-sm text-typhoon-navy font-mono font-bold tracking-[0.45em] placeholder:text-typhoon-muted border border-typhoon-border focus:border-typhoon-gold focus:outline-none transition shadow-sm"
-                      />
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-xs font-semibold text-typhoon-navy">
+                        4-Digit Security PIN
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowPin(!showPin)}
+                        className="text-[11px] font-medium text-typhoon-muted hover:text-typhoon-navy flex items-center gap-1 cursor-pointer"
+                      >
+                        {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{showPin ? 'Hide' : 'Show'}</span>
+                      </button>
                     </div>
+                    <PinOtpInput value={pin} onChange={setPin} masked={!showPin} />
                   </div>
                 </>
               ) : (
