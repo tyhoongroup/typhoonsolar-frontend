@@ -553,8 +553,12 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                 <div className="sm:col-span-2 bg-[#1D5696] text-white rounded-xl p-3 text-[10px] leading-relaxed">
                   <div className="font-bold mb-1">Additional Note:</div>
                   <p>&gt; No Hidden Cost/Additional Charge.</p>
-                  <p>&gt; Subsidy payment will be received in customer bank account.</p>
-                  <p>&gt; State Government Subsidy is calculated for General Category. For SC/ST Category, the subsidy amount will be higher.</p>
+                  {!isCommercial && (
+                    <p>&gt; Subsidy payment will be received in customer bank account.</p>
+                  )}
+                  {!isCommercial && stateSubsidy > 0 && (
+                    <p>&gt; State Government Subsidy is calculated for General Category. For SC/ST Category, the subsidy amount will be higher.</p>
+                  )}
                 </div>
                 <div className="border border-slate-300 rounded-xl p-3 text-[10px] flex flex-col justify-between items-center text-center bg-white">
                   <div className="font-bold text-[#1D5696]">Authorized Signature</div>
