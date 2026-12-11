@@ -83,7 +83,7 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
   }
 
   const stageNum = Number(data.stageNumber || 1);
-  const totalStages = Number(data.totalStages || 15);
+  const totalStages = Number(data.totalStages || 14);
   const progressPct = Number(data.progressPercentage || Math.round((stageNum / totalStages) * 100));
   const paidAmount = Number(data.totalPaid || 0);
   const pendingAmount = Number(data.totalPending || 0);
@@ -266,12 +266,13 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
             { stage: 10, key: 'METER_FILE_SUBMITTED', title: 'Meter File Submitted', subtitle: 'CEI / DISCOM net-meter file submitted' },
             { stage: 11, key: 'METER_STARTED', title: 'Net Meter Started', subtitle: 'Bidirectional meter live & solar generation started' },
             { stage: 12, key: 'SUBSIDY_CLAIMED', title: 'Subsidy Claimed', subtitle: 'PM Surya Ghar subsidy claim submitted' },
-            { stage: 13, key: 'SUBSIDY_DISBURSED', title: 'Subsidy Disbursed', subtitle: 'Subsidy approved & released by portal' },
-            { stage: 14, key: 'SUBSIDY_RECEIVED', title: 'Subsidy Received', subtitle: 'Subsidy credited to customer bank account' },
-            { stage: 15, key: 'COMPLETED', title: 'Project Completed', subtitle: 'Final handover, warranty kit & feedback' },
+            { stage: 13, key: 'SUBSIDY_RECEIVED', title: 'Subsidy Received', subtitle: 'Subsidy approved & credited to customer bank account' },
+            { stage: 14, key: 'COMPLETED', title: 'Project Completed', subtitle: 'Final handover, warranty kit & feedback' },
           ];
+          const normalizedStageKey =
+            data?.currentStage === 'SUBSIDY_DISBURSED' ? 'SUBSIDY_RECEIVED' : data?.currentStage;
           const activeDef =
-            stageDefs.find((s) => s.key === data?.currentStage) ||
+            stageDefs.find((s) => s.key === normalizedStageKey) ||
             stageDefs[Math.min(Math.max(currentNum - 1, 0), stageDefs.length - 1)];
 
           return (
@@ -288,14 +289,14 @@ export default function CustomerTrackPage({ params }: { params: { token: string 
                 </div>
 
                 <span className="bg-typhoon-gold text-typhoon-navy text-xs font-bold px-3 py-1 rounded-full shrink-0 whitespace-nowrap">
-                  {activeDef.stage >= 15 ? 'Completed' : 'In progress'}
+                  {activeDef.stage >= 14 ? 'Completed' : 'In progress'}
                 </span>
               </div>
 
-              {/* 15-Stage Linear Checklist */}
+              {/* 14-Stage Linear Checklist */}
               <div className="bg-white rounded-2xl p-4 border border-typhoon-border shadow-soft space-y-2.5">
                 <h4 className="text-[10px] font-bold tracking-widest text-typhoon-muted uppercase mb-1">
-                  ROOFTOP SOLAR LIFECYCLE (15 STAGES)
+                  ROOFTOP SOLAR LIFECYCLE (14 STAGES)
                 </h4>
 
                 {stageDefs.map((s) => {
