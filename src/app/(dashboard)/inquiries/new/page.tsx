@@ -299,22 +299,20 @@ export default function AddInquiryPage() {
               Requirement
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <select
-                value={requestedKw}
-                onChange={(e) => setRequestedKw(e.target.value)}
-                className="w-full px-4 py-3.5 bg-white rounded-2xl text-sm font-bold text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none shadow-soft transition"
-              >
-                <option value="3.0">3.0 kW</option>
-                <option value="3.24">3.24 kW</option>
-                <option value="4.0">4.0 kW</option>
-                <option value="5.0">5.0 kW</option>
-                <option value="6.0">6.0 kW</option>
-                <option value="7.0">7.0 kW</option>
-                <option value="8.0">8.0 kW</option>
-                <option value="10.0">10.0 kW</option>
-                <option value="12.0">12.0 kW</option>
-                <option value="15.0">15.0 kW</option>
-              </select>
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.5"
+                  value={requestedKw}
+                  onChange={(e) => setRequestedKw(e.target.value)}
+                  placeholder="e.g. 4.64"
+                  className="w-full px-4 py-3.5 pr-12 bg-white rounded-2xl text-sm font-bold text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none shadow-soft transition"
+                />
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-typhoon-muted pointer-events-none">
+                  kW
+                </span>
+              </div>
 
               <select
                 value={meterPhase}

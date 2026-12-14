@@ -151,8 +151,17 @@ export default function PortalProjectProcessingPage({ params }: { params: { id: 
             setActiveQuery(app.subsidyQueryDesc);
           }
 
-          // Auto-select the current active step
-          const docsDone = !!(app.docsUploadedAt || app.docsSubmittedDate || app.srNumber);
+          // Auto-select the current active step (stay on Step 1 until all 3 portal docs are uploaded)
+          const docsList = Array.isArray(data?.documents) ? data.documents : [];
+          const allStep1PortalDocsUploaded = [
+            'PORTAL_ACKNOWLEDGEMENT',
+            'PORTAL_FEASIBILITY_LETTER',
+            'PORTAL_SUBSIDY_ETOKEN',
+          ].every((t) => docsList.some((d: any) => d.docType === t));
+          const docsDone = !!(
+            app.srNumber ||
+            ((app.docsUploadedAt || app.docsSubmittedDate) && allStep1PortalDocsUploaded)
+          );
           const srDone = !!app.srNumber;
           const meterDone = !!app.meterFileSubmitDate;
           if (!docsDone) setActiveSection('kyc');
