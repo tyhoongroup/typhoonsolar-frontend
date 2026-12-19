@@ -891,7 +891,9 @@ export default function NewQuotationPage() {
                 </div>
                 <div className="bg-slate-200/80 px-3 py-2 flex items-center justify-between gap-2 font-semibold border-b border-slate-300">
                   <span className="text-[#0B1E36]">Solar Rooftop Rate per kW (Including GST)</span>
-                  <span className="font-bold text-[#0B1E36] whitespace-nowrap">₹ {ratePerKwS.toLocaleString('en-IN')}.00</span>
+                  <span className="font-bold text-[#0B1E36] whitespace-nowrap">
+                    ₹ {ratePerKwS.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
                 </div>
                 <div className="bg-[#E68A1E] text-[#0B1E36] font-bold px-3 py-1.5 flex items-center justify-between border-b border-slate-300">
                   <span>Details</span>
