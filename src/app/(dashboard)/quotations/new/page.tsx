@@ -23,6 +23,7 @@ import {
   Clock,
   ChevronDown,
   ChevronUp,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/lib/use-current-user';
@@ -321,6 +322,14 @@ export default function NewQuotationPage() {
     );
   };
 
+  const handleRemoveBomItem = (srNo: number) => {
+    setBomList((prev) =>
+      prev
+        .filter((item) => item.srNo !== srNo)
+        .map((item, idx) => ({ ...item, srNo: idx + 1 }))
+    );
+  };
+
   const headerBg = theme.hex.headerGradient || theme.hex.headerBg || '#0B1E36';
   const headerTextColor = theme.hex.headerTextColor || '#ffffff';
   const headerSubtextColor = theme.hex.headerSubtextColor || 'rgba(255, 255, 255, 0.7)';
@@ -538,16 +547,20 @@ export default function NewQuotationPage() {
                   <label className="text-xs font-bold text-[#0B1E36] block mb-1">
                     Panel Wattage (Wp)
                   </label>
-                  <select
-                    value={wattage}
-                    onChange={(e) => setWattage(Number(e.target.value))}
-                    className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
-                  >
-                    <option value={540}>540 Wp</option>
-                    <option value={550}>550 Wp</option>
-                    <option value={580}>580 Wp (Recommended)</option>
-                    <option value={600}>600 Wp</option>
-                  </select>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="5"
+                      min={100}
+                      value={wattage || ''}
+                      onChange={(e) => setWattage(e.target.value === '' ? 0 : Number(e.target.value))}
+                      placeholder="e.g. 580, 610, 705"
+                      className="w-full p-3 pr-11 rounded-xl border border-slate-200 bg-slate-50 font-bold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 pointer-events-none">
+                      Wp
+                    </span>
+                  </div>
                 </div>
 
                 <div>
@@ -672,14 +685,55 @@ export default function NewQuotationPage() {
                 <span className="font-bold text-[#0B1E36] text-sm">{capacityKw} kWp ({numPanels} × {wattage}W)</span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveStep(2)}
-                className="w-full py-3.5 px-4 rounded-xl bg-[#0B1E36] hover:bg-[#132f52] text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
-              >
-                <span>Proceed to Step 2: Dynamic BOM</span>
-                <ArrowRight className="w-4 h-4 text-[#F59E0B]" />
-              </button>
+              {/* Direct Total Project Cost Input (Optional Fast Quote) */}
+              <div className="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-[#0B1E36]">
+                    Total Project Cost (₹) — Direct Quote Amount
+                  </label>
+                  {isCostManual && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCostManual(false)}
+                      className="text-[10px] font-bold text-amber-800 hover:underline cursor-pointer"
+                    >
+                      Reset to BOM Auto
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="number"
+                  min={0}
+                  value={totalProjectCostQ}
+                  onChange={(e) => {
+                    setIsCostManual(true);
+                    setTotalProjectCostQ(Number(e.target.value));
+                  }}
+                  className="w-full p-3 rounded-xl border border-amber-200 bg-white font-bold text-sm text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <p className="text-[11px] text-slate-600">
+                  Includes GST &amp; Labour. Enter amount directly to bypass BOM, or edit BOM in Step 2.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(3)}
+                  className="py-3.5 px-4 rounded-xl bg-[#F59E0B] hover:bg-amber-500 text-[#0B1E36] font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <span>Skip BOM &amp; Go to Quote</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(2)}
+                  className="py-3.5 px-4 rounded-xl bg-[#0B1E36] hover:bg-[#132f52] text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <span>Edit Standard BOM (Optional)</span>
+                  <ArrowRight className="w-4 h-4 text-[#F59E0B]" />
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -712,6 +766,7 @@ export default function NewQuotationPage() {
                       <th className="py-2 px-2 text-center w-12">UOM</th>
                       <th className="py-2 px-2 text-right w-20">Rate (₹)</th>
                       <th className="py-2 px-2 text-right w-24">Amount (₹)</th>
+                      <th className="py-2 px-2 text-center w-10"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
@@ -741,6 +796,16 @@ export default function NewQuotationPage() {
                         </td>
                         <td className="py-2 px-2 text-right font-bold text-[#0B1E36] text-xs">
                           ₹{(item.qty * item.rate).toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2 px-2 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveBomItem(item.srNo)}
+                            className="p-1 text-rose-500 hover:text-rose-700 cursor-pointer"
+                            title="Remove item from BOM"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </td>
                       </tr>
                     ))}
