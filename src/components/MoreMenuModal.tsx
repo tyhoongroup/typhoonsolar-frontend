@@ -287,6 +287,7 @@ export function MoreMenuModal({
             { num: '03', title: 'Paid Receipts', desc: 'View completed payments & receipts', path: '/payments?tab=paid' },
             { num: '04', title: 'Payment Follow-ups', desc: 'Remind customers for due payments', path: '/followups' },
             { num: '05', title: 'All Projects', desc: 'Check quotation, bills & project documents', path: '/projects' },
+            { num: '06', title: 'Office Expenses', desc: 'Track rent, utilities, travel & bills', path: '/expenses' },
           ],
         };
 

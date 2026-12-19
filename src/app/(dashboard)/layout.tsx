@@ -279,6 +279,7 @@ export default function DashboardLayout({
         desktop: [
           { id: 'dashboard', label: 'Dashboard', iconName: 'dashboard' },
           { id: 'payments', label: 'Payment Ledgers', iconName: 'accounts' },
+          { id: 'expenses', label: 'Office Expenses', iconName: 'accounts' },
           { id: 'accounts', label: 'Bill Filing & Invoices', iconName: 'accounts' },
           { id: 'projects', label: 'All Projects', iconName: 'portal' },
           { id: 'new_inquiry', label: 'Public Inquiry', iconName: 'inquiries' },
