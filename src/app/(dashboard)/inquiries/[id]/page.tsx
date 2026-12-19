@@ -77,6 +77,9 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
           setEditCity(item.city || '');
           setEditAddress(item.address || '');
           setEditKw(String(item.requestedKw || ''));
+          if (item.structureType) {
+            setStructureType(item.structureType);
+          }
 
           if (item.quotation?.grossCost) {
             setModalDealAmount(String(item.quotation.grossCost));
@@ -134,11 +137,43 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
   const assignedSp = inquiry?.assignedSalesperson?.fullName || 'Amit';
   const quoteDueDays = inquiry?.quoteDueDays || 3;
 
-  // Structure Type selection for Ops Manager
-  const [structureType, setStructureType] = useState<'Residential' | 'Commercial' | 'Common'>('Residential');
+  // Structure Type / Project Type selection
+  const [structureType, setStructureType] = useState<string>('Residential');
   const isOpsOrAdmin = user?.role === 'OPS_MANAGER' || user?.role === 'ADMIN';
   const isSalesperson = user?.role === 'SALESPERSON';
   const canProgressPipeline = isOpsOrAdmin || isSalesperson;
+
+  const handleUpdateProjectType = async (nextType: string) => {
+    setStructureType(nextType);
+    const token = localStorage.getItem('accessToken');
+    if (!token) return;
+    try {
+      const res = await fetch(`/api/v1/inquiries/${followupId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ structureType: nextType }),
+      });
+      if (!res.ok) throw new Error('Failed to update project type');
+      setInquiry((prev: any) => (prev ? { ...prev, structureType: nextType } : prev));
+      toast.success(`Project Type updated to ${nextType}`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not update project type');
+    }
+  };
+
+  const kwNum = Number(requestedKw || 0);
+  const isCommercialType =
+    structureType.toLowerCase().includes('commercial') ||
+    structureType.toLowerCase().includes('industrial') ||
+    kwNum > 10;
+  const computedCentralSubsidy = isCommercialType
+    ? 0
+    : kwNum <= 2
+      ? Math.round(kwNum * 30000)
+      : Math.min(78000, 60000 + Math.round((kwNum - 2) * 18000));
 
   // Pipeline 3 Core Stages computation:
   // Stage 1 (Customer called) is ONLY done if an explicit call log exists or subsequent stages completed
@@ -391,10 +426,7 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
                   <button
                     key={type}
                     type="button"
-                    onClick={() => {
-                      setStructureType(type);
-                      toast.success(`Category set to ${type}`);
-                    }}
+                    onClick={() => handleUpdateProjectType(type)}
                     className={`py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition text-center border cursor-pointer truncate ${
                       structureType === type
                         ? 'bg-[#6366F1] text-white border-[#6366F1] shadow-sm'
@@ -775,7 +807,23 @@ export default function InquiryDetailPage({ params }: { params: { id: string } }
                 </div>
                 <div className="bg-typhoon-sand/60 p-3 rounded-xl border border-typhoon-border/60">
                   <span className="text-[10px] text-typhoon-muted font-semibold uppercase block">Subsidy</span>
-                  <span className="text-base font-bold text-emerald-600">₹78,000 DBT</span>
+                  <span className="text-base font-bold text-emerald-600">
+                    {isCommercialType ? '₹0 (Non-Subsidy)' : `₹${computedCentralSubsidy.toLocaleString('en-IN')} DBT`}
+                  </span>
+                </div>
+                <div className="col-span-2 bg-typhoon-sand/60 p-3 rounded-xl border border-typhoon-border/60">
+                  <span className="text-[10px] text-typhoon-muted font-semibold uppercase block mb-1">Project Type</span>
+                  <select
+                    value={structureType}
+                    onChange={(e) => handleUpdateProjectType(e.target.value)}
+                    className="w-full bg-white border border-typhoon-border rounded-lg px-2.5 py-1.5 text-xs font-bold text-typhoon-navy focus:outline-none focus:border-typhoon-gold"
+                  >
+                    <option value="Residential">Residential</option>
+                    <option value="Commercial">Commercial</option>
+                    <option value="Common">Common / Society</option>
+                    <option value="Industrial">Industrial</option>
+                    <option value="Har Masjid Solar">Har Masjid Solar</option>
+                  </select>
                 </div>
               </div>
 

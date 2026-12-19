@@ -19,6 +19,7 @@ export default function AddInquiryPage() {
   const [city, setCity] = useState('Vadodara');
   const [requestedKw, setRequestedKw] = useState('6.0');
   const [meterPhase, setMeterPhase] = useState<'Single Phase' | 'Three Phase'>('Single Phase');
+  const [projectType, setProjectType] = useState('Residential');
   const [isUrgent, setIsUrgent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
@@ -74,6 +75,7 @@ export default function AddInquiryPage() {
           state: state.trim(),
           requestedKw: Number(requestedKw) || 6.0,
           meterPhase,
+          structureType: projectType,
           isUrgent,
         }),
       });
@@ -323,6 +325,24 @@ export default function AddInquiryPage() {
                 <option value="Three Phase">Three Phase</option>
               </select>
             </div>
+          </div>
+
+          {/* Project Type (Residential / Commercial / Common / Industrial / Har Masjid Solar) */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-typhoon-navy block">
+              Project Type
+            </label>
+            <select
+              value={projectType}
+              onChange={(e) => setProjectType(e.target.value)}
+              className="w-full px-4 py-3.5 bg-white rounded-2xl text-sm font-bold text-typhoon-navy border border-typhoon-border focus:border-typhoon-gold focus:outline-none shadow-soft transition"
+            >
+              <option value="Residential">Residential</option>
+              <option value="Commercial">Commercial</option>
+              <option value="Common">Common / Society</option>
+              <option value="Industrial">Industrial</option>
+              <option value="Har Masjid Solar">Har Masjid Solar</option>
+            </select>
           </div>
 
           {/* Urgent Segmented Buttons */}
