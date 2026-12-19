@@ -54,9 +54,10 @@ export default function NewQuotationPage() {
   const [labourCharge, setLabourCharge] = useState(15000);
   const [meterChargeInput, setMeterChargeInput] = useState(2950);
   const [isMeterManual, setIsMeterManual] = useState(false);
-  const [totalProjectCostQ, setTotalProjectCostQ] = useState(300000); // Column Q
-  const [isCostManual, setIsCostManual] = useState(false);
+  const [totalProjectCostQ, setTotalProjectCostQ] = useState(0); // Column Q
+  const [isCostManual, setIsCostManual] = useState(true);
   const [stateSubsidy, setStateSubsidy] = useState(0); // State Government Additional Subsidy
+  const [showStep1Gst, setShowStep1Gst] = useState(false);
   const [showPaymentTerms, setShowPaymentTerms] = useState(true);
   const [showBreakdown, setShowBreakdown] = useState(true);
 
@@ -127,12 +128,12 @@ export default function NewQuotationPage() {
   const bomMaterialTotal = panelsCostBase + inverterCostBase + bosCostBase;
   const bomPlusLabourTotal = bomMaterialTotal + Number(labourCharge || 0);
 
-  const panelsGst = Math.round((panelsCostBase * 5) / 100);
-  const inverterGst = Math.round((inverterCostBase * 5) / 100);
-  const bosAndLabourGst = Math.round(((bosCostBase + Number(labourCharge || 0)) * 18) / 100);
-  const totalGstAmount = panelsGst + inverterGst + bosAndLabourGst;
+  const bomPanelsGst = Math.round((panelsCostBase * 5) / 100);
+  const bomInverterGst = Math.round((inverterCostBase * 5) / 100);
+  const bomBosAndLabourGst = Math.round(((bosCostBase + Number(labourCharge || 0)) * 18) / 100);
+  const bomTotalGstAmount = bomPanelsGst + bomInverterGst + bomBosAndLabourGst;
 
-  const autoSystemCostR = bomPlusLabourTotal + totalGstAmount;
+  const autoSystemCostR = bomPlusLabourTotal + bomTotalGstAmount;
   const autoTotalProjectCost = autoSystemCostR + gedaFee + meterChargeT;
 
   useEffect(() => {
@@ -140,6 +141,24 @@ export default function NewQuotationPage() {
       setTotalProjectCostQ(autoTotalProjectCost);
     }
   }, [autoTotalProjectCost, isCostManual]);
+
+  const systemCostR = isCostManual
+    ? Math.max(0, totalProjectCostQ - meterChargeT - gedaFee)
+    : autoSystemCostR;
+
+  // GST Breakdown (proportional from Direct Quote Total when manual, or exact from BOM)
+  const panelsIncl = Math.round(systemCostR * 0.58);
+  const inverterIncl = Math.round(systemCostR * 0.22);
+  const bosIncl = Math.max(0, systemCostR - panelsIncl - inverterIncl);
+
+  const panelsTaxable = isCostManual ? Math.round(panelsIncl / 1.05) : panelsCostBase;
+  const inverterTaxable = isCostManual ? Math.round(inverterIncl / 1.05) : inverterCostBase;
+  const bosTaxable = isCostManual ? Math.round(bosIncl / 1.18) : bosCostBase + Number(labourCharge || 0);
+
+  const panelsGst = isCostManual ? panelsIncl - panelsTaxable : bomPanelsGst;
+  const inverterGst = isCostManual ? inverterIncl - inverterTaxable : bomInverterGst;
+  const bosAndLabourGst = isCostManual ? bosIncl - bosTaxable : bomBosAndLabourGst;
+  const totalGstAmount = panelsGst + inverterGst + bosAndLabourGst;
 
   // Load Inquiries list & selected Inquiry data
   useEffect(() => {
@@ -193,8 +212,10 @@ export default function NewQuotationPage() {
             const reqKw = Number(item.requestedKw);
             const panels = Math.round((reqKw * 1000) / 580);
             setNumPanels(panels > 0 ? panels : 10);
-            setTotalProjectCostQ(Math.round(reqKw * 50000));
             setInverterKw(reqKw <= 3 ? 3.3 : reqKw <= 5 ? 5.0 : 6.0);
+          }
+          if (item.quotation?.grossCost) {
+            setTotalProjectCostQ(Math.round(Number(item.quotation.grossCost)));
           }
         } else {
           setInquiry(null);
@@ -204,9 +225,6 @@ export default function NewQuotationPage() {
   }, [selectedInquiryId]);
 
   // Live Formula Calculations matching Excel sheet:
-  const systemCostR = isCostManual
-    ? Math.max(0, totalProjectCostQ - meterChargeT - gedaFee)
-    : autoSystemCostR;
   const ratePerKwS = capacityKw > 0 ? Number((systemCostR / capacityKw).toFixed(2)) : 0;
   const subsidyU = isCommercialQuote
     ? 0
@@ -691,29 +709,82 @@ export default function NewQuotationPage() {
                   <label className="text-xs font-bold text-[#0B1E36]">
                     Total Project Cost (₹) — Direct Quote Amount
                   </label>
-                  {isCostManual && (
-                    <button
-                      type="button"
-                      onClick={() => setIsCostManual(false)}
-                      className="text-[10px] font-bold text-amber-800 hover:underline cursor-pointer"
-                    >
-                      Reset to BOM Auto
-                    </button>
+                  {!isCostManual && (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                      BOM Auto Active
+                    </span>
                   )}
                 </div>
                 <input
                   type="number"
                   min={0}
-                  value={totalProjectCostQ}
+                  value={totalProjectCostQ || ''}
+                  placeholder="Enter total quote amount (e.g. 125000)"
                   onChange={(e) => {
                     setIsCostManual(true);
-                    setTotalProjectCostQ(Number(e.target.value));
+                    setTotalProjectCostQ(e.target.value === '' ? 0 : Number(e.target.value));
                   }}
                   className="w-full p-3 rounded-xl border border-amber-200 bg-white font-bold text-sm text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-500"
                 />
                 <p className="text-[11px] text-slate-600">
-                  Includes GST &amp; Labour. Enter amount directly to bypass BOM, or edit BOM in Step 2.
+                  Includes GST &amp; Labour. Enter total quote amount directly, or edit BOM in Step 2.
                 </p>
+              </div>
+
+              {/* Collapsible GST Calculation & Total Summary */}
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowStep1Gst((v) => !v)}
+                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-100/70 transition cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      GST &amp; TOTAL BREAKDOWN
+                    </span>
+                    <span className="text-xs font-bold text-[#0B1E36]">
+                      GST Included: ₹{totalGstAmount.toLocaleString('en-IN')} · Total: ₹{totalProjectCostQ.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  {showStep1Gst ? (
+                    <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+                  )}
+                </button>
+
+                {showStep1Gst && (
+                  <div className="px-4 pb-3.5 pt-2 border-t border-slate-200 space-y-1.5 text-xs bg-white">
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Solar Panels (5% GST on ₹{panelsTaxable.toLocaleString('en-IN')})</span>
+                      <span className="font-semibold text-[#0B1E36]">₹{panelsGst.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Inverter &amp; Control (5% GST on ₹{inverterTaxable.toLocaleString('en-IN')})</span>
+                      <span className="font-semibold text-[#0B1E36]">₹{inverterGst.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>BOS, Wiring &amp; Labour (18% GST on ₹{bosTaxable.toLocaleString('en-IN')})</span>
+                      <span className="font-semibold text-[#0B1E36]">₹{bosAndLabourGst.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 font-bold text-[#0B1E36]">
+                      <span>Total GST Included</span>
+                      <span className="text-amber-700">₹{totalGstAmount.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>System Cost (Incl. GST)</span>
+                      <span className="font-semibold text-[#0B1E36]">₹{systemCostR.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Meter Charges{gedaFee > 0 ? ' + GEDA Fees' : ''}</span>
+                      <span className="font-semibold text-[#0B1E36]">₹{(meterChargeT + gedaFee).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1.5 border-t border-slate-200 font-bold text-sm text-[#0B1E36]">
+                      <span>Total Project Cost</span>
+                      <span>₹{totalProjectCostQ.toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -908,12 +979,14 @@ export default function NewQuotationPage() {
                       ₹ {systemCostR.toLocaleString('en-IN')}.00
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50/70">
-                    <span className="font-semibold text-[#0B1E36]">GEDA Fees</span>
-                    <span className="font-semibold text-slate-900 whitespace-nowrap">
-                      ₹ {gedaFee.toLocaleString('en-IN')}.00
-                    </span>
-                  </div>
+                  {gedaFee > 0 && (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50/70">
+                      <span className="font-semibold text-[#0B1E36]">GEDA Fees</span>
+                      <span className="font-semibold text-slate-900 whitespace-nowrap">
+                        ₹ {gedaFee.toLocaleString('en-IN')}.00
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-2 px-3 py-2">
                     <span className="font-semibold text-[#0B1E36]">
                       Meter Charges - {meterPhase} (as actual)
