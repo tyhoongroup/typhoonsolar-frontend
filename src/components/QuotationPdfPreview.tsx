@@ -73,6 +73,7 @@ export interface QuotationData {
   firstPaymentAmount?: number;
   finalPaymentPercent?: number;
   finalPaymentAmount?: number;
+  customPaymentTerms?: Array<{ label: string; trigger: string; amount: number }>;
 
   // Environmental & ROI
   annualGenerationKwh: number;
@@ -531,20 +532,39 @@ export const QuotationPdfPreview: React.FC<QuotationPdfPreviewProps> = ({
                   Payment Terms
                 </div>
                 <div className="divide-y divide-slate-200 bg-white">
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
-                    <div className="min-w-0">
-                      <span className="font-bold text-[#0B1E36]">1st Payment (80%)</span>
-                      <span className="text-slate-600 ml-2">Upon Dispatching Materials to the site</span>
-                    </div>
-                    <span className="font-bold text-slate-900 whitespace-nowrap">{fmtCurrency(firstPayAmount)}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50/70">
-                    <div className="min-w-0">
-                      <span className="font-bold text-[#0B1E36]">Final Payment (20%)</span>
-                      <span className="text-slate-600 ml-2">After Installation when meter installed</span>
-                    </div>
-                    <span className="font-bold text-slate-900 whitespace-nowrap">{fmtCurrency(finalPayAmount)}</span>
-                  </div>
+                  {Array.isArray(data.customPaymentTerms) && data.customPaymentTerms.length > 0 ? (
+                    data.customPaymentTerms.map((term, idx) => (
+                      <div
+                        key={idx}
+                        className={`flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 ${
+                          idx % 2 === 1 ? 'bg-slate-50/70' : ''
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-[#0B1E36]">{term.label}</span>
+                          <span className="text-slate-600 ml-2">{term.trigger}</span>
+                        </div>
+                        <span className="font-bold text-slate-900 whitespace-nowrap">{fmtCurrency(term.amount)}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+                        <div className="min-w-0">
+                          <span className="font-bold text-[#0B1E36]">1st Payment (80%)</span>
+                          <span className="text-slate-600 ml-2">Upon Dispatching Materials to the site</span>
+                        </div>
+                        <span className="font-bold text-slate-900 whitespace-nowrap">{fmtCurrency(firstPayAmount)}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50/70">
+                        <div className="min-w-0">
+                          <span className="font-bold text-[#0B1E36]">Final Payment (20%)</span>
+                          <span className="text-slate-600 ml-2">After Installation when meter installed</span>
+                        </div>
+                        <span className="font-bold text-slate-900 whitespace-nowrap">{fmtCurrency(finalPayAmount)}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 

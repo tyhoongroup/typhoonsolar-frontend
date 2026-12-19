@@ -24,6 +24,7 @@ import {
   ChevronDown,
   ChevronUp,
   Trash2,
+  Plus,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/lib/use-current-user';
@@ -60,6 +61,11 @@ export default function NewQuotationPage() {
   const [showStep1Gst, setShowStep1Gst] = useState(false);
   const [showPaymentTerms, setShowPaymentTerms] = useState(true);
   const [showBreakdown, setShowBreakdown] = useState(true);
+  const [isPaymentTermsManual, setIsPaymentTermsManual] = useState(false);
+  const [paymentTerms, setPaymentTerms] = useState<Array<{ id: string; label: string; trigger: string; amount: number }>>([
+    { id: '1', label: '1st Payment (80%)', trigger: 'Upon Dispatching Materials to the site', amount: 0 },
+    { id: '2', label: 'Final Payment (20%)', trigger: 'After Installation when meter installed', amount: 0 },
+  ]);
 
   // Remarks / Description
   const [description, setDescription] = useState('Quotation prepared with standard 580W Topcon modules and Typhoon Solar standard BOM.');
@@ -243,6 +249,17 @@ export default function NewQuotationPage() {
   const firstPayment80Y = Math.round(totalProjectCostQ * 0.8);
   const finalPayment20Z = totalProjectCostQ - firstPayment80Y;
 
+  useEffect(() => {
+    if (!isPaymentTermsManual) {
+      setPaymentTerms([
+        { id: '1', label: '1st Payment (80%)', trigger: 'Upon Dispatching Materials to the site', amount: firstPayment80Y },
+        { id: '2', label: 'Final Payment (20%)', trigger: 'After Installation when meter installed', amount: finalPayment20Z },
+      ]);
+    }
+  }, [firstPayment80Y, finalPayment20Z, isPaymentTermsManual]);
+
+  const paymentTermsSum = paymentTerms.reduce((s, t) => s + Number(t.amount || 0), 0);
+
   const sunHours =
     panelTech === 'Topcon' || panelTech === 'Bi-facial'
       ? 4.5
@@ -325,7 +342,11 @@ export default function NewQuotationPage() {
     const custName = inquiry?.customerName || 'Customer';
     const quoteNo = quote?.quotationNo || `TSS/2627/${inquiry?.followupId || selectedInquiryId || 'DRAFT'}`;
 
-    const messageText = `Namaste ${custName},\n\nGreetings from *Typhoon Solar*!\n\nHere is your official Rooftop Solar Quotation (${quoteNo}):\n• System Capacity: *${capacityKw} kWp* (${numPanels} x ${wattage}W ${panelMaker} ${panelTech})\n• Inverter: *${inverterKw} kW ${inverterMaker}*\n• Grid Phase: *${meterPhase}*\n• Total Project Cost: *₹${totalProjectCostQ.toLocaleString('en-IN')}*\n• Central Subsidy (PM Surya Ghar): *₹${totalSubsidyW.toLocaleString('en-IN')}*\n• Net Investment after Subsidy: *₹${costAfterSubsidyX.toLocaleString('en-IN')}*\n\n*Payment Terms:*\n• 1st Payment (80%): ₹${firstPayment80Y.toLocaleString('en-IN')}\n• Final Payment (20%): ₹${finalPayment20Z.toLocaleString('en-IN')}\n\n*Savings & Payback:*\n• Annual Generation: *${annualGenerationKwhAA.toLocaleString('en-IN')} Units/year*\n• Annual Savings: *₹${annualSavingsRsAC.toLocaleString('en-IN')}/year*\n• Estimated Payback: *${paybackYearsAD} Years*\n\n*Typhoon Solar - Clean Energy, Smarter Savings*`;
+    const paymentLines = paymentTerms
+      .map((t) => `• ${t.label} (${t.trigger}): ₹${Number(t.amount || 0).toLocaleString('en-IN')}`)
+      .join('\n');
+
+    const messageText = `Namaste ${custName},\n\nGreetings from *Typhoon Solar*!\n\nHere is your official Rooftop Solar Quotation (${quoteNo}):\n• System Capacity: *${capacityKw} kWp* (${numPanels} x ${wattage}W ${panelMaker} ${panelTech})\n• Inverter: *${inverterKw} kW ${inverterMaker}*\n• Grid Phase: *${meterPhase}*\n• Total Project Cost: *₹${totalProjectCostQ.toLocaleString('en-IN')}*\n• Central Subsidy (PM Surya Ghar): *₹${totalSubsidyW.toLocaleString('en-IN')}*\n• Net Investment after Subsidy: *₹${costAfterSubsidyX.toLocaleString('en-IN')}*\n\n*Payment Terms:*\n${paymentLines}\n\n*Savings & Payback:*\n• Annual Generation: *${annualGenerationKwhAA.toLocaleString('en-IN')} Units/year*\n• Annual Savings: *₹${annualSavingsRsAC.toLocaleString('en-IN')}/year*\n• Estimated Payback: *${paybackYearsAD} Years*\n\n*Typhoon Solar - Clean Energy, Smarter Savings*`;
 
     const encodedMsg = encodeURIComponent(messageText);
     const waUrl = `https://wa.me/91${custPhone}?text=${encodedMsg}`;
@@ -1034,7 +1055,7 @@ export default function NewQuotationPage() {
               )}
             </div>
 
-            {/* COLLAPSIBLE PAYMENT TERMS */}
+            {/* COLLAPSIBLE CUSTOM PAYMENT TERMS */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-soft overflow-hidden">
               <button
                 type="button"
@@ -1046,7 +1067,7 @@ export default function NewQuotationPage() {
                     PAYMENT SCHEDULE
                   </span>
                   <h3 className="text-xs sm:text-sm font-bold text-[#0B1E36]">
-                    Payment Terms (80% Dispatch · 20% Meter)
+                    Payment Terms ({paymentTerms.length} Stages · Total ₹{paymentTermsSum.toLocaleString('en-IN')})
                   </h3>
                 </div>
                 {showPaymentTerms ? (
@@ -1057,25 +1078,124 @@ export default function NewQuotationPage() {
               </button>
 
               {showPaymentTerms && (
-                <div className="px-4 sm:px-5 pb-4 pt-1 border-t border-slate-100 divide-y divide-slate-100 text-xs">
-                  <div className="py-2.5 flex items-center justify-between gap-2">
-                    <div>
-                      <p className="font-bold text-[#0B1E36]">1st Payment (80%)</p>
-                      <p className="text-[11px] text-slate-500">Upon Dispatching Materials to the site</p>
-                    </div>
-                    <span className="font-bold text-[#0B1E36] whitespace-nowrap">
-                      ₹ {firstPayment80Y.toLocaleString('en-IN')}.00
+                <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-slate-100 space-y-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-500">
+                      Default 80% / 20% split — edit amounts or add custom stages.
                     </span>
-                  </div>
-                  <div className="py-2.5 flex items-center justify-between gap-2">
-                    <div>
-                      <p className="font-bold text-[#0B1E36]">Final Payment (20%)</p>
-                      <p className="text-[11px] text-slate-500">After Installation when meter installed</p>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {isPaymentTermsManual && (
+                        <button
+                          type="button"
+                          onClick={() => setIsPaymentTermsManual(false)}
+                          className="text-[11px] font-bold text-amber-700 hover:underline cursor-pointer"
+                        >
+                          Reset 80/20
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPaymentTermsManual(true);
+                          setPaymentTerms((prev) => [
+                            ...prev,
+                            {
+                              id: String(Date.now()),
+                              label: `Stage ${prev.length + 1}`,
+                              trigger: 'Booking Advance / Token',
+                              amount: 0,
+                            },
+                          ]);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0B1E36] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" /> Add Stage
+                      </button>
                     </div>
-                    <span className="font-bold text-[#0B1E36] whitespace-nowrap">
-                      ₹ {finalPayment20Z.toLocaleString('en-IN')}.00
-                    </span>
                   </div>
+
+                  <div className="space-y-2.5">
+                    {paymentTerms.map((term, idx) => (
+                      <div
+                        key={term.id}
+                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <input
+                            type="text"
+                            value={term.label}
+                            onChange={(e) => {
+                              setIsPaymentTermsManual(true);
+                              const val = e.target.value;
+                              setPaymentTerms((prev) =>
+                                prev.map((t) => (t.id === term.id ? { ...t, label: val } : t))
+                              );
+                            }}
+                            className="font-bold text-xs text-[#0B1E36] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex-1 outline-none focus:ring-2 focus:ring-amber-400"
+                            placeholder={`Stage ${idx + 1} Title`}
+                          />
+                          {paymentTerms.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsPaymentTermsManual(true);
+                                setPaymentTerms((prev) => prev.filter((t) => t.id !== term.id));
+                              }}
+                              className="p-1.5 text-rose-500 hover:text-rose-700 cursor-pointer"
+                              title="Remove stage"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                              Amount (₹)
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              value={term.amount || ''}
+                              onChange={(e) => {
+                                setIsPaymentTermsManual(true);
+                                const amt = e.target.value === '' ? 0 : Number(e.target.value);
+                                setPaymentTerms((prev) =>
+                                  prev.map((t) => (t.id === term.id ? { ...t, amount: amt } : t))
+                                );
+                              }}
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-400"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                              Trigger / Condition
+                            </label>
+                            <input
+                              type="text"
+                              value={term.trigger}
+                              onChange={(e) => {
+                                setIsPaymentTermsManual(true);
+                                const trig = e.target.value;
+                                setPaymentTerms((prev) =>
+                                  prev.map((t) => (t.id === term.id ? { ...t, trigger: trig } : t))
+                                );
+                              }}
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-medium text-xs text-[#0B1E36] outline-none focus:ring-2 focus:ring-amber-400"
+                              placeholder="e.g. Upon Dispatching Materials to the site"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {paymentTermsSum !== totalProjectCostQ && totalProjectCostQ > 0 && (
+                    <p className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                      Note: Terms sum (₹{paymentTermsSum.toLocaleString('en-IN')}) differs from Total Project Cost (₹{totalProjectCostQ.toLocaleString('en-IN')}) by ₹{Math.abs(totalProjectCostQ - paymentTermsSum).toLocaleString('en-IN')}.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -1257,6 +1377,11 @@ export default function NewQuotationPage() {
             netCostAfterSubsidy: costAfterSubsidyX,
             firstPaymentAmount: firstPayment80Y,
             finalPaymentAmount: finalPayment20Z,
+            customPaymentTerms: paymentTerms.map((t) => ({
+              label: t.label,
+              trigger: t.trigger,
+              amount: Number(t.amount || 0),
+            })),
             annualGenerationKwh: annualGenerationKwhAA,
             annualSavingsRs: annualSavingsRsAC,
             paybackYears: paybackYearsAD,
