@@ -149,7 +149,7 @@ export default function NewQuotationPage() {
       return;
     }
 
-    fetch('/api/v1/inquiries?type=inquiry&limit=100', {
+    fetch('/api/v1/inquiries?type=inquiry', {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -482,7 +482,7 @@ export default function NewQuotationPage() {
                 })}
               </select>
             </div>
-          ) : (
+          ) : !inquiry ? (
             <button
               type="button"
               onClick={() => router.push('/inquiries/new')}
@@ -490,7 +490,7 @@ export default function NewQuotationPage() {
             >
               + Create New Inquiry First
             </button>
-          )}
+          ) : null}
         </div>
 
         {/* STEP 1: SYSTEM INPUTS & PRICING */}
